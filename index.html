@@ -90,7 +90,7 @@
       <h2>What is in the box</h2>
       <p class="section-lede">
         Structa is being built in milestones, and this page says plainly which tools work today
-        and which are still being built for release 0.1.
+        and which are still being built for release 0.1. Some tools exist as commands, for scripts and agents, before they get a button in the app; the list says which.
         <span class="legend"><span class="tag tag-now">Works now</span> <span class="tag tag-next">In 0.1</span></span>
       </p>
     </header>
@@ -100,12 +100,12 @@
       <article class="toolgroup">
         <h3>Modeling</h3>
         <ul class="tools">
-          <li><span class="tag tag-now">Works now</span><strong>Faces from outlines.</strong> Draw rectangles and polygons on any plane, with holes cut wherever you draw inside a face.</li>
-          <li><span class="tag tag-now">Works now</span><strong>Push/pull.</strong> Pull a face into a solid, or push it in to make a recess.</li>
-          <li><span class="tag tag-now">Works now</span><strong>Move, rotate, scale, mirror.</strong> Exact values in millimetres and degrees, not just approximate drags.</li>
-          <li><span class="tag tag-now">Works now</span><strong>Groups and components.</strong> Turn a group into a component, place copies, edit one and every copy follows.</li>
+          <li><span class="tag tag-now">Works now</span><strong>Rectangles and faces.</strong> Draw a rectangle in the viewport; polygons, and holes cut by drawing inside a face, work as commands.</li>
+          <li><span class="tag tag-now">Works now</span><strong>Push/pull.</strong> Pull a face into a solid, or push it in to make a recess, with the distance typed in millimetres.</li>
+          <li><span class="tag tag-now">Works now</span><strong>Move, rotate, scale, mirror</strong> as commands, with exact values in millimetres and degrees.</li>
+          <li><span class="tag tag-now">Works now</span><strong>Groups and components.</strong> Turn a group into a component from the properties panel, copy it, edit one copy and every copy follows.</li>
           <li><span class="tag tag-next">In 0.1</span><strong>Snapping and inference.</strong> Endpoints, midpoints, edges, faces, axes and grid.</li>
-          <li><span class="tag tag-next">In 0.1</span><strong>Line, circle, offset and erase tools</strong> in the viewport.</li>
+          <li><span class="tag tag-next">In 0.1</span><strong>Line, circle, offset, erase, move, rotate and scale tools</strong> in the viewport.</li>
         </ul>
       </article>
 
@@ -137,7 +137,7 @@
         <h3>Performance, files and history</h3>
         <ul class="tools">
           <li><span class="tag tag-now">Works now</span><strong>Undo and redo</strong> for every change, with a whole transaction undone as one step.</li>
-          <li><span class="tag tag-now">Works now</span><strong>Crash recovery.</strong> Every change is journaled as you work; after a crash you reopen with your changes.</li>
+          <li><span class="tag tag-now">Works now</span><strong>Crash recovery</strong> for command and script sessions: every change is journaled as you work, and a crashed session reopens with its changes. The desktop app gets it in 0.1.</li>
           <li><span class="tag tag-now">Works now</span><strong>The .structa project file,</strong> with a versioned format and a plain JSON export.</li>
           <li><span class="tag tag-next">In 0.1</span><strong>Performance panel.</strong> Triangles, objects, hierarchy depth, texture memory and frame time, with warnings before things get slow.</li>
           <li><span class="tag tag-next">In 0.1</span><strong>Scenes and final renders.</strong> Saved cameras and sun positions, and a path-traced render that runs in the background while you keep working.</li>
