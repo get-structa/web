@@ -9,7 +9,7 @@ and one stylesheet; there is no build step.
 | `index.html` | The page |
 | `styles.css` | All styles, light and dark |
 | `screenshots/` | Captures of the desktop app (see below) |
-| `vercel.json` | Clean URLs and caching headers for Vercel |
+| `vercel.json` | Clean URLs and caching headers for Vercel; skips a deploy when a commit changes nothing under `site/` |
 
 ## Preview
 
