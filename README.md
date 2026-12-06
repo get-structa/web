@@ -1,48 +1,76 @@
-# Structa landing page
+# Structa website
 
-The public page for Structa: what the app is, which tools work today and which
-come in 0.1, how agents use it, and where to download the launcher. Plain HTML
-and one stylesheet; there is no build step.
+The public site for Structa: a landing page, the design explanation, the docs
+and a status page. Next.js (App Router) with static output, deployed on Vercel.
 
-| File | What |
+| Path | What |
 | --- | --- |
-| `index.html` | The page |
-| `styles.css` | All styles, light and dark |
-| `screenshots/` | Captures of the desktop app (see below) |
-| `vercel.json` | Clean URLs and caching headers for Vercel; skips a deploy when a commit changes nothing under `site/` |
+| `app/page.tsx` | Landing page |
+| `app/design/page.tsx` | "How it works": the command interface, transactions, history, parallel work and recovery, each with its costs |
+| `app/docs/` | Docs frame; `[slug]` renders an MDX page, `commands` the generated command reference |
+| `app/status/page.tsx` | What is built and what is still open |
+| `content/docs/*.mdx` | The docs pages. `lib/docs.ts` is their table of contents |
+| `components/SessionSim.tsx` | The interactive session: person, agent, timeline, crash. A simulation of the rules of ADRs 03-04, 03-05 and 01-04, not the app |
+| `components/Diagrams.tsx` | The static diagrams, as inline SVG |
+| `lib/site.ts` | Repository URL, licence and release state. Pages read these, so set `license` and `released` here when they change |
+| `lib/commands.ts` | Reads `../docs/api/commands.schema.json` at build time |
+| `public/img/` | Screenshots and renders (see below) |
+| `app/globals.css` | All styles, light and dark, hand-written |
+| `vercel.json` | Framework and build settings; skips a deploy when a commit changes nothing under `site/` or `docs/api/` |
 
-## Preview
+## Develop
 
 ```
-python3 -m http.server -d site 8000   # then open http://localhost:8000
+cd site
+npm install
+npm run dev        # http://localhost:3000
+npm run build      # type-checks and prerenders every page
 ```
+
+Node 20.9 or newer. Fonts are bundled from `@fontsource`, so the build needs no
+network access beyond `npm install`.
 
 ## Deploy on Vercel
 
-Import the repository in Vercel and set **Root Directory** to `site`, with the
-framework preset "Other" and no build or install command. Vercel then deploys
-`main` to production and every pull request to a preview URL.
+Import the repository in Vercel and set **Root Directory** to `site`. Leave
+"Include files outside the root directory in the Build Step" on (the default):
+the command reference reads `docs/api/commands.schema.json`. `vercel.json` sets
+the framework, install and build commands. Vercel then deploys `main` to
+production and every pull request to a preview URL.
+
+## Design rules
+
+The site should look drawn, not generated. Keep to these:
+
+- One ink colour and two marking colours with meaning: blue is the person, red
+  is the agent. No other accent colours, no gradients, glows or shadows.
+- Square corners and 1 px rules. Sections are a label column and a content
+  column under a rule; the footer is a title block.
+- Archivo (condensed) for headings, IBM Plex Sans for text, IBM Plex Mono for
+  labels and code.
+- Left-aligned text. No centred hero, no icon cards, no emoji.
+- Images are real captures or renders with a figure number and a caption that
+  says what is shown.
+- Every claim is checkable: link the ADR, and state what is not built yet.
 
 ## Keeping it true
 
-The page states which tools work now and which are still planned for 0.1, and
-lists the milestones. When a milestone closes, update the tags in the "What is
-in the box" section and the milestone list (plan:
-[`docs/plan/03-milestones.md`](../docs/plan/03-milestones.md), "Closing a
-milestone").
+- `app/status/page.tsx` and the "What is in it" list on the landing page say
+  what is built. Update them when a milestone closes (plan:
+  [`docs/plan/03-milestones.md`](../docs/plan/03-milestones.md), "Closing a
+  milestone").
+- The command reference and every command count are generated; they need no
+  editing.
+- The download links point at the launcher assets of the latest GitHub release:
+  `structa-launcher-windows-x64.exe` and `structa-launcher-linux-x64`. Set
+  `released: true` in `lib/site.ts` once a release has them.
+- Set `license` in `lib/site.ts` once the repository has a LICENSE file; the
+  "not public yet" notices then disappear.
 
-The download buttons link to the launcher assets of the latest GitHub release:
-`structa-launcher-windows-x64.exe` and `structa-launcher-linux-x64`. If the
-release workflow renames them, change the links here too.
+## Images
 
-## Screenshots
-
-Screenshots are real captures of the desktop app, never mock-ups. Capture them
-at 2x, 2560 × 1600, with the example project open (`cargo run -p structa-app --
-<project>.structa`; use `xvfb-run` without a display):
-
-| File | Shows |
-| --- | --- |
-| `app-overview.png` | The whole window with the house selected: viewport, outliner, properties panel |
-| `push-pull-typing.png` | The Push/Pull tool with 1800 mm typed in the toolbar |
-| `push-pull-done.png` | The same view after Enter, with the annex raised |
+Images in `public/img/` are WebP copies, 1600 px wide, of real captures of the
+desktop app and of renders made by Structa. Capture the app at 2x with a
+project open (`cargo run -p structa-app -- <project>.structa`; use `xvfb-run`
+without a display). When the app's interface changes, replace the captures and
+check each caption and `alt` text still describes the picture.

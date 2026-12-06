@@ -1,0 +1,37 @@
+<p className="label">Model</p>
+
+# Imported models
+
+Furniture, trees and cars usually come from somewhere else, and one heavy tree can make a model unusable. Structa measures a file before it lets it in.
+
+## Formats
+
+Import: glTF and GLB, OBJ, and SketchUp files. Export: GLB and OBJ, with materials and textures.
+
+## The estimate comes first
+
+<kbd>Ctrl</kbd>+<kbd>I</kbd> opens a file. Before anything is loaded into the model, Structa reads the file's triangle count, textures and hierarchy and estimates what it will cost on your hardware: memory, GPU memory and frame time. If it does not fit, you get options instead of a frozen window: a lighter copy, smaller textures, or a box in its place.
+
+<Figure src="/img/import-trees.webp" width={1600} height={1000} fig="1" alt="A small house in the Structa viewport with two imported trees beside it, one shown as a simple green box." caption="Two imported trees. The one that would not fit the budget is shown as its bounding box in the viewport; a render loads the original." />
+
+## Originals are never changed
+
+The file you imported is stored once, untouched. What the viewport shows is a derived copy: the original if it fits, a reduced level of detail, or a box. A final render loads the original. The choice is stored in the project, so the model looks the same on every machine.
+
+Copies of one asset are instances of one stored mesh, so twenty chairs cost one chair plus twenty placements.
+
+## Sticking to surfaces
+
+An imported object can be hosted on a wall, floor or ceiling face. It then keeps its place when that element moves, and lets go when the element is deleted.
+
+## As commands
+
+| Command | Does |
+|---|---|
+| `estimate_import_cost` | The verdict for a file, without importing it |
+| `start_import` | Import as a background job |
+| `fit_representations` | Choose what each asset shows within the budget |
+| `set_asset_representation` | Choose it yourself for one asset |
+| `export_model` | Write GLB or OBJ |
+| `save_component`, `load_component` | Reuse a component between projects |
+| `get_performance_stats` | Triangles, memory and frame times of the open project |

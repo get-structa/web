@@ -1,0 +1,70 @@
+<p className="label">Start</p>
+
+# Install and build
+
+There are two ways to run Structa: the launcher, once a release is published, and a build from source, which works today.
+
+## The launcher
+
+You install a small launcher once. Each time it starts it checks for a newer Structa, downloads and verifies it in the background, and opens the app. Releases are signed, and the launcher refuses one whose signature does not match.
+
+| Platform | File |
+|---|---|
+| Windows 11, 64-bit | `structa-launcher-windows-x64.exe` |
+| Linux, x86-64 | `structa-launcher-linux-x64` |
+
+On Linux, make it executable once:
+
+```bash
+chmod +x structa-launcher-linux-x64
+./structa-launcher-linux-x64
+```
+
+> No release has been published yet. Until the first one, build from source.
+
+The viewport needs a GPU with Vulkan or DirectX 12. Integrated graphics from the last few years are enough. macOS builds and passes its tests but has no installer yet.
+
+## From source
+
+You need the Rust toolchain; the repository pins the version in `rust-toolchain.toml`, so `rustup` picks it up by itself.
+
+```bash
+git clone https://github.com/rafalfigura/archi-struct
+cd archi-struct
+
+# Linux: installs the compiler, system libraries, a software GPU for tests, and the git hooks
+scripts/setup-dev.sh --desktop
+source /etc/profile.d/structa-dev.sh
+
+cargo run -p structa-app                    # the desktop app, with a new project
+cargo run -p structa-app -- house.structa   # or open a file
+```
+
+A clean build takes about ten minutes on four cores.
+
+On Windows and macOS, install Rust with `rustup` and run the same `cargo` commands. The notes for those platforms are in [`docs/dev/README.md`](https://github.com/rafalfigura/archi-struct/blob/main/docs/dev/README.md).
+
+## The other binaries
+
+The workspace builds three more programs you may want:
+
+| Binary | What it is |
+|---|---|
+| `structa-cli` | Runs commands, scripts and batch files without a window. See [Scripts and headless](/docs/scripting). |
+| `structa-agentd` | Serves a project to an AI agent over MCP. See [Use it with an agent](/docs/agents). |
+| `structa-launcher` | The launcher described above. |
+
+```bash
+cargo build --release -p structa-cli -p structa-agentd
+```
+
+Neither `structa-cli` nor `structa-agentd` links any UI code or needs a GPU, so they run in CI and in containers.
+
+## Check that it works
+
+```bash
+cargo run -p structa-cli -- help            # lists every command by category
+cargo run -p structa-cli -- help push_pull  # one command: effects, limits, parameters
+```
+
+If you see the command list, the registry is built and you are ready for [your first model](/docs/first-model).

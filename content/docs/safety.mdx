@@ -1,0 +1,66 @@
+<p className="label">Agents</p>
+
+# Undo, permissions, recovery
+
+Three things can go wrong: someone makes a change you do not want, an agent tries something it should not, or the program stops. This page says what Structa does in each case and what you do.
+
+## A change you do not want
+
+**Undo it.** <kbd>Ctrl</kbd>+<kbd>Z</kbd>. One committed transaction is one step, so everything an agent did for one instruction goes in one undo. Undo makes the previous revision current again; it does not run anything backwards, so it cannot fail.
+
+Limits worth knowing:
+
+- History is linear. If you undo and then make a new change, the steps you undid are gone.
+- You cannot remove one old step and keep the later ones.
+- An agent can undo only its own most recent step, never yours.
+
+**See what happened.** The action log records every command: who ran it, with which parameters, what came of it, and which permission rule allowed it. Attempts that were rolled back are in it too. An agent reads it with `get_recent_actions`.
+
+## An agent that should not
+
+Every command declares its effects:
+
+| Effect | Means | An agent, by default |
+|---|---|---|
+| read | Looks at the model | Allowed |
+| modify | Changes the model; undoable | Asks once per client, then allowed |
+| destructive | Deletes | Asks you |
+| expensive | Long or heavy work, such as a render | Asks you above a budget |
+| external | Reaches files or the network | Denied unless you grant it |
+
+The policy is checked twice: before the command runs, and again on what the transaction really changed when it commits. A command cannot do more than it declared.
+
+## A failed command
+
+A command runs on a draft. If it fails, the draft is dropped. The model was never touched, so there is nothing to clean up. The same holds for a transaction of three hundred commands that fails on the last one.
+
+## A crash
+
+Each commit's result is written to a private working copy in your application data folder as you work. Your own `.structa` file changes only when you save.
+
+<Figure src="/img/recovery-offer.webp" width={1600} height={1000} fig="1" alt="A dialog in the Structa window: Recover unsaved work, with the buttons Recover, Discard and Decide later." caption="The next start after a crash." />
+
+On the next start Structa finds the session and offers **Recover**, **Discard** or **Decide later**. A recovered session opens as unsaved changes against your file, so you still choose whether to save.
+
+What you can lose:
+
+- **A process crash:** the commits that were still waiting to be written. The target is under 200 milliseconds of work.
+- **A power cut:** possibly the last few transactions. The working copy is not corrupted.
+- **An open agent transaction:** all of it. It was never committed, so the agent starts that instruction again.
+- **Undo history:** for now a recovered session starts with an empty one.
+
+Without the app:
+
+```bash
+structa-cli recover --sessions <dir> --save recovered.structa
+```
+
+## A full or failing disk
+
+Structa stops accepting new changes, from you and from agents, and says so. Nothing already committed is lost, and open transactions stay open. Save As to another disk works. When the disk is back, work continues.
+
+## Saving
+
+Save builds a complete new file and swaps it in, so a sync client such as Dropbox or OneDrive only ever uploads a whole file. If your file changed on disk since you opened it, Structa asks before overwriting.
+
+The reasoning behind all of this is on [How it works](/design#recovery).

@@ -1,0 +1,45 @@
+<p className="label">Model</p>
+
+# Renders and drawings
+
+Structa has one renderer at three levels of quality, and it makes line drawings from the same model.
+
+## Scenes
+
+A scene is a saved view: a camera, which tags are hidden, and its own sun and environment image. Scenes are what renders and drawings are made from, and what an agent looks through.
+
+## Live mode
+
+<kbd>Alt</kbd>+<kbd>L</kbd> switches Live mode. The viewport is then path traced and denoised, also while the camera moves, so you judge light and material while you model. The status bar says why when Live cannot run on your hardware.
+
+## Final renders
+
+<kbd>Ctrl</kbd>+<kbd>R</kbd> renders the view to an image. A final render is Live left to converge and then denoised, so the picture does not change character between preview and output. It runs as a background job: you keep modeling, and you can pause, reorder or cancel it.
+
+<Figure src="/img/render-while-orbiting.webp" width={1600} height={1000} fig="1" alt="The Structa window with a render window open showing progress, 7 of 64 samples, while the viewport behind shows the same model from another angle." caption="A render at 7 of 64 samples while the viewport is still being orbited. The job reads a snapshot of the model, so later edits do not disturb it." />
+
+The CPU and the GPU run the same shading code, written once in Rust and compiled for both, so the two devices agree on the image.
+
+<Figure src="/img/render-bedroom.webp" width={2400} height={1350} fig="2" alt="A path-traced bedroom interior with sunlight through a large window." caption="A final render." />
+
+## Section planes and drawing views
+
+A section plane cuts the model in the viewport and closes the cut with the pattern of each wall layer's material. A **drawing view** is a plan, an elevation or a section saved to a scale. From it Structa makes an exact hidden-line drawing with cut lines, line weights, cut patterns, dimensions and room labels.
+
+`export_drawing` writes a drawing view to a vector PDF or a PNG, to scale.
+
+## AI pictures
+
+`generate_visualisation` paints a picture of a view with an image model, guided by depth and outlines drawn from the model so the building stays the building. It talks to a ComfyUI server you run, or to Stability AI's API with your own key. The key is kept in the system's credential store and never in the project file.
+
+## As commands
+
+| Command | Does |
+|---|---|
+| `create_scene`, `update_scene`, `apply_scene` | Save, change and go to a view |
+| `capture_view` | A quick image of a scene or camera; how an agent looks at its work |
+| `start_render`, `render_scene` | A final render as a job |
+| `list_jobs`, `pause_job`, `cancel_job` | Manage running work |
+| `create_section_plane`, `create_drawing_view` | Cut the model; save a plan, elevation or section |
+| `create_dimension`, `create_room_label` | Annotate a drawing view |
+| `export_drawing` | PDF or PNG, to scale |

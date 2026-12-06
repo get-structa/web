@@ -1,0 +1,53 @@
+<p className="label">Model</p>
+
+# Building elements
+
+Building elements are objects with parameters. You place them, and you can change any parameter later; the geometry is rebuilt from the parameters, never the other way round.
+
+## Kind, type, instance
+
+There are ten kinds: wall, floor, ceiling, roof, door, window, stair, column, beam and room. Each element has a **type**, such as "Wall 440 mm, external", that holds what its copies share. Change the type and every element of that type follows. Anything else, such as furniture or lighting, is an ordinary object with a category label.
+
+A new project is empty. The command palette's **Add starter types** adds a small set of wall, door and window types to begin with.
+
+## Levels
+
+A level is a named storey with an elevation and a height. Every element stands on one level. A wall or column can run "up to level N, less an offset", and then follows that level when its elevation changes.
+
+## Walls
+
+A wall type has one to five layers, each a building material and a thickness, with one marked as the core. A single layer is the default.
+
+Walls join by themselves at L, T and X meetings, by the priority of their materials. You can switch the join off at one wall end. A wall under a roof can stop at the roof's underside and follows it when the roof changes.
+
+## Doors and windows
+
+A door or window lives in a wall. Its opening is part of it: move the window and the hole moves, widen it and the hole widens, delete it and the wall closes. The opening is cut from the wall's exact 2D profile, so this never fails the way a mesh boolean can.
+
+## Slabs, ceilings, roofs, stairs, columns, beams
+
+Slabs and ceilings come from an outline or from the walls around them. Roofs are mono-pitch, gable or hip. A beam that ends inside a column stops at the column's face.
+
+## Rooms
+
+Click inside closed walls and Structa finds the boundary. A room has a name, an area, a perimeter and a volume, and can hold the finish of its floor, walls and ceiling. `room_schedule` returns all of them as a table.
+
+<Figure src="/img/plan-dimensions.webp" width={1400} height={1476} fig="1" alt="A dimensioned floor plan with room names and areas." caption="Room outlines and areas are derived from the walls. Dimensions follow the elements they measure." />
+
+## Handles
+
+Every element has a short handle that is unique in the project, such as `wall-12` or `door-3`, next to its permanent id. You and an agent can both say "door-3", and commands accept the handle, the id or the name.
+
+## As commands
+
+| Command | Does |
+|---|---|
+| `create_level` | A storey with an elevation and a height |
+| `create_walls` | One or more walls along a path of points |
+| `create_opening` | A door or a window in a wall |
+| `create_slab`, `create_ceiling`, `create_roof`, `create_stair` | The horizontal and sloped elements |
+| `create_room`, `find_rooms` | A room from a point inside walls, or every room at once |
+| `update_wall`, `update_opening`, … | Change parameters; the geometry follows |
+| `list_elements`, `query_entities` | Find elements by kind, level, type or tag |
+
+The full list is in the [command reference](/docs/commands), under architecture and query.

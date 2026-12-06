@@ -1,0 +1,84 @@
+<p className="label">Agents</p>
+
+# Scripts and headless
+
+`structa-cli` runs every registered command without a window, through the executor the desktop app uses. It needs no display and no GPU, so it works in CI, on a server and in a container.
+
+```text
+structa-cli help [<command>] [--json]
+structa-cli run <file.json> [--json] [--open <file.structa>] [--save <out.structa>] [--export <out.json>]
+structa-cli serve [--open <file.structa>]
+structa-cli export <file.structa> [--out <out.json>]
+structa-cli recover --sessions <dir> [--save <out.structa>]
+structa-cli schema [--out <commands.schema.json>]
+```
+
+## One call
+
+A file with one command:
+
+```json
+{"command": "create_level", "params": {"name": "Ground", "elevation_mm": 0, "height_mm": 3000}}
+```
+
+```bash
+structa-cli run level.json --json --save house.structa
+```
+
+## A batch: all or nothing
+
+A batch is one call to the `batch` command. Its steps run in order on one draft. A later step can use an earlier step's output with `$name.field`, or `$0.field` by position. If any step fails, the model is unchanged and the error points at that step.
+
+```json
+{"command": "batch", "params": {"label": "Ground floor", "steps": [
+  {"command": "create_level", "bind": "ground",
+   "params": {"name": "Ground", "elevation_mm": 0, "height_mm": 3000}},
+  {"command": "create_walls",
+   "params": {"level": "$ground.level",
+              "points_mm": [[0, 0], [5000, 0]], "thickness_mm": 200}}
+]}}
+```
+
+A batch takes up to 500 steps. Commands that reach outside the document or are expensive cannot be steps.
+
+## A script: step by step
+
+A script is a list of calls where each one commits on its own. Use it for tests: `expect_error` marks a call that should fail.
+
+## JSON in, JSON out
+
+With `--json`, `run` prints one line per call:
+
+```json
+{"step": 0, "command": "create_level", "ok": true, "result": {"level": "level_01…"}, "model_revision": 2, "committed": true, "changes": {}, "warnings": []}
+```
+
+On failure the line has `"ok": false` and an `error`. The run stops at the first call that does not end as the file expects, and the exit status says so.
+
+`serve` is the same over a pipe: one call per line on standard input, one answer per line on standard output.
+
+## Compare models
+
+`--export` writes the project as canonical JSON: the same model always gives the same bytes. That is how Structa's own tests compare results, and it diffs well in git.
+
+## In a container
+
+```dockerfile
+FROM rust:1.100-bookworm AS build
+RUN apt-get update && apt-get install -y --no-install-recommends cmake clang pkg-config
+WORKDIR /src
+COPY . .
+RUN cargo build --release --locked -p structa-cli -p structa-agentd
+
+FROM debian:bookworm-slim
+COPY --from=build /src/target/release/structa-cli /src/target/release/structa-agentd /usr/local/bin/
+WORKDIR /work
+ENTRYPOINT ["structa-cli"]
+```
+
+```bash
+docker build -t structa .
+docker run --rm -v "$PWD:/work" structa run ground.json --json --save house.structa
+```
+
+> The container recipe has not been run end to end yet. The binaries' dependencies and the CLI commands are tested.

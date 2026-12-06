@@ -1,0 +1,59 @@
+<p className="label">Model</p>
+
+# Modeling tools
+
+Structa models the way push/pull modelers do: draw a flat shape, pull it into a solid, and snap to what is already there. This page lists the tools and the keys. All keys can be rebound.
+
+## Tools and keys
+
+| Key | Tool | Key | Tool |
+|---|---|---|---|
+| <kbd>Space</kbd> | Select | <kbd>E</kbd> | Erase |
+| <kbd>L</kbd> | Line | <kbd>T</kbd> | Tape measure |
+| <kbd>R</kbd> | Rectangle | <kbd>D</kbd> | Dimension |
+| <kbd>C</kbd> | Circle | <kbd>B</kbd> | Paint |
+| <kbd>A</kbd> | Arc | <kbd>P</kbd> | Push/Pull |
+| <kbd>F</kbd> | Offset | <kbd>M</kbd> | Move |
+| <kbd>Q</kbd> | Rotate | <kbd>S</kbd> | Scale |
+| <kbd>W</kbd> | Wall | <kbd>Ctrl</kbd>+<kbd>K</kbd> | Command palette |
+
+Letter keys work while the measurements box is empty. Digits always go to the measurements box.
+
+## Modifiers mean the same thing everywhere
+
+| Modifier | Meaning |
+|---|---|
+| <kbd>Ctrl</kbd> | Copy while moving or rotating; add to the selection |
+| <kbd>Shift</kbd> | Hold the current snap direction; toggle in the selection |
+| <kbd>Alt</kbd> | Free: switch off direction snapping and length steps while held |
+| Arrow keys | Lock an axis: right is X (red), left is Y (green), up is Z (blue). The same key again unlocks. |
+| <kbd>Tab</kbd> | The next value field of the current step |
+| <kbd>Esc</kbd> | Cancel the step; again, back to Select |
+
+## Push/pull
+
+<Figure src="/img/push-pull-preview.webp" width={1600} height={1000} fig="1" alt="A box in the Structa viewport with its top face being pulled upward, the new height shown as a preview." caption="Pulling a face. The preview is a draft; nothing is committed until you click or press Enter." />
+
+Click a face and move. Type a distance for an exact result. Pushing a face into a solid cuts material away, and pushing deeper than the solid cuts a hole through it. Double-click another face to repeat the last distance.
+
+## Move, copy, array
+
+Select, press <kbd>M</kbd>, click a base point and a target. Hold <kbd>Ctrl</kbd> to leave a copy. Right after a copy, type `x5` for five copies at the same spacing, or `/5` for five spread evenly up to the first copy. Rotate does the same around a centre.
+
+## Groups and components
+
+A **group** keeps geometry together so it does not stick to its neighbours. A **component** is a group with copies that stay the same: edit one and they all follow. Double-click to edit inside; <kbd>Esc</kbd> leaves.
+
+Components can have **parameters**: named dimensions, such as a cabinet's width, that stretch the geometry. Each placed copy can take its own value and its own material without becoming a separate object.
+
+## Solids
+
+Two closed solids can be united, subtracted, intersected or split. Follow me sweeps a face along a path. Both are also single commands, `solid_boolean` and `follow_me`.
+
+## Snapping
+
+The pointer snaps to end points, midpoints, edges, faces and the axes, and to lines parallel or perpendicular to an edge you hovered. The snap toggles sit in the status bar. Hold <kbd>Shift</kbd> to keep a direction while you look for a distance elsewhere.
+
+## Every tool is a command
+
+A tool never edits the model itself. It shows a preview and, when you confirm, submits one command. If you want to know which, open the command palette or read the [command reference](/docs/commands): the geometry category holds the modeling commands.

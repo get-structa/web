@@ -1,0 +1,38 @@
+<p className="label">Start</p>
+
+# Introduction
+
+Structa is a desktop 3D modeler for architecture, written in Rust. It is built for architecture students, young architects and small studios, and for the AI agents they work with.
+
+It runs on your own machine. Modeling, project files and rendering need no account and no upload.
+
+## Five ideas the rest assumes
+
+**Objects have meaning.** A wall is not six faces. It has a type, layers, a height, a level it stands on, and openings it hosts. Change the width of a window and the hole in its wall follows. Rooms are found from the walls around them and report their area.
+
+**Everything is a command.** Each tool in the app builds a typed command, such as `push_pull` or `create_walls`, and submits it. Nothing else changes the model. An agent or a script submits the same commands and gets the same checks. The [command reference](/docs/commands) lists all of them.
+
+**A change commits whole, or not at all.** A command runs on a draft of the model. If it succeeds the draft becomes the next revision. If it fails the draft is dropped and the model is exactly as it was. Many commands can share one draft as a transaction.
+
+**History is shared.** Your edits and an agent's edits are steps in one undo history. One transaction is one step, so one undo removes everything an agent did for an instruction.
+
+**A crash is a normal event.** Every committed change is written to a private working copy as you go. If Structa stops unexpectedly, the next start offers the session back. Your own file changes only when you save.
+
+[How it works](/design) explains each of these with diagrams and with what it costs.
+
+## Where to go next
+
+| If you want to | Read |
+|---|---|
+| Get it running | [Install and build](/docs/install) |
+| Model something by hand | [Your first model](/docs/first-model) |
+| Let an agent model for you | [Use it with an agent](/docs/agents) |
+| Automate without a window | [Scripts and headless](/docs/scripting) |
+| Understand what happens when things go wrong | [Undo, permissions, recovery](/docs/safety) |
+| Change Structa itself | [Contributing](/docs/contributing) |
+
+## Status
+
+Structa is before release 0.1. The command core, the geometry kernel, building elements, the desktop app, the MCP server, the built-in assistant, the path tracer, drawings and model import all have code and tests. Hardening and the first public release are still ahead. The [status page](/status) has the detail.
+
+> Keep copies of projects you care about. The file format is versioned and migrates forward, but this is early software.

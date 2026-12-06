@@ -1,0 +1,31 @@
+<p className="label">Agents</p>
+
+# The built-in assistant
+
+The Assistant tab, beside the inspector, is a chat with an agent that runs inside the app. It takes text and images, such as a photo of a floor plan, and changes the model through the same commands as every other actor.
+
+## Set it up
+
+Open the assistant's settings, choose the provider and model, and paste your API key. Anthropic is the one provider today. The key goes to the operating system's credential store. It is never shown again and never written to the project file. On a system without a credential store the assistant stays off instead of keeping the key in memory.
+
+## One instruction, one preview, one step
+
+1. You send a message. Structa opens a transaction for it, labelled with your first line.
+2. The assistant runs commands. Each one goes into that transaction. You see its text as it arrives and one line per command.
+3. The viewport shows the **draft**: the model as it would be. Nothing is committed. You can orbit and select; your own edits wait until you decide.
+4. A card offers **Accept** and **Discard**. Accept commits the whole instruction as one undo step in your history. Discard drops the draft.
+
+Stopping the assistant, a failed turn, starting a new chat and a crash all discard the draft. There is no state in which half an instruction is in your model.
+
+## What it will ask you about
+
+Commands that delete, cost a lot, or reach outside the document need your approval. Commands that reach outside and also change the model are refused inside an instruction, with a hint to run them yourself.
+
+## What is not built yet
+
+- The assistant cannot yet look at its own work with `capture_view`.
+- The conversation lasts while the project is open and is not saved with it.
+- Pasting images from the clipboard.
+- A second provider.
+
+The design and its open parts are in [ADR 03-09](https://github.com/rafalfigura/archi-struct/blob/main/docs/adr/03-09-agent-orchestration-rust-vs-python.md).

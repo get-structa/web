@@ -1,0 +1,85 @@
+<p className="label">Agents</p>
+
+# Use it with an agent
+
+An agent works on a Structa project through the Model Context Protocol (MCP). It calls the commands you use, with the same validation, and its work lands in the same undo history.
+
+## Connect
+
+`structa-agentd` serves one project over MCP on standard input and output. Any MCP client that can launch a stdio server can use it. Point the client at the binary and a project file:
+
+```json
+{
+  "mcpServers": {
+    "structa": {
+      "command": "structa-agentd",
+      "args": ["--open", "/work/house.structa"]
+    }
+  }
+}
+```
+
+Leave out `--open` to start from an empty project. Nothing is written to your file until the agent calls `save_project`.
+
+> Today the agent gets its own headless session of the project. Connecting an external agent to the project that is open in the desktop app is designed but not wired up yet; inside the app, use the [built-in assistant](/docs/assistant).
+
+## What the agent sees
+
+The server keeps the tool list short on purpose, because models choose worse among hundreds of tools. An agent sees a core set and reaches everything else through one generic tool.
+
+| Tool | For |
+|---|---|
+| `list_categories`, `describe_command` | Discover commands and read a command's schema and limits |
+| `invoke_command` | Call any registered command by name |
+| `query_entities`, `list_elements` | Find things in the model |
+| `begin_transaction`, `commit_transaction`, `rollback_transaction` | Group an instruction into one step |
+| `batch` | Many commands in one call and one transaction |
+| `dry_run` | Run one command on a draft and drop it, to see what it would do |
+| `capture_view` | Look at the model through a scene or a camera |
+| `undo` | Take back the agent's own last step |
+
+## How an agent should work
+
+1. **Discover.** Call `list_categories`, then `describe_command` for the commands the task needs. The description says what a command cannot do yet, so the agent does not have to find out by failing.
+
+2. **Wrap the instruction.** Call `begin_transaction`, pass the returned id with each call, and end with `commit_transaction`. The whole instruction becomes one undo step labelled with the agent's summary. If the agent already knows every step, one `batch` call does the same in one round trip.
+
+3. **Read the errors.** A refusal names the entities involved, carries a hint, and often a ready command that fixes it. For example: *"elem_… does not fit along its wall: it spans 98400 to 99600 mm, the wall 125 to 7875 mm"*.
+
+4. **Look.** Call `capture_view` and check the picture, as a person would.
+
+5. **Commit, or roll back.** A failed transaction that is rolled back leaves no trace in the model. It stays in the action log.
+
+This is a real session, shortened:
+
+```text
+Instruction 1: 'Lay out the ground floor of a small house'
+  ok       create_level
+  ok       create_walls
+  ok       create_opening
+  ok       create_slab
+  ok       create_room
+  committed 10 commands as one undo step, revision 2
+
+Instruction 3 (with an injected failure): 'Add an upper floor'
+  ok       create_level
+  ok       create_walls
+  REFUSED  create_opening: does not fit along its wall
+  rolled back 2 commands; revision 4 -> 4: unchanged
+```
+
+## Names an agent can use
+
+A parameter that names an entity accepts its permanent id, its handle such as `wall-7`, or its name. Results return all three, so an agent can talk to you about "door-3" and call commands with it.
+
+## Working while you work
+
+If you edit the model while an agent's transaction is open, your edit goes through at once and the agent's draft is moved onto the new revision. If you changed something the agent's work depends on, its next call answers `conflict` with the entities involved, and it re-reads and tries again. You are never the one who waits. [How it works](/design#parallel) has the diagram.
+
+## What an agent may do
+
+Every command declares its effects. By default an external agent may read, is approved once before it first modifies, asks before it deletes or starts work above a budget, and cannot reach files or the network unless you grant it. See [Undo, permissions, recovery](/docs/safety).
+
+## Without MCP
+
+A coding agent with a shell can use `structa-cli` instead: it runs the same commands from JSON files and prints JSON. See [Scripts and headless](/docs/scripting).

@@ -1,0 +1,71 @@
+<p className="label">Start</p>
+
+# Your first model
+
+This page takes you from an empty project to a small house with walls, a door, a window and a room that knows its area. It takes about ten minutes.
+
+<Figure src="/img/build-flyout.webp" width={1600} height={1000} fig="1" alt="The Structa window with the tool column on the left and the Build tools open in a flyout listing Wall, Door, Window, Slab, Room, Column, Beam, Ceiling, Roof and Stair." caption="The app window: tools on the left, the model tree beside them, the viewport, and the inspector on the right. The status bar at the bottom tells you what the active tool expects next." />
+
+## Look around
+
+| Input | Does |
+|---|---|
+| Middle drag | Orbit about the point under the pointer |
+| Shift + middle drag | Pan |
+| Wheel | Zoom about the point under the pointer |
+| <kbd>Shift</kbd>+<kbd>Z</kbd> | Zoom to show everything |
+| <kbd>Alt</kbd>+<kbd>7</kbd>, <kbd>Alt</kbd>+<kbd>1</kbd>, <kbd>Alt</kbd>+<kbd>0</kbd> | Top, front and iso view |
+
+## The one habit to learn: type the number
+
+You never have to hit a length with the mouse. Start a step, point roughly in the right direction, type the value and press <kbd>Enter</kbd>. The value appears in the measurements box at the right end of the status bar, and next to the pointer.
+
+| Typed | Meaning |
+|---|---|
+| `5000`, `5 m`, `280 cm` | A length. A bare number is in the project's unit. |
+| `4000; 3000` | Two lengths, for a rectangle |
+| `-500` | The other direction |
+| `45` | An angle, in tools that turn |
+| `x5` | After a copy: five copies at the same spacing |
+
+If you typed the wrong number, type the right one straight away. Structa replaces the step instead of adding another.
+
+## Build the house
+
+1. **Walls.** Press <kbd>W</kbd>. Click a start point on the ground. Move the pointer along the red axis, type `8000` and press <kbd>Enter</kbd>. Continue around: `6000`, `8000`, then click the first point to close the outline. The corners join by themselves.
+
+2. **A door.** Choose Door from the Build tools. Move over a wall; the door previews in the wall. Click to place it. The wall now has an opening that belongs to the door.
+
+3. **A window.** Choose Window and place one on another wall the same way. Select it and change its width in the inspector. The opening follows.
+
+4. **A floor.** Choose Slab and click inside the walls. The slab takes its outline from them.
+
+5. **A room.** Choose Room and click inside the walls. The room appears in the model tree with its area.
+
+6. **Save.** <kbd>Ctrl</kbd>+<kbd>S</kbd>. Until now your changes lived in a private working copy; this writes your `.structa` file.
+
+<Figure src="/img/rooms.webp" width={1600} height={1000} fig="2" alt="A two-storey brick-red house in the Structa viewport with the upper floor open, showing partition walls and a wooden floor." caption="The same steps, repeated on a second level." />
+
+## Undo anything
+
+<kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes one step and <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> redoes it. A step is one finished gesture, whatever it changed: placing a window is one step, even though it also cut the wall.
+
+## Find a command by name
+
+<kbd>Ctrl</kbd>+<kbd>K</kbd> opens the command palette. Type part of a name, such as "hide" or "starter", and press <kbd>Enter</kbd>.
+
+## What you just did, as commands
+
+Each step above submitted one command. This is the same house as a file that `structa-cli` runs:
+
+```json
+{"command": "batch", "params": {"label": "Small house", "steps": [
+  {"command": "create_level", "bind": "ground",
+   "params": {"name": "Ground", "elevation_mm": 0, "height_mm": 3000}},
+  {"command": "create_walls",
+   "params": {"level": "$ground.level", "thickness_mm": 200,
+              "points_mm": [[0, 0], [8000, 0], [8000, 6000], [0, 6000], [0, 0]]}}
+]}}
+```
+
+That is the whole idea of Structa. Next: the [modeling tools](/docs/modeling) in detail, or let [an agent](/docs/agents) do the drawing.

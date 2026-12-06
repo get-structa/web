@@ -1,0 +1,63 @@
+<p className="label">Project</p>
+
+# Contributing
+
+Structa writes its decisions down before it writes the code. That makes it slower to start on and faster to stay in.
+
+## Set up
+
+```bash
+git clone https://github.com/rafalfigura/archi-struct
+cd archi-struct
+scripts/setup-dev.sh            # Linux: compiler, headless GPU, tools, git hooks
+scripts/install-hooks.sh        # in every fresh clone, at least this
+cargo nextest run --workspace   # the tests
+scripts/check.sh                # what the pre-push hook runs
+```
+
+GPU tests run on Mesa's software Vulkan driver, so no real GPU is needed.
+
+## Where things are
+
+| Path | What |
+|---|---|
+| `docs/adr/` | Decision records in five areas: foundation, geometry, commands and AI, rendering, assets |
+| `docs/plan/` | Goal, scope, milestones, risks and a dated log of every change of plan |
+| `docs/dev/rules.md` | The review checklist, each rule with its source |
+| `docs/api/` | The generated command schema and its change log |
+| `crates/`, `apps/` | Library crates and binaries |
+| `site/` | This website |
+
+## The rules that are easy to break
+
+1. **Everything is a command.** Only the executor changes the document. A feature without a command, a generated schema and a registry test is not done.
+2. **Background and transactional.** Long work is a cancellable job on a snapshot that commits in one short transaction at the end.
+3. **Measure, then decide.** No performance threshold is a hard-coded constant.
+4. **One-way derivation.** Meaning, then editable geometry, then render data. Imported originals are never overwritten.
+5. **Deterministic model code.** No wall clock, unordered iteration or unseeded randomness in document state.
+6. **Dependencies point down.** Core crates never pull in UI, async runtime or GPU crates.
+7. **Units in names.** Millimetres as `_mm`, degrees as `_deg`, typed ids, errors with a hint.
+8. **Keep it simple.** No trait or option without a second user, no dead code.
+
+A change that contradicts a decision record updates the record in the same pull request.
+
+## Adding a command
+
+1. Read the decision record for the area and [`docs/dev/rules.md`](https://github.com/rafalfigura/archi-struct/blob/main/docs/dev/rules.md).
+2. Write the parameter and output structs. The schema and validation are derived from them.
+3. Declare the effects and implement `execute` against a transaction.
+4. Register it and add the registry test.
+5. Regenerate `docs/api/commands.schema.json` with `structa-cli schema` and note the change in `docs/api/CHANGES.md`.
+6. Only then give it a tool or a menu entry, following [`docs/dev/ui-guidelines.md`](https://github.com/rafalfigura/archi-struct/blob/main/docs/dev/ui-guidelines.md).
+
+## Reading the code
+
+Every file starts with a sentence saying what it is, and every public item has one too. A hook enforces that for changed code. Start with a crate's map rather than its files; [`docs/dev/figure.md`](https://github.com/rafalfigura/archi-struct/blob/main/docs/dev/figure.md) explains how.
+
+## This site
+
+Next.js, in `site/`. Docs pages are MDX files in `site/content/docs/`. The command reference is generated at build time from the schema, so it needs no editing.
+
+```bash
+cd site && npm install && npm run dev
+```
