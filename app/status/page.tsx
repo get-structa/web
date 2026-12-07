@@ -15,7 +15,7 @@ const MILESTONES: [string, string, string, "built" | "open"][] = [
   ["M4", "Agent access", "The MCP server, agent transactions with rollback, batches, dry runs, and the built-in assistant.", "built"],
   ["M5", "Assets, materials, profiler", "Textured materials, glTF, OBJ and SketchUp import with cost estimates, lighter representations, performance statistics.", "built"],
   ["M6", "Scenes and rendering", "Saved scenes, one path tracer on CPU and GPU, Live mode, background final renders, drawings to PDF.", "built"],
-  ["M7", "Hardening and release", "Long-running stability tests, undo across a crash, installers, code signing, and release 0.1.", "open"],
+  ["M7", "Hardening and release", "Undo across a crash is in. Long-running stability tests, installers, code signing and release 0.1 are ahead.", "open"],
 ];
 
 export default function Status() {
@@ -61,7 +61,6 @@ export default function Status() {
           <ul className="rows">
             <li><span>No release</span><span>There is no installer to download. Build from source. {site.license ? "" : "The repository is not public yet and has no licence file."}</span></li>
             <li><span>Agents and the open app</span><span>An external agent works on its own headless session through <code>structa-agentd</code>. Attaching one to the project open in the desktop app is designed, not built. The built-in assistant covers that case.</span></li>
-            <li><span>Undo after a crash</span><span>A recovered session has all its committed work and an empty undo history.</span></li>
             <li><span>Rebase cost</span><span>An open agent transaction is replayed on every human commit. The cheaper diff path waits for measurements that justify it.</span></li>
             <li><span>Windows and macOS</span><span>The launcher and the release task are verified on Linux only. macOS builds and passes tests; it has no installer.</span></li>
             <li><span>Not in 0.1</span><span>IFC, DXF and DWG, multi-user editing, plugins, sandboxed scripting, structural grids.</span></li>

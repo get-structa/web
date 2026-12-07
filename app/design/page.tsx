@@ -307,12 +307,12 @@ export default function Design() {
           </div>
           <ProCon
             pro={[
-              "A process crash loses at most the commits still queued for the storage thread. The target is under 200 ms of work.",
+              "A process crash loses at most the commits still queued for the storage thread. The target is under 200 ms of work. Undo history comes back with the session.",
               "Your file in a synced folder is only ever replaced by a complete file, and the default save path keeps the previous version as a backup.",
               "The same recovery works headless: structa-cli recover.",
             ]}
             con={[
-              "A recovered session starts with an empty undo history for now. Undo across a crash is scheduled for the hardening milestone.",
+              "Keeping undo across a crash means writing each step's changed entities twice, before and after, for the retained undo window.",
               "A power loss, unlike a process crash, can lose the last few transactions. It cannot corrupt the working copy.",
               "An agent transaction that was open at the crash is gone. That is the rule working, but the agent has to start the instruction again.",
             ]}

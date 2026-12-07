@@ -111,11 +111,9 @@ function reduce(s: State, a: Action): State {
         ...s,
         crashed: false,
         draft: null,
-        history: [{ id: s.rev, label: "Recovered session", actor: "system" }],
-        cursor: 0,
         log: say("system", `recovered r${s.rev} from the working copy, as unsaved changes`, [
           ...(s.draft ? [{ who: "system" as Actor, text: "the agent's draft was never committed, so nothing of it exists" }] : []),
-          { who: "system", text: "undo history starts again here" },
+          { who: "system", text: "undo history is back too: each step was stored with the commit" },
         ]),
       };
     case "reset":

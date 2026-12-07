@@ -47,7 +47,8 @@ What you can lose:
 - **A process crash:** the commits that were still waiting to be written. The target is under 200 milliseconds of work.
 - **A power cut:** possibly the last few transactions. The working copy is not corrupted.
 - **An open agent transaction:** all of it. It was never committed, so the agent starts that instruction again.
-- **Undo history:** for now a recovered session starts with an empty one.
+
+Undo history is kept: after recovery you can still undo the steps from before the crash.
 
 Without the app:
 

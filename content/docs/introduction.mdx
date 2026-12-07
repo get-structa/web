@@ -16,7 +16,7 @@ It runs on your own machine. Modeling, project files and rendering need no accou
 
 **History is shared.** Your edits and an agent's edits are steps in one undo history. One transaction is one step, so one undo removes everything an agent did for an instruction.
 
-**A crash is a normal event.** Every committed change is written to a private working copy as you go. If Structa stops unexpectedly, the next start offers the session back. Your own file changes only when you save.
+**A crash is a normal event.** Every committed change is written to a private working copy as you go. If Structa stops unexpectedly, the next start offers the session back, undo history included. Your own file changes only when you save.
 
 [How it works](/design) explains each of these with diagrams and with what it costs.
 

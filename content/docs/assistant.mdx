@@ -2,7 +2,7 @@
 
 # The built-in assistant
 
-The Assistant tab, beside the inspector, is a chat with an agent that runs inside the app. It takes text and images, such as a photo of a floor plan, and changes the model through the same commands as every other actor.
+The Assistant tab, beside the inspector, is a chat with an agent that runs inside the app. It takes text and images, such as a pasted photo of a floor plan, and changes the model through the same commands as every other actor.
 
 ## Set it up
 
@@ -23,9 +23,9 @@ Commands that delete, cost a lot, or reach outside the document need your approv
 
 ## What is not built yet
 
-- The assistant cannot yet look at its own work with `capture_view`.
-- The conversation lasts while the project is open and is not saved with it.
-- Pasting images from the clipboard.
 - A second provider.
+- Budgets that make the assistant ask on their own.
+- A list of the instruction's changes on the Accept card.
+- Editing the model yourself while a preview is shown.
 
 The design and its open parts are in [ADR 03-09](https://github.com/rafalfigura/archi-struct/blob/main/docs/adr/03-09-agent-orchestration-rust-vs-python.md).
