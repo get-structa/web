@@ -1,7 +1,7 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
-/* Reads the generated command schema of the repository (docs/api/commands.schema.json),
+/* Reads the generated command schemas of the repository (docs/api/commands/<name>.json),
    so the reference on the site is always the registry's own description. */
 
 export type Param = { name: string; type: string; required: boolean; description: string };
@@ -47,11 +47,20 @@ let cache: Command[] | null = null;
 /** Every registered command, sorted by name. */
 export function commands(): Command[] {
   if (cache) return cache;
-  const file = path.join(process.cwd(), "..", "docs", "api", "commands.schema.json");
-  const raw = JSON.parse(readFileSync(file, "utf8")) as {
-    commands: { name: string; category: string; effects: string[]; description: string; params_schema: Schema }[];
-  };
-  cache = raw.commands
+  const dir = path.join(process.cwd(), "..", "docs", "api", "commands");
+  const raw = readdirSync(dir)
+    .filter((f) => f.endsWith(".json"))
+    .map(
+      (f) =>
+        JSON.parse(readFileSync(path.join(dir, f), "utf8")) as {
+          name: string;
+          category: string;
+          effects: string[];
+          description: string;
+          params_schema: Schema;
+        },
+    );
+  cache = raw
     .map((c) => {
       const defs = c.params_schema.$defs ?? {};
       const required = new Set(c.params_schema.required ?? []);

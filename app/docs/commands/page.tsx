@@ -17,7 +17,7 @@ export default function Commands() {
       <h1>Command reference</h1>
       <p>
         All {all.length} commands the registry holds today. This page is generated from{" "}
-        <a href={repoFile("docs/api/commands.schema.json")}>commands.schema.json</a>, which is itself generated from
+        <a href={repoFile("docs/api/commands")}>docs/api/commands/</a>, which is itself generated from
         the Rust parameter types, so it is what the toolbar, an agent and <code>structa-cli help</code> see.
       </p>
       <p>

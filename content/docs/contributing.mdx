@@ -15,7 +15,28 @@ cargo nextest run --workspace   # the tests
 scripts/check.sh                # what the pre-push hook runs
 ```
 
-GPU tests run on Mesa's software Vulkan driver, so no real GPU is needed.
+GPU tests run on Mesa's software Vulkan driver, so no real GPU is needed. The full guide, with Windows and macOS notes, is [`CONTRIBUTING.md`](https://github.com/rafalfigura/archi-struct/blob/main/CONTRIBUTING.md).
+
+## The git hooks
+
+There is no CI yet, so the hooks that `scripts/install-hooks.sh` turns on are the check every change passes.
+
+| When | What runs |
+|---|---|
+| `git commit` | `cargo fmt --check`, conflict markers, the structure of changed decision records, and figure's documentation check on what changed |
+| `git push` | `scripts/check.sh`: fmt, clippy, every test, the benchmark gate, `cargo deny`, the layering and docs checks |
+
+## figure
+
+[figure](https://github.com/rafalfigura/figure) prints maps of a Rust crate: what each module is for, its public API and who calls what. `scripts/install-hooks.sh` installs the pinned version.
+
+```bash
+figure map crates/structa-doc/src                    # what is in a crate
+figure show Executor --root crates/structa-command   # one type, its docs and callers
+figure howto --root crates/structa-command           # recipes, such as adding a command
+```
+
+`figure check` is also the documentation gate in the pre-commit hook.
 
 ## Where things are
 
@@ -47,12 +68,16 @@ A change that contradicts a decision record updates the record in the same pull 
 2. Write the parameter and output structs. The schema and validation are derived from them.
 3. Declare the effects and implement `execute` against a transaction.
 4. Register it and add the registry test.
-5. Regenerate `docs/api/commands.schema.json` with `structa-cli schema` and note the change in `docs/api/CHANGES.md`.
+5. Regenerate the schemas in `docs/api/commands/` with `UPDATE_SCHEMA=1 cargo test -p structa-cli` and note the change in `docs/api/CHANGES.md`.
 6. Only then give it a tool or a menu entry, following [`docs/dev/ui-guidelines.md`](https://github.com/rafalfigura/archi-struct/blob/main/docs/dev/ui-guidelines.md).
 
 ## Reading the code
 
-Every file starts with a sentence saying what it is, and every public item has one too. A hook enforces that for changed code. Start with a crate's map rather than its files; [`docs/dev/figure.md`](https://github.com/rafalfigura/archi-struct/blob/main/docs/dev/figure.md) explains how.
+Every file starts with a sentence saying what it is, and every public item has one too. A hook enforces that for changed code. Start with a crate's map (above) rather than its files; [`docs/dev/figure.md`](https://github.com/rafalfigura/archi-struct/blob/main/docs/dev/figure.md) explains how.
+
+## Licence of contributions
+
+Structa is under the [PolyForm Noncommercial License 1.0.0](https://github.com/rafalfigura/archi-struct/blob/main/LICENSE). By sending a pull request you agree that your contribution is licensed under it, and that the maintainer may also offer it under other terms.
 
 ## This site
 

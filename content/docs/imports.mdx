@@ -6,7 +6,9 @@ Furniture, trees and cars usually come from somewhere else, and one heavy tree c
 
 ## Formats
 
-Import: glTF and GLB, OBJ, and SketchUp files. Export: GLB and OBJ, with materials and textures.
+Import: glTF and GLB, OBJ, SketchUp, and DWG and DXF drawings. Export: GLB and OBJ with materials and textures, and DWG or DXF.
+
+A DWG or DXF drawing comes in as editable lines that keep its layers and blocks, converted to millimetres and undone in one step, so you can trace over a plan you were sent.
 
 ## The estimate comes first
 
@@ -32,6 +34,7 @@ An imported object can be hosted on a wall, floor or ceiling face. It then keeps
 | `start_import` | Import as a background job |
 | `fit_representations` | Choose what each asset shows within the budget |
 | `set_asset_representation` | Choose it yourself for one asset |
-| `export_model` | Write GLB or OBJ |
+| `import_dwg` | Bring in a DWG or DXF drawing as editable lines |
+| `export_model` | Write GLB, OBJ, DWG or DXF |
 | `save_component`, `load_component` | Reuse a component between projects |
 | `get_performance_stats` | Triangles, memory and frame times of the open project |

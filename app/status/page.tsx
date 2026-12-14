@@ -63,7 +63,7 @@ export default function Status() {
             <li><span>Agents and the open app</span><span>An external agent works on its own headless session through <code>structa-agentd</code>. Attaching one to the project open in the desktop app is designed, not built. The built-in assistant covers that case.</span></li>
             <li><span>Rebase cost</span><span>An open agent transaction is replayed on every human commit. The cheaper diff path waits for measurements that justify it.</span></li>
             <li><span>Windows and macOS</span><span>The launcher and the release task are verified on Linux only. macOS builds and passes tests; it has no installer.</span></li>
-            <li><span>Not in 0.1</span><span>IFC, DXF and DWG, multi-user editing, plugins, sandboxed scripting, structural grids.</span></li>
+            <li><span>Not in 0.1</span><span>IFC, multi-user editing, plugins, sandboxed scripting, structural grids.</span></li>
           </ul>
         </div>
       </section>

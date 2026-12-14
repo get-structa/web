@@ -3,10 +3,10 @@ export const site = {
   name: "Structa",
   tagline: "Architectural 3D modeling that a person and an agent can drive at once.",
   description:
-    "Structa is an open-source desktop 3D modeler for architecture, written in Rust. Walls, levels and rooms are real objects, and every tool is a typed command, so a person and an AI agent work on the same model with the same undo history.",
+    "Structa is a free desktop 3D modeler for architecture, written in Rust. Walls, levels and rooms are real objects, and every tool is a typed command, so a person and an AI agent work on the same model with the same undo history.",
   repo: "https://github.com/rafalfigura/archi-struct",
-  /** Set to the SPDX id once the LICENSE file is in the repository. */
-  license: null as string | null,
+  /** The licence of the repository's LICENSE file, as people read it. */
+  license: "the PolyForm Noncommercial License 1.0.0" as string | null,
   /** Set to true once a release has launcher assets. */
   released: false,
 };

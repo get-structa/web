@@ -10,7 +10,7 @@ export function TitleBlock() {
           <span className="tb-name">Structa</span>
           <p>
             An architectural 3D modeler written in Rust. Before release 0.1.{" "}
-            {site.license ? `Licensed under ${site.license}.` : "The licence is announced when the repository opens."}
+            {site.license ? `Free for non-commercial use under ${site.license}.` : "The licence is announced when the repository opens."}
           </p>
         </div>
         <div>

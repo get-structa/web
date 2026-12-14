@@ -45,7 +45,7 @@ export default function Home() {
   return (
     <>
       <section className="hero wrap">
-        <p className="label">Open-source architectural modeler · Rust · before 0.1</p>
+        <p className="label">Free architectural modeler · Rust · before 0.1</p>
         <h1>
           One building model. <em className="p">You</em> and <em className="a">an agent</em> draw on it at once.
         </h1>
@@ -199,7 +199,7 @@ export default function Home() {
       </section>
 
       <section className="section wrap" id="open">
-        <p className="section-no label">04 · Open source</p>
+        <p className="section-no label">04 · Source available</p>
         <div className="section-body">
           <h2>The reasoning is in the repository, not only the code.</h2>
           <p className="section-lede">
@@ -216,7 +216,13 @@ export default function Home() {
             </ul>
             <Code code={BUILD} lang="bash" title="Build from source" />
           </div>
-          {site.license ? null : (
+          {site.license ? (
+            <p className="notice" style={{ marginTop: 28 }}>
+              Structa is free to use, study, change and share for any non-commercial purpose: learning, personal
+              work, teaching and research. Selling it, or a product built from it, is not allowed. The terms are{" "}
+              <a href={repoFile("LICENSE")}>{site.license}</a>.
+            </p>
+          ) : (
             <p className="notice" style={{ marginTop: 28 }}>
               The repository is not public yet and the licence has not been chosen. Until then the GitHub links on this
               site open only for people with access.

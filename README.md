@@ -13,7 +13,7 @@ and a status page. Next.js (App Router) with static output, deployed on Vercel.
 | `components/SessionSim.tsx` | The interactive session: person, agent, timeline, crash. A simulation of the rules of ADRs 03-04, 03-05 and 01-04, not the app |
 | `components/Diagrams.tsx` | The static diagrams, as inline SVG |
 | `lib/site.ts` | Repository URL, licence and release state. Pages read these, so set `license` and `released` here when they change |
-| `lib/commands.ts` | Reads `../docs/api/commands.schema.json` at build time |
+| `lib/commands.ts` | Reads `../docs/api/commands/*.json` at build time |
 | `public/img/` | Screenshots and renders (see below) |
 | `app/globals.css` | All styles, light and dark, hand-written |
 | `vercel.json` | Framework and build settings; skips a deploy when a commit changes nothing under `site/` or `docs/api/` |
@@ -34,7 +34,7 @@ network access beyond `npm install`.
 
 Import the repository in Vercel and set **Root Directory** to `site`. Leave
 "Include files outside the root directory in the Build Step" on (the default):
-the command reference reads `docs/api/commands.schema.json`. `vercel.json` sets
+the command reference reads `docs/api/commands/`. `vercel.json` sets
 the framework, install and build commands. Vercel then deploys `main` to
 production and every pull request to a preview URL.
 
@@ -64,8 +64,8 @@ The site should look drawn, not generated. Keep to these:
 - The download links point at the launcher assets of the latest GitHub release:
   `structa-launcher-windows-x64.exe` and `structa-launcher-linux-x64`. Set
   `released: true` in `lib/site.ts` once a release has them.
-- Set `license` in `lib/site.ts` once the repository has a LICENSE file; the
-  "not public yet" notices then disappear.
+- `license` in `lib/site.ts` names the licence of `../LICENSE`; change both together. With it
+  unset, the pages say the repository is not public yet.
 
 ## Images
 
