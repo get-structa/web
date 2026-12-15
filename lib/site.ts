@@ -1,10 +1,17 @@
+/** The repository the docs' hand-written links name; `withRepo` points them at `site.repo`. */
+const CANONICAL_REPO = "rafalfigura/archi-struct";
+
 /** Facts about the project that several pages repeat. Change them here. */
 export const site = {
   name: "Structa",
   tagline: "Architectural 3D modeling that a person and an agent can drive at once.",
   description:
     "Structa is a free desktop 3D modeler for architecture, written in Rust. Walls, levels and rooms are real objects, and every tool is a typed command, so a person and an AI agent work on the same model with the same undo history.",
-  repo: "https://github.com/rafalfigura/archi-struct",
+  /**
+   * The repository. In the GitHub Pages build it is the repository the
+   * workflow runs in, so the links follow the repository when it moves.
+   */
+  repo: `https://github.com/${process.env.NEXT_PUBLIC_REPOSITORY || CANONICAL_REPO}`,
   /** The licence of the repository's LICENSE file, as people read it. */
   license: "the PolyForm Noncommercial License 1.0.0" as string | null,
   /** Set to true once a release has launcher assets. */
@@ -44,3 +51,13 @@ const ADR_FILES: Record<string, string> = {
   "04-12": "04-12-drawings.md",
   "05-03": "05-03-import-cost-estimation-and-verdicts.md",
 };
+
+/** Rewrites links to the canonical repository in hand-written docs to `site.repo`. */
+export function withRepo(text: string): string {
+  return text.replaceAll(`https://github.com/${CANONICAL_REPO}`, site.repo);
+}
+
+/** The URL of a file in `public/`, under the base path the site is served from. */
+export function asset(path: string): string {
+  return `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}${path}`;
+}

@@ -1,7 +1,8 @@
 # Structa website
 
 The public site for Structa: a landing page, the design explanation, the docs
-and a status page. Next.js (App Router) with static output, deployed on Vercel.
+and a status page. Next.js (App Router) exported as static files and published
+on GitHub Pages.
 
 | Path | What |
 | --- | --- |
@@ -16,7 +17,8 @@ and a status page. Next.js (App Router) with static output, deployed on Vercel.
 | `lib/commands.ts` | Reads `../docs/api/commands/*.json` at build time |
 | `public/img/` | Screenshots and renders (see below) |
 | `app/globals.css` | All styles, light and dark, hand-written |
-| `vercel.json` | Framework and build settings; skips a deploy when a commit changes nothing under `site/` or `docs/api/` |
+| `next.config.mjs` | Static export; base path, site address and repository come from the environment (see below) |
+| `../.github/workflows/pages.yml` | Builds the site and publishes it on GitHub Pages when `main` changes under `site/` or `docs/api/` |
 
 ## Develop
 
@@ -24,19 +26,41 @@ and a status page. Next.js (App Router) with static output, deployed on Vercel.
 cd site
 npm install
 npm run dev        # http://localhost:3000
-npm run build      # type-checks and prerenders every page
+npm run build      # type-checks and writes every page to out/
 ```
 
 Node 20.9 or newer. Fonts are bundled from `@fontsource`, so the build needs no
 network access beyond `npm install`.
 
-## Deploy on Vercel
+## Deploy on GitHub Pages
 
-Import the repository in Vercel and set **Root Directory** to `site`. Leave
-"Include files outside the root directory in the Build Step" on (the default):
-the command reference reads `docs/api/commands/`. `vercel.json` sets
-the framework, install and build commands. Vercel then deploys `main` to
-production and every pull request to a preview URL.
+In the repository's **Settings > Pages**, set **Source** to **GitHub Actions**.
+The `Website` workflow then builds `site/` on every push to `main` that touches
+`site/` or `docs/api/` (or when run by hand) and publishes `site/out`.
+
+The workflow passes three values to the build; locally all three are unset and
+the site is served at `/`:
+
+| Variable | Set from | Used for |
+| --- | --- | --- |
+| `PAGES_BASE_PATH` | `actions/configure-pages` | The path the site lives under: `/<repo>` for a project site, empty for an `<owner>.github.io` repository or a custom domain |
+| `SITE_URL` | `actions/configure-pages` | `metadataBase`, so the Open Graph image has an absolute URL |
+| `GITHUB_REPOSITORY` | GitHub | `site.repo` and every GitHub link, so they follow the repository when it moves |
+
+Links written in the docs MDX to `https://github.com/rafalfigura/archi-struct`
+are rewritten to `site.repo` (`withRepo` in `lib/site.ts`). Pages has no image
+optimiser and no server, so `next/image` runs unoptimised, a `src` under
+`public/` goes through `asset()` to get the base path, and every page is a
+folder with an `index.html` (`trailingSlash`). To try the Pages build locally:
+
+```
+PAGES_BASE_PATH=/structa npm run build
+mkdir -p /tmp/pages && cp -r out /tmp/pages/structa
+python3 -m http.server -d /tmp/pages 8000   # http://localhost:8000/structa/
+```
+
+To serve it at a custom domain, add the domain in Settings > Pages; the base
+path is then empty and the workflow picks that up by itself.
 
 ## Design rules
 
