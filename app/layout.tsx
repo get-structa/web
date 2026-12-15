@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import Link from "next/link";
 import "@fontsource-variable/archivo/wdth.css";
 import "@fontsource/ibm-plex-sans/400.css";
 import "@fontsource/ibm-plex-sans/500.css";
@@ -27,6 +28,12 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en">
       <body>
         <a className="skip" href="#main">Skip to content</a>
+        <p className="prototype-bar">
+          <span className="wrap">
+            <span className="label">Prototype</span> Structa is a working prototype, not a release: tools are missing and
+            things change without notice. The <Link href="/status">status page</Link> says what works today.
+          </span>
+        </p>
         <Masthead />
         <main id="main">{children}</main>
         <TitleBlock />

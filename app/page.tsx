@@ -45,7 +45,7 @@ export default function Home() {
   return (
     <>
       <section className="hero wrap">
-        <p className="label">Free architectural modeler · Rust · before 0.1</p>
+        <p className="label">Free architectural modeler · Rust · prototype</p>
         <h1>
           One building model. <em className="p">You</em> and <em className="a">an agent</em> draw on it at once.
         </h1>

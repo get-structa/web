@@ -63,6 +63,9 @@ kbd { border: 1px solid var(--ink-3); border-bottom-width: 2px; padding: 0 0.35e
 
 /* Masthead */
 .masthead { border-bottom: 1px solid var(--ink); }
+.prototype-bar { margin: 0; border-bottom: 1px solid var(--rule); background: var(--paper-2); font-size: 14px; color: var(--ink-2); }
+.prototype-bar .wrap { display: block; padding-top: 7px; padding-bottom: 7px; }
+.prototype-bar .label { color: var(--ink); margin-right: 10px; }
 .masthead-inner { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; padding-top: 16px; padding-bottom: 14px; flex-wrap: wrap; }
 .wordmark { font: 700 21px/1 var(--display); font-stretch: 84%; letter-spacing: 0.01em; text-decoration: none; text-transform: uppercase; }
 .wordmark span { color: var(--agent); }
