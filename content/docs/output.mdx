@@ -32,6 +32,8 @@ A section plane cuts the model in the viewport and closes the cut with the patte
 
 `generate_visualisation` paints a picture of a view with an image model, guided by depth and outlines drawn from the model so the building stays the building. It talks to a ComfyUI server you run, or to Stability AI's API with your own key. The key is kept in the system's credential store and never in the project file.
 
+The Studio edits a picture part by part. It opens on the current view, drawn at once with no render, or on a finished render. Mark a part by picking an object, a kind of surface or a material, by dragging a box or by drawing around it, say what it should show, and apply. Structa keeps every pixel outside the mark exactly as it was. Each picture you keep is a version, and workflows such as "Evening mood" or "Add planting and flowers" run a saved list of edits in one go. `add_visualisation`, `inspect_visualisation`, `refine_visualisation`, `run_workflow` and `upscale_visualisation` do the same for an agent. An OpenAI image service with your own key also follows reference pictures.
+
 ## As commands
 
 | Command | Does |
