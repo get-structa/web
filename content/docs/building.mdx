@@ -30,7 +30,7 @@ Slabs and ceilings come from an outline or from the walls around them. Roofs are
 
 ## Rooms
 
-Click inside closed walls and Structa finds the boundary. A room has a name, an area, a perimeter and a volume, and can hold the finish of its floor, walls and ceiling. `room_schedule` returns all of them as a table.
+Click inside closed walls and Structa finds the boundary. A room has a name, an area, a perimeter and a volume, and can hold the finish of its floor, walls and ceiling. `get_room_schedule` returns all of them as a table.
 
 <Figure src="/img/plan-dimensions.webp" width={1400} height={1476} fig="1" alt="A dimensioned floor plan with room names and areas." caption="Room outlines and areas are derived from the walls. Dimensions follow the elements they measure." />
 
@@ -46,7 +46,7 @@ Every element has a short handle that is unique in the project, such as `wall-12
 | `create_walls` | One or more walls along a path of points |
 | `create_opening` | A door or a window in a wall |
 | `create_slab`, `create_ceiling`, `create_roof`, `create_stair` | The horizontal and sloped elements |
-| `create_room`, `find_rooms` | A room from a point inside walls, or every room at once |
+| `create_room`, `create_rooms` | A room from a point inside walls, or every room at once |
 | `update_wall`, `update_opening`, … | Change parameters; the geometry follows |
 | `list_elements`, `query_entities` | Find elements by kind, level, type or tag |
 
