@@ -84,4 +84,4 @@ export function summary(description: string): string {
   return end > 0 ? flat.slice(0, end + 1).replace(/[:;]$/, ".") : flat;
 }
 
-export const CATEGORY_ORDER = ["geometry", "architecture", "material", "view", "render", "query", "history", "file", "performance", "project"];
+export const CATEGORY_ORDER = ["geometry", "architecture", "material", "view", "render", "query", "history", "file", "performance", "project", "interface"];
