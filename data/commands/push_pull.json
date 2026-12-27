@@ -1,0 +1,105 @@
+{
+  "category": "geometry",
+  "description": "Push or pull a face along its normal. A face of a solid moves (growing the solid, or cutting\na pocket, or a hole where it goes through) and joins or cuts whatever part of the solid it\nmeets on the way; a lone face becomes a closed box. Positive distances go towards the\nface's front.\n\nA face of an element changes the one parameter it stands for instead of the generated\nbody, as the element's own update command would: a wall's or column's top its height (or\nthe offset of a top tied to a level), a wall's side its thickness with the opposite face\nkept, a wall's end that end point, a slab's top or underside its thickness with the\nother face kept, a slab's edge that side of its outline or hole, a ceiling's face its\nheight, and the side of a door's or window's opening in a wall its width, height or sill\nwith the opposite side kept. Any other face of an element is refused.",
+  "effects": [
+    "modify"
+  ],
+  "limits": [
+    "A face pulled out of a solid joins the solids it meets in the same instance; it does not join open faces it passes through, or other instances, yet.",
+    "On an element, the faces of roofs, stairs, beams and railings cannot be pushed or pulled yet, and a top pulled to a level is not tied to it: update_wall's or update_column's top_level ties it.",
+    "In a surface that encloses no volume, only a face drawn inside another face can be pushed in yet, and the pocket is not stopped at the surface's other side.",
+    "A solid that touches itself along an edge is not cut as a solid yet: a push into it works as in a surface that encloses no volume."
+  ],
+  "name": "push_pull",
+  "output_schema": {
+    "$defs": {
+      "DefinitionId": {
+        "description": "Id of a def (`def_` followed by 26 Crockford base32 characters).",
+        "pattern": "^def_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "InstanceId": {
+        "description": "Id of a inst (`inst_` followed by 26 Crockford base32 characters).",
+        "pattern": "^inst_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of commands that change an instance's geometry.",
+    "properties": {
+      "definition": {
+        "$ref": "#/$defs/DefinitionId",
+        "description": "Its definition; every instance of it shows the change."
+      },
+      "faces": {
+        "description": "The definition's face count after the change.",
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "instance": {
+        "$ref": "#/$defs/InstanceId",
+        "description": "The instance whose geometry changed (a new group when `draw_face` or `draw_line` made\none)."
+      }
+    },
+    "required": [
+      "instance",
+      "definition",
+      "faces"
+    ],
+    "title": "GeometryOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "InstanceId": {
+        "description": "A instance: its id (`inst_…`), its handle (`instance-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Push or pull a face along its normal. A face of a solid moves (growing the solid, or cutting\na pocket, or a hole where it goes through) and joins or cuts whatever part of the solid it\nmeets on the way; a lone face becomes a closed box. Positive distances go towards the\nface's front.\n\nA face of an element changes the one parameter it stands for instead of the generated\nbody, as the element's own update command would: a wall's or column's top its height (or\nthe offset of a top tied to a level), a wall's side its thickness with the opposite face\nkept, a wall's end that end point, a slab's top or underside its thickness with the\nother face kept, a slab's edge that side of its outline or hole, a ceiling's face its\nheight, and the side of a door's or window's opening in a wall its width, height or sill\nwith the opposite side kept. Any other face of an element is refused.",
+    "properties": {
+      "distance_mm": {
+        "description": "How far to move the face, in millimetres along its front normal; negative pushes in.",
+        "maximum": 100000.0,
+        "minimum": -100000.0,
+        "type": "number"
+      },
+      "instance": {
+        "$ref": "#/$defs/InstanceId",
+        "description": "The instance whose face to move."
+      },
+      "new_start_face": {
+        "description": "Keep the face where it was and pull a new prism from it (new start face), instead of\nmoving it. Default false. The kept face lies inside the result, which is then no\nlonger one closed solid; pushing in this way is refused.",
+        "type": "boolean"
+      },
+      "point_mm": {
+        "description": "A point on the face, in model coordinates; `list_faces` gives one for each face.",
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 3,
+        "minItems": 3,
+        "type": "array"
+      },
+      "within": {
+        "description": "The instances it sits inside, outermost first, when it is nested in a group or\ncomponent; empty for a top-level instance. Points stay in model coordinates.",
+        "items": {
+          "$ref": "#/$defs/InstanceId"
+        },
+        "maxItems": 64,
+        "type": "array"
+      }
+    },
+    "required": [
+      "instance",
+      "point_mm",
+      "distance_mm"
+    ],
+    "title": "PushPullParams",
+    "type": "object"
+  }
+}

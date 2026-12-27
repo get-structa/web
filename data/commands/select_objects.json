@@ -1,0 +1,82 @@
+{
+  "category": "interface",
+  "description": "Select objects in the person's window, so they see what you talk about, and zoom to them. An\nempty list clears the selection.",
+  "effects": [
+    "read"
+  ],
+  "name": "select_objects",
+  "output_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "What was asked of the window, which does it at once.",
+    "properties": {
+      "doing": {
+        "description": "What the window does now; `get_interface` says how it looks after.",
+        "type": "string"
+      }
+    },
+    "required": [
+      "doing"
+    ],
+    "title": "AskedOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "ElementId": {
+        "anyOf": [
+          {
+            "minLength": 1,
+            "type": "string"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "description": "A filter as query_entities takes it: `from`, `where`, `related`, `near`, `within_box`.",
+                "type": "object"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "An element: its id (`elem_…`), its handle (`wall-1`), its name, or `{\"query\": <filter>}` with the filter of query_entities selecting exactly one."
+      },
+      "InstanceId": {
+        "description": "A instance: its id (`inst_…`), its handle (`instance-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Select objects in the person's window, so they see what you talk about, and zoom to them. An\nempty list clears the selection.",
+    "properties": {
+      "elements": {
+        "default": [],
+        "description": "Elements to select, such as walls.",
+        "items": {
+          "$ref": "#/$defs/ElementId"
+        },
+        "type": "array"
+      },
+      "instances": {
+        "default": [],
+        "description": "Placed objects to select.",
+        "items": {
+          "$ref": "#/$defs/InstanceId"
+        },
+        "type": "array"
+      },
+      "zoom": {
+        "default": false,
+        "description": "Whether the view zooms to them. Default false.",
+        "type": "boolean"
+      }
+    },
+    "title": "SelectObjectsParams",
+    "type": "object"
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "category": "history",
+  "description": "Commit an open transaction: its changes are checked and published as one undo step.",
+  "effects": [
+    "modify"
+  ],
+  "name": "commit_transaction",
+  "output_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "What committing a transaction did.",
+    "properties": {
+      "commands": {
+        "description": "How many commands the transaction ran.",
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "model_revision": {
+        "description": "The revision published, or none when the transaction changed nothing.",
+        "minimum": 0,
+        "type": [
+          "integer",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "model_revision",
+      "commands"
+    ],
+    "title": "CommitOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "TxnId": {
+        "description": "Id of a txn (`txn_` followed by 26 Crockford base32 characters).",
+        "pattern": "^txn_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Commit an open transaction: its changes are checked and published as one undo step.",
+    "properties": {
+      "txn": {
+        "$ref": "#/$defs/TxnId",
+        "description": "The transaction id from `begin_transaction`."
+      }
+    },
+    "required": [
+      "txn"
+    ],
+    "title": "CommitTransactionParams",
+    "type": "object"
+  }
+}

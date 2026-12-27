@@ -1,0 +1,195 @@
+{
+  "category": "geometry",
+  "description": "List the types of a component, named by a copy or by itself, with the values each fixes and how\nmany top-level copies take it.",
+  "effects": [
+    "read"
+  ],
+  "name": "list_component_types",
+  "output_schema": {
+    "$defs": {
+      "ControlValue": {
+        "anyOf": [
+          {
+            "description": "Degrees or a factor.",
+            "format": "double",
+            "type": "number"
+          },
+          {
+            "description": "The name of an option.",
+            "type": "string"
+          }
+        ],
+        "description": "The value of a control: a number for a turn (degrees) or a scale (the factor), an\noption's name for a choice."
+      },
+      "DefinitionId": {
+        "description": "Id of a def (`def_` followed by 26 Crockford base32 characters).",
+        "pattern": "^def_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "ListedType": {
+        "description": "One component type as listed.",
+        "properties": {
+          "controls": {
+            "description": "The controls it fixes, such as its handle; absent when it fixes none.",
+            "items": {
+              "$ref": "#/$defs/TypeControl"
+            },
+            "type": "array"
+          },
+          "copies": {
+            "description": "How many top-level copies take it.",
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "counts": {
+            "description": "The counts it fixes, such as its panes; absent when it fixes none.",
+            "items": {
+              "$ref": "#/$defs/TypeCount"
+            },
+            "type": "array"
+          },
+          "name": {
+            "description": "Its name.",
+            "type": "string"
+          },
+          "values": {
+            "description": "The values it fixes, by parameter name.",
+            "items": {
+              "$ref": "#/$defs/TypeValue"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "values",
+          "copies"
+        ],
+        "type": "object"
+      },
+      "TypeControl": {
+        "description": "One control's value a component type fixes.",
+        "properties": {
+          "name": {
+            "description": "The control's name.",
+            "type": "string"
+          },
+          "value": {
+            "$ref": "#/$defs/ControlValue",
+            "description": "Its value: degrees for a turn, a factor for a scale, an option's name for a choice."
+          }
+        },
+        "required": [
+          "name",
+          "value"
+        ],
+        "type": "object"
+      },
+      "TypeCount": {
+        "description": "One count value a component type fixes.",
+        "properties": {
+          "name": {
+            "description": "The count's name.",
+            "type": "string"
+          },
+          "value": {
+            "description": "Its value, within the count's minimum and maximum.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "value"
+        ],
+        "type": "object"
+      },
+      "TypeValue": {
+        "description": "One parameter value a component type fixes.",
+        "properties": {
+          "name": {
+            "description": "The parameter's name.",
+            "type": "string"
+          },
+          "value_mm": {
+            "description": "Its value, in the component's millimetres, within the parameter's minimum and maximum.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "value_mm"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The types of a component.",
+    "properties": {
+      "definition": {
+        "$ref": "#/$defs/DefinitionId",
+        "description": "The component."
+      },
+      "types": {
+        "description": "Its types, in the order they were made.",
+        "items": {
+          "$ref": "#/$defs/ListedType"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "definition",
+      "types"
+    ],
+    "title": "ListComponentTypesOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "DefinitionId": {
+        "description": "A group or component definition: its id (`def_…`), its handle (`component-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "InstanceId": {
+        "description": "A instance: its id (`inst_…`), its handle (`instance-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "List the types of a component, named by a copy or by itself, with the values each fixes and how\nmany top-level copies take it.",
+    "properties": {
+      "component": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/DefinitionId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "The component itself, which needs no copy in the model, such as one a door or window\ntype fills its openings with. Give this or `instance`."
+      },
+      "instance": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/InstanceId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "A copy of the component, which may place a variant of it. Give this or `component`."
+      }
+    },
+    "title": "ListComponentTypesParams",
+    "type": "object"
+  }
+}

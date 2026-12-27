@@ -1,0 +1,43 @@
+{
+  "category": "history",
+  "description": "Undo the most recent committed step if you made it. A step someone else made, such as the\nperson working in the app, is refused, so an agent never undoes the person's work; ask\nthem to undo it instead.",
+  "effects": [
+    "modify"
+  ],
+  "name": "undo_own_step",
+  "output_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "What undo or redo did.",
+    "properties": {
+      "model_revision": {
+        "description": "The revision published by the undo or redo.",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "step": {
+        "description": "The summary of the step undone or redone; of several, the earliest undone or the latest\nredone, which is where the jump landed.",
+        "type": "string"
+      },
+      "steps": {
+        "description": "How many steps were undone or redone.",
+        "format": "uint32",
+        "minimum": 0,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "step",
+      "steps",
+      "model_revision"
+    ],
+    "title": "HistoryOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Undo the most recent committed step if you made it. A step someone else made, such as the\nperson working in the app, is refused, so an agent never undoes the person's work; ask\nthem to undo it instead.",
+    "title": "UndoOwnStepParams",
+    "type": "object"
+  }
+}

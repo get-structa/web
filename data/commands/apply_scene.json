@@ -1,0 +1,66 @@
+{
+  "category": "view",
+  "description": "Apply a scene's visibility to the model: hide the tags it hides and show every other. It\nchanges tags only: the desktop app's view stays where the person left it, and the app does\nnot show the scene as the current one. To look through a scene's camera, use\n`capture_view` with `scene`; the person goes to a scene by picking it in the app.",
+  "effects": [
+    "modify"
+  ],
+  "name": "apply_scene",
+  "output_schema": {
+    "$defs": {
+      "SceneId": {
+        "description": "Id of a scene (`scene_` followed by 26 Crockford base32 characters).",
+        "pattern": "^scene_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "TagId": {
+        "description": "Id of a tag (`tag_` followed by 26 Crockford base32 characters).",
+        "pattern": "^tag_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "What applying a scene changed.",
+    "properties": {
+      "scene": {
+        "$ref": "#/$defs/SceneId",
+        "description": "The scene applied."
+      },
+      "tags": {
+        "description": "The tags it showed or hid, in id order; empty when the scene was already in view.",
+        "items": {
+          "$ref": "#/$defs/TagId"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "scene",
+      "tags"
+    ],
+    "title": "ApplySceneOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "SceneId": {
+        "description": "A scene: its id (`scene_…`), its handle (`scene-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Apply a scene's visibility to the model: hide the tags it hides and show every other. It\nchanges tags only: the desktop app's view stays where the person left it, and the app does\nnot show the scene as the current one. To look through a scene's camera, use\n`capture_view` with `scene`; the person goes to a scene by picking it in the app.",
+    "properties": {
+      "scene": {
+        "$ref": "#/$defs/SceneId",
+        "description": "The scene to apply."
+      }
+    },
+    "required": [
+      "scene"
+    ],
+    "title": "ApplySceneParams",
+    "type": "object"
+  }
+}

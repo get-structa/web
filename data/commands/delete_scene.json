@@ -1,0 +1,54 @@
+{
+  "category": "view",
+  "description": "Delete a scene, with the dimensions and room labels of a drawing view; sheets it is placed\non lose it.",
+  "effects": [
+    "modify",
+    "destructive"
+  ],
+  "name": "delete_scene",
+  "output_schema": {
+    "$defs": {
+      "SceneId": {
+        "description": "Id of a scene (`scene_` followed by 26 Crockford base32 characters).",
+        "pattern": "^scene_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of commands that create or change one scene.",
+    "properties": {
+      "scene": {
+        "$ref": "#/$defs/SceneId",
+        "description": "The scene created or changed."
+      }
+    },
+    "required": [
+      "scene"
+    ],
+    "title": "SceneOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "SceneId": {
+        "description": "A scene: its id (`scene_…`), its handle (`scene-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Delete a scene, with the dimensions and room labels of a drawing view; sheets it is placed\non lose it.",
+    "properties": {
+      "scene": {
+        "$ref": "#/$defs/SceneId",
+        "description": "The scene to delete."
+      }
+    },
+    "required": [
+      "scene"
+    ],
+    "title": "DeleteSceneParams",
+    "type": "object"
+  }
+}

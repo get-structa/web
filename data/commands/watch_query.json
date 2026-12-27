@@ -1,0 +1,606 @@
+{
+  "category": "query",
+  "description": "Watch a query: get its result now, and later only what changed in it, with\n`read_watched_query`. Use it to follow part of a model someone else is working on, such as\nthe rooms under 9 m² or the doors of a level, without reading it all again.",
+  "effects": [
+    "read"
+  ],
+  "limits": [
+    "Nothing tells you that there are changes yet: read the query again to learn of them.",
+    "It does not watch component instances yet, only elements."
+  ],
+  "name": "watch_query",
+  "output_schema": {
+    "$defs": {
+      "ElementId": {
+        "description": "Id of a elem (`elem_` followed by 26 Crockford base32 characters).",
+        "pattern": "^elem_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "LiveRow": {
+        "description": "An element of a watched result.",
+        "properties": {
+          "element": {
+            "$ref": "#/$defs/ElementId",
+            "description": "The element."
+          },
+          "fields": {
+            "additionalProperties": true,
+            "description": "Its fields: all that were asked for when it is new, only those that differ when it\nchanged, null for one it no longer has.",
+            "type": "object"
+          }
+        },
+        "required": [
+          "element",
+          "fields"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "What changed in a watched query's result.",
+    "properties": {
+      "added": {
+        "description": "Those that match and did not when last read; on the first answer, every one.",
+        "items": {
+          "$ref": "#/$defs/LiveRow"
+        },
+        "type": "array"
+      },
+      "changed": {
+        "description": "Those that matched before and differ.",
+        "items": {
+          "$ref": "#/$defs/LiveRow"
+        },
+        "type": "array"
+      },
+      "matched": {
+        "description": "How many elements match now.",
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "more": {
+        "description": "Whether there is more than one answer holds, 500 elements: read again for the rest.",
+        "type": "boolean"
+      },
+      "removed": {
+        "description": "Those that no longer match, or are gone.",
+        "items": {
+          "$ref": "#/$defs/ElementId"
+        },
+        "type": "array"
+      },
+      "watch": {
+        "description": "The watched query, as `read_watched_query` and `stop_watching_query` take it.",
+        "type": "string"
+      }
+    },
+    "required": [
+      "watch",
+      "matched"
+    ],
+    "title": "LiveChanges",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "Condition": {
+        "anyOf": [
+          {
+            "description": "Every condition holds.",
+            "properties": {
+              "all": {
+                "description": "The conditions.",
+                "items": {
+                  "$ref": "#/$defs/Condition"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "all"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "At least one condition holds.",
+            "properties": {
+              "any": {
+                "description": "The conditions.",
+                "items": {
+                  "$ref": "#/$defs/Condition"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "any"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "The condition does not hold.",
+            "properties": {
+              "not": {
+                "$ref": "#/$defs/Condition",
+                "description": "The condition."
+              }
+            },
+            "required": [
+              "not"
+            ],
+            "type": "object"
+          },
+          {
+            "$ref": "#/$defs/Test",
+            "description": "A test of one field."
+          }
+        ],
+        "description": "A condition on an element's fields."
+      },
+      "Filter": {
+        "additionalProperties": false,
+        "description": "Which elements to select: where to start and the condition they meet.",
+        "properties": {
+          "from": {
+            "$ref": "#/$defs/Scope",
+            "default": {
+              "kind": [],
+              "level": []
+            },
+            "description": "The kinds and levels to start from. Default every element."
+          },
+          "intersects": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/WithinBox"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Only elements whose bounding box meets a box, inside it or partly. Default none."
+          },
+          "near": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Near"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Only elements whose bounding box comes within a distance of a point. Default none."
+          },
+          "related": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Related"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Only elements related in a way to those another filter selects, such as the windows\na wall on Level 1 hosts. Default none."
+          },
+          "where": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Condition"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The condition they must meet. Default none."
+          },
+          "within_box": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/WithinBox"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Only elements whose bounding box lies wholly inside a box. Default none."
+          }
+        },
+        "type": "object"
+      },
+      "KindFilter": {
+        "description": "An element kind to filter by.",
+        "oneOf": [
+          {
+            "const": "wall",
+            "description": "Walls.",
+            "type": "string"
+          },
+          {
+            "const": "door",
+            "description": "Doors.",
+            "type": "string"
+          },
+          {
+            "const": "window",
+            "description": "Windows.",
+            "type": "string"
+          },
+          {
+            "const": "slab",
+            "description": "Floor and roof slabs.",
+            "type": "string"
+          },
+          {
+            "const": "room",
+            "description": "Rooms.",
+            "type": "string"
+          },
+          {
+            "const": "column",
+            "description": "Columns.",
+            "type": "string"
+          },
+          {
+            "const": "beam",
+            "description": "Beams.",
+            "type": "string"
+          },
+          {
+            "const": "ceiling",
+            "description": "Ceilings.",
+            "type": "string"
+          },
+          {
+            "const": "roof",
+            "description": "Pitched roofs.",
+            "type": "string"
+          },
+          {
+            "const": "stair",
+            "description": "Stairs.",
+            "type": "string"
+          },
+          {
+            "const": "railing",
+            "description": "Railings.",
+            "type": "string"
+          },
+          {
+            "const": "terrain",
+            "description": "Terrain.",
+            "type": "string"
+          },
+          {
+            "const": "separation_line",
+            "description": "Room separation lines.",
+            "type": "string"
+          },
+          {
+            "const": "footing",
+            "description": "Strip and pad footings.",
+            "type": "string"
+          },
+          {
+            "const": "shaft",
+            "description": "Service shafts.",
+            "type": "string"
+          },
+          {
+            "const": "chimney",
+            "description": "Chimneys.",
+            "type": "string"
+          }
+        ]
+      },
+      "LevelId": {
+        "description": "A level: its id (`level_…`), its handle (`level-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "Near": {
+        "additionalProperties": false,
+        "description": "A point and a distance from it.",
+        "properties": {
+          "point_mm": {
+            "description": "The point, in millimetres.",
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "radius_mm": {
+            "description": "The distance, in millimetres.",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "point_mm",
+          "radius_mm"
+        ],
+        "type": "object"
+      },
+      "Op": {
+        "description": "A comparison.",
+        "oneOf": [
+          {
+            "const": "eq",
+            "description": "Equal.",
+            "type": "string"
+          },
+          {
+            "const": "ne",
+            "description": "Not equal.",
+            "type": "string"
+          },
+          {
+            "const": "lt",
+            "description": "Less than.",
+            "type": "string"
+          },
+          {
+            "const": "le",
+            "description": "Less than or equal.",
+            "type": "string"
+          },
+          {
+            "const": "gt",
+            "description": "Greater than.",
+            "type": "string"
+          },
+          {
+            "const": "ge",
+            "description": "Greater than or equal.",
+            "type": "string"
+          },
+          {
+            "const": "in",
+            "description": "Equal to one of the listed values.",
+            "type": "string"
+          },
+          {
+            "const": "contains",
+            "description": "A text field contains the text.",
+            "type": "string"
+          },
+          {
+            "const": "exists",
+            "description": "The field has a value.",
+            "type": "string"
+          }
+        ]
+      },
+      "Related": {
+        "additionalProperties": false,
+        "description": "A relationship to the elements another filter selects.",
+        "properties": {
+          "rel": {
+            "$ref": "#/$defs/Relation",
+            "description": "How the element relates to them."
+          },
+          "to": {
+            "$ref": "#/$defs/Filter",
+            "description": "The filter choosing them; it may hold a relationship of its own."
+          }
+        },
+        "required": [
+          "rel",
+          "to"
+        ],
+        "type": "object"
+      },
+      "Relation": {
+        "description": "How an element relates to others (ADR 03-06 decision 1).",
+        "oneOf": [
+          {
+            "const": "hosts",
+            "description": "A wall that hosts one of them, a door or window.",
+            "type": "string"
+          },
+          {
+            "const": "hosted_by",
+            "description": "A door or window that one of them, a wall, hosts.",
+            "type": "string"
+          },
+          {
+            "const": "joins",
+            "description": "A wall that joins one of them, a wall on its level.",
+            "type": "string"
+          },
+          {
+            "const": "contained_in",
+            "description": "An element whose box's centre lies in one of them, a room on its level.",
+            "type": "string"
+          },
+          {
+            "const": "contains",
+            "description": "A room in which the box's centre of one of them, on its level, lies.",
+            "type": "string"
+          },
+          {
+            "const": "bounds",
+            "description": "A wall one of whose faces is an edge of one of them, a room on its level.",
+            "type": "string"
+          },
+          {
+            "const": "bounded_by",
+            "description": "A room one of them, a wall on its level, bounds.",
+            "type": "string"
+          }
+        ]
+      },
+      "Scope": {
+        "additionalProperties": false,
+        "description": "Which elements a query starts from; empty lists mean all.",
+        "properties": {
+          "kind": {
+            "default": [],
+            "description": "Only these kinds. Default all.",
+            "items": {
+              "$ref": "#/$defs/KindFilter"
+            },
+            "maxItems": 20,
+            "type": "array"
+          },
+          "level": {
+            "default": [],
+            "description": "Only elements on these levels. Default all.",
+            "items": {
+              "$ref": "#/$defs/LevelId"
+            },
+            "maxItems": 1000,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "Test": {
+        "additionalProperties": false,
+        "description": "A test of one field against a value.",
+        "properties": {
+          "field": {
+            "description": "The field, for example `is_external`, `thickness_mm` or `area_m2`.",
+            "type": "string"
+          },
+          "op": {
+            "$ref": "#/$defs/Op",
+            "description": "The comparison."
+          },
+          "value": {
+            "default": null,
+            "description": "The value to compare with; a list for `in`, none for `exists`."
+          }
+        },
+        "required": [
+          "field",
+          "op"
+        ],
+        "type": "object"
+      },
+      "WithinBox": {
+        "additionalProperties": false,
+        "description": "A box in the model, along its axes.",
+        "properties": {
+          "max_mm": {
+            "description": "The corner with the greatest coordinates, in millimetres.",
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "min_mm": {
+            "description": "The corner with the least coordinates, in millimetres.",
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          }
+        },
+        "required": [
+          "min_mm",
+          "max_mm"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Watch a query: get its result now, and later only what changed in it, with\n`read_watched_query`. Use it to follow part of a model someone else is working on, such as\nthe rooms under 9 m² or the doors of a level, without reading it all again.",
+    "properties": {
+      "from": {
+        "$ref": "#/$defs/Scope",
+        "default": {
+          "kind": [],
+          "level": []
+        },
+        "description": "The kinds and levels to start from. Default every element."
+      },
+      "intersects": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/WithinBox"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "Only elements whose bounding box meets a box, inside it or partly. Default none."
+      },
+      "near": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/Near"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "Only elements whose bounding box comes within a distance of a point. Default none."
+      },
+      "related": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/Related"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "Only elements related in a way to those another filter selects, such as the windows\na wall on Level 1 hosts. Default none."
+      },
+      "select": {
+        "default": [],
+        "description": "The fields to answer of each element, as `describe_kind` lists them; a change to\nanother field is not told. Default every field.",
+        "items": {
+          "type": "string"
+        },
+        "maxItems": 40,
+        "type": "array"
+      },
+      "where": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/Condition"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "The condition they must meet. Default none."
+      },
+      "within_box": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/WithinBox"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "Only elements whose bounding box lies wholly inside a box. Default none."
+      }
+    },
+    "title": "WatchQueryParams",
+    "type": "object"
+  }
+}

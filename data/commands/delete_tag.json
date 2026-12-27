@@ -1,0 +1,54 @@
+{
+  "category": "view",
+  "description": "Delete a tag. What carried it stays in the model, untagged, and no scene hides it any more.",
+  "effects": [
+    "modify",
+    "destructive"
+  ],
+  "name": "delete_tag",
+  "output_schema": {
+    "$defs": {
+      "TagId": {
+        "description": "Id of a tag (`tag_` followed by 26 Crockford base32 characters).",
+        "pattern": "^tag_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of commands that create or change one tag.",
+    "properties": {
+      "tag": {
+        "$ref": "#/$defs/TagId",
+        "description": "The tag created or changed."
+      }
+    },
+    "required": [
+      "tag"
+    ],
+    "title": "TagOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "TagId": {
+        "description": "A tag: its id (`tag_…`), its handle (`tag-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Delete a tag. What carried it stays in the model, untagged, and no scene hides it any more.",
+    "properties": {
+      "tag": {
+        "$ref": "#/$defs/TagId",
+        "description": "The tag to delete."
+      }
+    },
+    "required": [
+      "tag"
+    ],
+    "title": "DeleteTagParams",
+    "type": "object"
+  }
+}

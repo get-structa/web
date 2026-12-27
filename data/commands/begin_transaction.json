@@ -1,0 +1,53 @@
+{
+  "category": "history",
+  "description": "Open a transaction: every command sent with its `txn` id joins one draft that commits as a\nsingle undo step, or rolls back as if nothing happened. Use one per instruction.",
+  "effects": [
+    "read"
+  ],
+  "name": "begin_transaction",
+  "output_schema": {
+    "$defs": {
+      "TxnId": {
+        "description": "Id of a txn (`txn_` followed by 26 Crockford base32 characters).",
+        "pattern": "^txn_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The transaction that was opened.",
+    "properties": {
+      "base_revision": {
+        "description": "The revision the transaction's draft starts from.",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "txn": {
+        "$ref": "#/$defs/TxnId",
+        "description": "Pass this id with every command that belongs to the transaction."
+      }
+    },
+    "required": [
+      "txn",
+      "base_revision"
+    ],
+    "title": "BeginTransactionOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Open a transaction: every command sent with its `txn` id joins one draft that commits as a\nsingle undo step, or rolls back as if nothing happened. Use one per instruction.",
+    "properties": {
+      "label": {
+        "default": null,
+        "description": "A summary of what the transaction will do; it labels the undo step (\"Add ground floor\nwalls\"). Default \"Transaction\".",
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "title": "BeginTransactionParams",
+    "type": "object"
+  }
+}

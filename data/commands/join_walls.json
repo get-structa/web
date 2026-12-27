@@ -1,0 +1,81 @@
+{
+  "category": "architecture",
+  "description": "Join two walls that stand on one level: both are lengthened or cut back along their own lines\nto where those cross, so they make a corner, or a T where one meets the other well along\nit. Two walls in one line meet halfway between their near ends. A corner one of them has\nwith a third wall stays where it is, and the other comes to it. Doors and windows keep\ntheir place on plan.",
+  "effects": [
+    "modify"
+  ],
+  "limits": [
+    "Curved walls cannot be joined this way yet."
+  ],
+  "name": "join_walls",
+  "output_schema": {
+    "$defs": {
+      "ElementId": {
+        "description": "Id of a elem (`elem_` followed by 26 Crockford base32 characters).",
+        "pattern": "^elem_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of commands that create or change elements: a list even for one element, so\nevery element command answers alike (ADR 03-02 \"Change (2026-12-23)\").",
+    "properties": {
+      "elements": {
+        "description": "The elements created or changed, in the order of the request.",
+        "items": {
+          "$ref": "#/$defs/ElementId"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "elements"
+    ],
+    "title": "ElementsOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "ElementId": {
+        "anyOf": [
+          {
+            "minLength": 1,
+            "type": "string"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "description": "A filter as query_entities takes it: `from`, `where`, `related`, `near`, `within_box`.",
+                "type": "object"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "An element: its id (`elem_…`), its handle (`wall-1`), its name, or `{\"query\": <filter>}` with the filter of query_entities selecting exactly one."
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Join two walls that stand on one level: both are lengthened or cut back along their own lines\nto where those cross, so they make a corner, or a T where one meets the other well along\nit. Two walls in one line meet halfway between their near ends. A corner one of them has\nwith a third wall stays where it is, and the other comes to it. Doors and windows keep\ntheir place on plan.",
+    "properties": {
+      "elements": {
+        "description": "The two walls.",
+        "items": {
+          "$ref": "#/$defs/ElementId"
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": "array"
+      }
+    },
+    "required": [
+      "elements"
+    ],
+    "title": "JoinWallsParams",
+    "type": "object"
+  }
+}

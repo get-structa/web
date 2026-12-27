@@ -1,0 +1,117 @@
+{
+  "category": "architecture",
+  "description": "Add a room in every space the walls of a level enclose that holds no room yet, named\n\"Room 1\", \"Room 2\" and so on, after the highest \"Room N\" already on the level. Spaces are\ntaken from the lowest, then leftmost, corner of their bounds.",
+  "effects": [
+    "modify"
+  ],
+  "limits": [
+    "Only spaces closed by walls are found: slabs, columns and room separation lines do not bound rooms yet."
+  ],
+  "name": "create_rooms",
+  "output_schema": {
+    "$defs": {
+      "ElementId": {
+        "description": "Id of a elem (`elem_` followed by 26 Crockford base32 characters).",
+        "pattern": "^elem_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of commands that create or change elements: a list even for one element, so\nevery element command answers alike (ADR 03-02 \"Change (2026-12-23)\").",
+    "properties": {
+      "elements": {
+        "description": "The elements created or changed, in the order of the request.",
+        "items": {
+          "$ref": "#/$defs/ElementId"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "elements"
+    ],
+    "title": "ElementsOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "BuildingMaterialId": {
+        "description": "A building material: its id (`bmat_…`), its handle (`building-material-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "Finishes": {
+        "additionalProperties": false,
+        "description": "The building materials a room's surfaces are finished with; a surface without one is\nleft as built. The floor and ceiling finishes show in the room alone, in their building\nmaterial's surface material, whatever slab or ceiling they lie on.",
+        "properties": {
+          "ceiling": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/BuildingMaterialId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The ceiling's finish, shown just under the lowest slab or ceiling over the room."
+          },
+          "floor": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/BuildingMaterialId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The floor's finish, shown on the room's floor."
+          },
+          "wall": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/BuildingMaterialId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The walls' finish."
+          }
+        },
+        "type": "object"
+      },
+      "LevelId": {
+        "description": "A level: its id (`level_…`), its handle (`level-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Add a room in every space the walls of a level enclose that holds no room yet, named\n\"Room 1\", \"Room 2\" and so on, after the highest \"Room N\" already on the level. Spaces are\ntaken from the lowest, then leftmost, corner of their bounds.",
+    "properties": {
+      "finishes": {
+        "$ref": "#/$defs/Finishes",
+        "default": {},
+        "description": "The finishes every new room gets. Default none."
+      },
+      "level": {
+        "$ref": "#/$defs/LevelId",
+        "description": "The level to search."
+      },
+      "min_area_m2": {
+        "default": 1.0,
+        "description": "The smallest floor area a space needs to become a room, in square metres, so gaps\nbetween walls that meet badly are left out. Default 1.",
+        "format": "double",
+        "maximum": 1000000.0,
+        "minimum": 0.0,
+        "type": "number"
+      }
+    },
+    "required": [
+      "level"
+    ],
+    "title": "CreateRoomsParams",
+    "type": "object"
+  }
+}

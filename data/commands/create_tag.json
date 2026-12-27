@@ -1,0 +1,53 @@
+{
+  "category": "view",
+  "description": "Create a tag: a name for a set of instances and elements to show or hide together.",
+  "effects": [
+    "modify"
+  ],
+  "name": "create_tag",
+  "output_schema": {
+    "$defs": {
+      "TagId": {
+        "description": "Id of a tag (`tag_` followed by 26 Crockford base32 characters).",
+        "pattern": "^tag_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of commands that create or change one tag.",
+    "properties": {
+      "tag": {
+        "$ref": "#/$defs/TagId",
+        "description": "The tag created or changed."
+      }
+    },
+    "required": [
+      "tag"
+    ],
+    "title": "TagOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Create a tag: a name for a set of instances and elements to show or hide together.",
+    "properties": {
+      "name": {
+        "description": "The tag's name, unique in the project, for example \"Furniture\".",
+        "maxLength": 100,
+        "minLength": 1,
+        "type": "string"
+      },
+      "visible": {
+        "default": true,
+        "description": "Whether what carries it is shown; default `true`.",
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "name"
+    ],
+    "title": "CreateTagParams",
+    "type": "object"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "category": "render",
+  "description": "List the machines `start_render` can draw on besides this computer, by the names the person\ngave them. A call cannot add one.",
+  "effects": [
+    "read"
+  ],
+  "name": "list_render_machines",
+  "output_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The machines.",
+    "properties": {
+      "machines": {
+        "description": "Their names, which `start_render`'s `machine` takes.",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "machines"
+    ],
+    "title": "ListRenderMachinesOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "List the machines `start_render` can draw on besides this computer, by the names the person\ngave them. A call cannot add one.",
+    "title": "ListRenderMachinesParams",
+    "type": "object"
+  }
+}

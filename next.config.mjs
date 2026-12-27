@@ -18,8 +18,8 @@ const nextConfig = {
   poweredByHeader: false,
   // Pages has no image optimiser; the images in public/img are already sized WebP.
   images: { unoptimized: true },
-  // Inlined into client code too. In Actions, GITHUB_REPOSITORY names the repository the site is built from.
-  env: { NEXT_PUBLIC_BASE_PATH: basePath, NEXT_PUBLIC_REPOSITORY: process.env.GITHUB_REPOSITORY ?? "" },
+  // Inlined into client code too.
+  env: { NEXT_PUBLIC_BASE_PATH: basePath },
 };
 
 export default createMDX({ options: { remarkPlugins: ["remark-gfm"] } })(nextConfig);

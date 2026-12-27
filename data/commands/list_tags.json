@@ -1,0 +1,69 @@
+{
+  "category": "query",
+  "description": "List every tag, by name, with how many instances carry it.",
+  "effects": [
+    "read"
+  ],
+  "name": "list_tags",
+  "output_schema": {
+    "$defs": {
+      "TagId": {
+        "description": "Id of a tag (`tag_` followed by 26 Crockford base32 characters).",
+        "pattern": "^tag_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "TagSummary": {
+        "description": "One tag in a listing.",
+        "properties": {
+          "hidden": {
+            "description": "Whether its instances are hidden: not drawn, not picked and not used for inference.",
+            "type": "boolean"
+          },
+          "instances": {
+            "description": "How many instances carry it, nested ones and element representations included.",
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "name": {
+            "description": "The tag's name, unique in the project, for example \"Furniture\".",
+            "type": "string"
+          },
+          "tag": {
+            "$ref": "#/$defs/TagId",
+            "description": "The tag's id."
+          }
+        },
+        "required": [
+          "tag",
+          "instances",
+          "name"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The project's tags.",
+    "properties": {
+      "tags": {
+        "description": "Tags sorted by name.",
+        "items": {
+          "$ref": "#/$defs/TagSummary"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "tags"
+    ],
+    "title": "ListTagsOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "List every tag, by name, with how many instances carry it.",
+    "title": "ListTagsParams",
+    "type": "object"
+  }
+}

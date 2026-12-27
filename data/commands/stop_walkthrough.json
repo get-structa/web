@@ -1,0 +1,30 @@
+{
+  "category": "interface",
+  "description": "Take the walkthrough off the person's screen.",
+  "effects": [
+    "read"
+  ],
+  "name": "stop_walkthrough",
+  "output_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "What was asked of the window, which does it at once.",
+    "properties": {
+      "doing": {
+        "description": "What the window does now; `get_interface` says how it looks after.",
+        "type": "string"
+      }
+    },
+    "required": [
+      "doing"
+    ],
+    "title": "AskedOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Take the walkthrough off the person's screen.",
+    "title": "StopWalkthroughParams",
+    "type": "object"
+  }
+}

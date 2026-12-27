@@ -1,0 +1,83 @@
+{
+  "category": "geometry",
+  "description": "Draw edges where an instance's faces cross each other, or cross another instance's faces,\nso the crossing faces divide there: push, paint or erase the pieces afterwards. Only the\ninstance's own geometry gains edges; nothing is removed.",
+  "effects": [
+    "modify"
+  ],
+  "limits": [
+    "Only the instance's own geometry gains edges yet; intersect the other instance with this one to give it the edges too.",
+    "Instances inside either instance are not intersected yet."
+  ],
+  "name": "intersect_faces",
+  "output_schema": {
+    "$defs": {
+      "DefinitionId": {
+        "description": "Id of a def (`def_` followed by 26 Crockford base32 characters).",
+        "pattern": "^def_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of `intersect_faces`.",
+    "properties": {
+      "definition": {
+        "$ref": "#/$defs/DefinitionId",
+        "description": "The instance's definition; every instance of it shows the new edges."
+      },
+      "faces": {
+        "description": "The definition's face count after the change.",
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "lines": {
+        "description": "How many pieces of line were drawn, a piece ending where the line crosses an edge;\nnone where every crossing already is an edge.",
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "definition",
+      "faces",
+      "lines"
+    ],
+    "title": "IntersectFacesOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "InstanceId": {
+        "description": "A instance: its id (`inst_…`), its handle (`instance-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Draw edges where an instance's faces cross each other, or cross another instance's faces,\nso the crossing faces divide there: push, paint or erase the pieces afterwards. Only the\ninstance's own geometry gains edges; nothing is removed.",
+    "properties": {
+      "instance": {
+        "$ref": "#/$defs/InstanceId",
+        "description": "The instance whose faces gain the edges."
+      },
+      "with": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/InstanceId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "The instance whose faces to intersect with, beside it at the top level or in the same\ngroup. Without it, the instance's faces are intersected with each other."
+      }
+    },
+    "required": [
+      "instance"
+    ],
+    "title": "IntersectFacesParams",
+    "type": "object"
+  }
+}

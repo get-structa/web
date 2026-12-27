@@ -1,0 +1,256 @@
+{
+  "category": "geometry",
+  "description": "Open or close a part that opens (`set_motion`), or a door or window, to see it in 3D:\n`open` 0 closes it, 1 opens it fully, 0.5 halfway. Plans still draw the space it takes\nfully open. A part opens in every copy of what it sits in, the doors and windows its\ncomponent fills included, unless `this_copy` asks for one; a door or window opens alone.",
+  "effects": [
+    "modify"
+  ],
+  "limits": [
+    "this_copy gives a pose to the copy the part sits in directly: when that copy sits in a component itself, every copy of the outer one shows it, and an outer copy with values of its own does not take one yet."
+  ],
+  "name": "open_part",
+  "output_schema": {
+    "$defs": {
+      "ClashSide": {
+        "description": "One side of a clash.",
+        "properties": {
+          "element": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ElementId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its element, for a door, window, wall or other element."
+          },
+          "instance": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/InstanceId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The top-level copy to select to show it: an element's body or the object it is; none\nfor a floor."
+          },
+          "level": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/LevelId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The level whose floor it is, when what opens dips below that."
+          },
+          "name": {
+            "description": "What it is, as the app names it: \"Door\", \"Cupboard › Door left\".",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "ElementId": {
+        "description": "Id of a elem (`elem_` followed by 26 Crockford base32 characters).",
+        "pattern": "^elem_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "InstanceId": {
+        "description": "Id of a inst (`inst_` followed by 26 Crockford base32 characters).",
+        "pattern": "^inst_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "LevelId": {
+        "description": "Id of a level (`level_` followed by 26 Crockford base32 characters).",
+        "pattern": "^level_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "Motion": {
+        "description": "How a part inside a group or component opens, in the part's own coordinates.",
+        "oneOf": [
+          {
+            "description": "Turns about an axis: a door's leaf, a casement, a cupboard door, a tilting sash.",
+            "properties": {
+              "axis": {
+                "description": "The axis's unit direction; the part turns by the right-hand rule about it.",
+                "items": {
+                  "format": "double",
+                  "type": "number"
+                },
+                "maxItems": 3,
+                "minItems": 3,
+                "type": "array"
+              },
+              "kind": {
+                "const": "hinge",
+                "type": "string"
+              },
+              "max_deg": {
+                "description": "How far it turns when fully open, in degrees, up to 180 either way; the sign\nsays which way about the axis.",
+                "format": "double",
+                "type": "number"
+              },
+              "origin_mm": {
+                "description": "A point on the axis.",
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 3,
+                "minItems": 3,
+                "type": "array"
+              }
+            },
+            "required": [
+              "kind",
+              "origin_mm",
+              "axis",
+              "max_deg"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Slides along a direction: a drawer, a sliding door, a pull-out shelf.",
+            "properties": {
+              "direction": {
+                "description": "The unit direction it slides out along.",
+                "items": {
+                  "format": "double",
+                  "type": "number"
+                },
+                "maxItems": 3,
+                "minItems": 3,
+                "type": "array"
+              },
+              "kind": {
+                "const": "slide",
+                "type": "string"
+              },
+              "max_mm": {
+                "description": "How far it slides when fully open.",
+                "type": "number"
+              }
+            },
+            "required": [
+              "kind",
+              "direction",
+              "max_mm"
+            ],
+            "type": "object"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "How far a part or a door stands open after `open_part`.",
+    "properties": {
+      "blocked_by": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/ClashSide"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "What stopped it there, with `until_blocked`; none when nothing did."
+      },
+      "dips_below": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/ClashSide"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "The floor it dips below standing open like that, as a leaf in a leaning wall may; it\nstops nothing."
+      },
+      "instance": {
+        "$ref": "#/$defs/InstanceId",
+        "description": "The part, or the door's or window's instance. A part that got a pose of its own in\none copy has another id there than in the others."
+      },
+      "motion": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/Motion"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "How a part opens, in its own coordinates; none for a door or window."
+      },
+      "opened": {
+        "description": "How far it stands open, 0 closed to 1 fully open.",
+        "format": "double",
+        "type": "number"
+      }
+    },
+    "required": [
+      "instance",
+      "motion",
+      "opened",
+      "blocked_by"
+    ],
+    "title": "OpenPartOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "InstanceId": {
+        "description": "A instance: its id (`inst_…`), its handle (`instance-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Open or close a part that opens (`set_motion`), or a door or window, to see it in 3D:\n`open` 0 closes it, 1 opens it fully, 0.5 halfway. Plans still draw the space it takes\nfully open. A part opens in every copy of what it sits in, the doors and windows its\ncomponent fills included, unless `this_copy` asks for one; a door or window opens alone.",
+    "properties": {
+      "instance": {
+        "$ref": "#/$defs/InstanceId",
+        "description": "The part, or the instance of a door or window."
+      },
+      "open": {
+        "description": "How far open: 0 closed to 1 fully open.",
+        "format": "double",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "type": "number"
+      },
+      "this_copy": {
+        "default": false,
+        "description": "Whether it opens only in the copy it sits in, the last of `within`, a copy of a\ncomponent, which then has a pose of its own; the other copies keep theirs. Default\nfalse. A part that only this copy's own count added always opens alone.",
+        "type": "boolean"
+      },
+      "until_blocked": {
+        "default": false,
+        "description": "Whether it opens no farther than it can before it runs into a wall, an object or\nanother open part, which the output then names. Default false.",
+        "type": "boolean"
+      },
+      "within": {
+        "default": [],
+        "description": "The instances it sits inside, outermost first, the first at the top level.",
+        "items": {
+          "$ref": "#/$defs/InstanceId"
+        },
+        "maxItems": 64,
+        "type": "array"
+      }
+    },
+    "required": [
+      "instance",
+      "open"
+    ],
+    "title": "OpenPartParams",
+    "type": "object"
+  }
+}

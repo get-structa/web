@@ -1,0 +1,213 @@
+{
+  "category": "architecture",
+  "description": "Paint a material on one face of walls, or both, over the walls' own material: the face\ntakes it across its whole length and height, around openings, while the wall's ends and\ntop keep the wall's material, and so do its openings' reveals without `reveals`. A finish of\nthe wall's own wins over its type's (`update_element_type.finishes`). `exterior` and `interior` find the side by the\nspaces the level's walls enclose, so they need exactly one side of each wall to be inside\nsuch a space; `left` and `right` always work.",
+  "effects": [
+    "modify"
+  ],
+  "limits": [
+    "A finish is paint: a finish with its own thickness is not supported yet; a layered wall type or set_wall_cladding builds one."
+  ],
+  "name": "set_wall_finish",
+  "output_schema": {
+    "$defs": {
+      "ElementId": {
+        "description": "Id of a elem (`elem_` followed by 26 Crockford base32 characters).",
+        "pattern": "^elem_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "FinishedWall": {
+        "description": "One finished wall.",
+        "properties": {
+          "element": {
+            "$ref": "#/$defs/ElementId",
+            "description": "The wall."
+          },
+          "finishes": {
+            "$ref": "#/$defs/WallFinishes",
+            "description": "Its finishes now, left and right looking from its start to its end."
+          }
+        },
+        "required": [
+          "element",
+          "finishes"
+        ],
+        "type": "object"
+      },
+      "MaterialId": {
+        "description": "Id of a mat (`mat_` followed by 26 Crockford base32 characters).",
+        "pattern": "^mat_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "WallFinishes": {
+        "additionalProperties": false,
+        "description": "The materials painted on a wall's two faces, left and right looking from its start to\nits end; a side without one shows the wall's material, or its layer's surface.",
+        "properties": {
+          "left": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/MaterialId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The left face's finish."
+          },
+          "reveals": {
+            "description": "Whether each finish runs on into the openings' reveals, up to the frame. Default false:\nthe reveals show the wall's own material.",
+            "type": "boolean"
+          },
+          "right": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/MaterialId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The right face's finish."
+          }
+        },
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The walls a finish was set on.",
+    "properties": {
+      "walls": {
+        "description": "Each wall with its finishes, in the order of the request.",
+        "items": {
+          "$ref": "#/$defs/FinishedWall"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "walls"
+    ],
+    "title": "SetWallFinishOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "ElementId": {
+        "anyOf": [
+          {
+            "minLength": 1,
+            "type": "string"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "description": "A filter as query_entities takes it: `from`, `where`, `related`, `near`, `within_box`.",
+                "type": "object"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "An element: its id (`elem_…`), its handle (`wall-1`), its name, or `{\"query\": <filter>}` with the filter of query_entities selecting exactly one."
+      },
+      "FinishSide": {
+        "description": "Which face of a wall a finish goes on.",
+        "oneOf": [
+          {
+            "const": "exterior",
+            "description": "The face away from the space the level's walls enclose.",
+            "type": "string"
+          },
+          {
+            "const": "interior",
+            "description": "The face towards it.",
+            "type": "string"
+          },
+          {
+            "const": "left",
+            "description": "The left face, looking from the wall's start to its end.",
+            "type": "string"
+          },
+          {
+            "const": "right",
+            "description": "The right face.",
+            "type": "string"
+          },
+          {
+            "const": "both",
+            "description": "Both faces.",
+            "type": "string"
+          }
+        ]
+      },
+      "MaterialId": {
+        "description": "A material: its id (`mat_…`), its handle (`material-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Paint a material on one face of walls, or both, over the walls' own material: the face\ntakes it across its whole length and height, around openings, while the wall's ends and\ntop keep the wall's material, and so do its openings' reveals without `reveals`. A finish of\nthe wall's own wins over its type's (`update_element_type.finishes`). `exterior` and `interior` find the side by the\nspaces the level's walls enclose, so they need exactly one side of each wall to be inside\nsuch a space; `left` and `right` always work.",
+    "properties": {
+      "material": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/MaterialId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "The material to paint; null takes the finish off, so the face shows the wall's own\nmaterial again."
+      },
+      "reveals": {
+        "default": null,
+        "description": "Whether the walls' finishes run on into their openings' reveals, each from its face up to\nthe door's or window's frame. Default as each wall has it, which starts as false.",
+        "type": [
+          "boolean",
+          "null"
+        ]
+      },
+      "side": {
+        "$ref": "#/$defs/FinishSide",
+        "description": "The face: `exterior`, `interior`, `left`, `right` or `both`."
+      },
+      "walls": {
+        "anyOf": [
+          {
+            "items": {
+              "$ref": "#/$defs/ElementId"
+            },
+            "type": "array"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "description": "A filter as query_entities takes it: `from`, `where`, `related`, `near`, `within_box`.",
+                "type": "object"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "The walls to finish.",
+        "maxItems": 1000,
+        "minItems": 1
+      }
+    },
+    "required": [
+      "walls",
+      "side"
+    ],
+    "title": "SetWallFinishParams",
+    "type": "object"
+  }
+}

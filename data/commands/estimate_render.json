@@ -1,0 +1,275 @@
+{
+  "category": "render",
+  "description": "Estimate what `start_render` would take, without starting it: the memory of the machine\nand of the graphics card against what is free, the samples it would stop at and the time.\nThe time comes from the project's own finished renders, so a project without any gets none;\na draft at a small size is enough to measure by.",
+  "effects": [
+    "read"
+  ],
+  "name": "estimate_render",
+  "output_schema": {
+    "$defs": {
+      "RenderId": {
+        "description": "Id of a rnd (`rnd_` followed by 26 Crockford base32 characters).",
+        "pattern": "^rnd_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "RenderPreset": {
+        "description": "When a final render of one quality stops: at the noise, the samples or the time that\ncomes first.",
+        "properties": {
+          "max_samples": {
+            "description": "The samples per pixel taken at most.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "noise_pct": {
+            "description": "The noise left in the image, in percent of its light.",
+            "format": "double",
+            "type": "number"
+          },
+          "time_limit_s": {
+            "description": "The time it samples at most, in seconds; none sets no limit.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "noise_pct",
+          "max_samples"
+        ],
+        "type": "object"
+      },
+      "RenderTime": {
+        "description": "The time a render would take.",
+        "properties": {
+          "device": {
+            "description": "The device that render ran on, `cpu` or `gpu`.",
+            "type": "string"
+          },
+          "measured_by": {
+            "$ref": "#/$defs/RenderId",
+            "description": "The past render it was measured by."
+          },
+          "samples": {
+            "description": "The samples per pixel it would stop at.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "seconds": {
+            "description": "From the start to the written file, in seconds.",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "seconds",
+          "samples",
+          "measured_by",
+          "device"
+        ],
+        "type": "object"
+      },
+      "ResourceImpact": {
+        "description": "One resource's projected use against its budget.",
+        "properties": {
+          "budget": {
+            "description": "The budget, in the same unit.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "percent": {
+            "description": "`predicted` as a percentage of `budget`; `null` when the budget is unknown (zero).",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "predicted": {
+            "description": "The projected use, in bytes or counts.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "resource": {
+            "description": "`gpu_memory`, `ram_peak`, `memory` (the two as one pool on unified memory),\n`triangles` or `draw_calls`.",
+            "type": "string"
+          },
+          "verdict": {
+            "$ref": "#/$defs/Verdict",
+            "description": "This resource's verdict."
+          }
+        },
+        "required": [
+          "resource",
+          "predicted",
+          "budget",
+          "percent",
+          "verdict"
+        ],
+        "type": "object"
+      },
+      "Verdict": {
+        "description": "Green, yellow or red, ordered from best to worst.",
+        "oneOf": [
+          {
+            "const": "green",
+            "description": "Fine.",
+            "type": "string"
+          },
+          {
+            "const": "yellow",
+            "description": "Worth a look; cheaper calls are offered.",
+            "type": "string"
+          },
+          {
+            "const": "red",
+            "description": "Likely to slow the app down or fail.",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "What the render would take.",
+    "properties": {
+      "preset": {
+        "$ref": "#/$defs/RenderPreset",
+        "description": "When renders of this quality stop in this project."
+      },
+      "ram": {
+        "$ref": "#/$defs/ResourceImpact",
+        "description": "The machine's memory at the render's peak, in bytes."
+      },
+      "time": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/RenderTime"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "The time and samples, if the project has a render to measure by."
+      },
+      "vram": {
+        "$ref": "#/$defs/ResourceImpact",
+        "description": "The graphics card's memory, in bytes, if it renders there."
+      }
+    },
+    "required": [
+      "preset",
+      "time",
+      "ram",
+      "vram"
+    ],
+    "title": "EstimateRenderOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "Quality": {
+        "description": "How finished a render must look, which sets the noise it stops at and the samples it\ntakes at most.",
+        "oneOf": [
+          {
+            "const": "draft",
+            "description": "A quick look: stops at 5 % noise, at most 256 samples.",
+            "type": "string"
+          },
+          {
+            "const": "presentation",
+            "description": "For showing: stops at 2 % noise, at most 2048 samples.",
+            "type": "string"
+          },
+          {
+            "const": "final",
+            "description": "For print and close study: stops at 1 % noise, at most 16 384 samples.",
+            "type": "string"
+          }
+        ]
+      },
+      "SceneId": {
+        "description": "A scene: its id (`scene_…`), its handle (`scene-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Estimate what `start_render` would take, without starting it: the memory of the machine\nand of the graphics card against what is free, the samples it would stop at and the time.\nThe time comes from the project's own finished renders, so a project without any gets none;\na draft at a small size is enough to measure by.",
+    "properties": {
+      "denoise": {
+        "default": null,
+        "description": "Whether it would be denoised. Default: yes, where the denoiser is installed.",
+        "type": [
+          "boolean",
+          "null"
+        ]
+      },
+      "height_px": {
+        "description": "Image height in pixels.",
+        "format": "uint32",
+        "maximum": 8192,
+        "minimum": 16,
+        "type": "integer"
+      },
+      "max_samples": {
+        "default": null,
+        "description": "The samples per pixel to stop at, if fewer than the quality's own limit.",
+        "format": "uint32",
+        "maximum": 65536,
+        "minimum": 1,
+        "type": [
+          "integer",
+          "null"
+        ]
+      },
+      "quality": {
+        "$ref": "#/$defs/Quality",
+        "default": "presentation",
+        "description": "How finished the image must look: `draft`, `presentation` (default) or `final`."
+      },
+      "scene": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/SceneId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "The scene that would be rendered; a past render of it is measured by before others."
+      },
+      "time_limit_s": {
+        "default": null,
+        "description": "The time limit it would be given, in seconds.",
+        "format": "uint32",
+        "maximum": 2592000,
+        "minimum": 1,
+        "type": [
+          "integer",
+          "null"
+        ]
+      },
+      "width_px": {
+        "description": "Image width in pixels.",
+        "format": "uint32",
+        "maximum": 8192,
+        "minimum": 16,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "width_px",
+      "height_px"
+    ],
+    "title": "EstimateRenderParams",
+    "type": "object"
+  }
+}

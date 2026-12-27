@@ -47,7 +47,6 @@ figure howto --root crates/structa-command           # recipes, such as adding a
 | `docs/dev/rules.md` | The review checklist, each rule with its source |
 | `docs/api/` | The generated command schema and its change log |
 | `crates/`, `apps/` | Library crates and binaries |
-| `site/` | This website |
 
 ## The rules that are easy to break
 
@@ -81,8 +80,8 @@ Structa is under the [PolyForm Noncommercial License 1.0.0](https://github.com/r
 
 ## This site
 
-Next.js, in `site/`. Docs pages are MDX files in `site/content/docs/`. The command reference is generated at build time from the schema, so it needs no editing.
+Next.js, in its own repository, [`get-structa/web`](https://github.com/get-structa/web). Docs pages are MDX files in `content/docs/`. The command reference is generated at build time from a copy of the schemas, which `npm run sync-commands` brings up to date from a checkout of the app next to it.
 
 ```bash
-cd site && npm install && npm run dev
+git clone https://github.com/get-structa/web && cd web && npm install && npm run dev
 ```

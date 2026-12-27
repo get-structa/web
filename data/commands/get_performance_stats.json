@@ -1,0 +1,682 @@
+{
+  "category": "performance",
+  "description": "Get the profiler's live numbers: the size of the model as the viewport draws it\n(placements, triangles, hierarchy depth, texture memory), memory in use and free, the\nmachine's budgets, GPU memory held, how long each command, background job kind, GPU pass\nand frame has taken, and the profiler events of spans over their budget.",
+  "effects": [
+    "read"
+  ],
+  "name": "get_performance_stats",
+  "output_schema": {
+    "$defs": {
+      "Budget": {
+        "description": "What the machine can afford for the scene, against which an import is judged.",
+        "properties": {
+          "draw_calls": {
+            "description": "Draw calls per frame the viewport can issue at speed.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "estimated": {
+            "description": "Whether the GPU figures come from the class table rather than a measurement\n(ADR 05-01, telemetry layer B missing).",
+            "type": "boolean"
+          },
+          "gpu_bytes": {
+            "description": "GPU memory the scene may use, in bytes.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "ram_free_bytes": {
+            "description": "System RAM free now, in bytes.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "triangles": {
+            "description": "Triangles per frame the viewport can draw at speed.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "unified": {
+            "default": false,
+            "description": "Whether the GPU's memory is system RAM (integrated GPUs, Apple silicon, a software\nrenderer), so estimates judge the two as one pool against free RAM (ADR 05-01\n\"Unified memory\").",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "gpu_bytes",
+          "ram_free_bytes",
+          "triangles",
+          "draw_calls",
+          "estimated",
+          "unified"
+        ],
+        "type": "object"
+      },
+      "CacheUse": {
+        "description": "What the cache of compressed textures takes on disk.",
+        "properties": {
+          "bytes": {
+            "description": "The bytes they take.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "files": {
+            "description": "The files kept, one a texture.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "limit_bytes": {
+            "description": "The most bytes they may take, a tenth of the disk's room; past it the ones unused the\nlongest are removed. None where the system does not say how much room there is.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "files",
+          "bytes",
+          "limit_bytes"
+        ],
+        "type": "object"
+      },
+      "DiskStats": {
+        "description": "Disk space the project and the app's cache take.",
+        "properties": {
+          "originals_bytes": {
+            "description": "Bytes of the imported files and images the project keeps as they came, each counted\nonce.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "texture_cache": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/CacheUse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The cache of compressed textures, which `purge_cache` clears; none where this host\nkeeps none."
+          }
+        },
+        "required": [
+          "originals_bytes",
+          "texture_cache"
+        ],
+        "type": "object"
+      },
+      "DocumentLoad": {
+        "description": "The undo history and the storage queue of the document a command runs on.",
+        "properties": {
+          "commits_waiting": {
+            "description": "Commits made and not yet durable: those queued for storage and those it is writing.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "history_budget_bytes": {
+            "description": "The most memory the history may hold before its oldest steps are dropped, in bytes;\nnone where the program sets no limit.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "history_bytes": {
+            "description": "The memory only the other states hold, in bytes.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "history_steps": {
+            "description": "The states undo and redo can reach, the current one included.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "longest_wait_ms": {
+            "description": "The longest a commit has waited to become durable, in milliseconds.",
+            "format": "double",
+            "type": "number"
+          },
+          "oldest_waiting_ms": {
+            "description": "How long the oldest of them has waited, in milliseconds; 0 when none waits.",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "history_steps",
+          "history_bytes",
+          "history_budget_bytes",
+          "commits_waiting",
+          "oldest_waiting_ms",
+          "longest_wait_ms"
+        ],
+        "type": "object"
+      },
+      "FrameDrawn": {
+        "description": "What the viewport's last frame drew, as the window records it: the triangles it really\ndrew once levels of detail and Adaptive Detail chose them (ADR 05-02 §6, ADR 04-15).",
+        "properties": {
+          "placements": {
+            "description": "Placements it drew.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "triangles": {
+            "description": "Triangles the main pass drew.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "triangles",
+          "placements"
+        ],
+        "type": "object"
+      },
+      "GpuMemory": {
+        "description": "GPU memory the renderer holds now, counted as it allocates (ADR 05-01 layer A).",
+        "properties": {
+          "meshes_bytes": {
+            "description": "The viewport's meshes, in bytes.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "targets_bytes": {
+            "description": "The viewport's render targets and uniforms, in bytes.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "textures_bytes": {
+            "description": "Material maps and the environment image, in bytes.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "total_bytes": {
+            "description": "All of them, in bytes.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "tracer_bytes": {
+            "description": "The GPU path tracer's buffers, in bytes.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "meshes_bytes",
+          "textures_bytes",
+          "targets_bytes",
+          "tracer_bytes",
+          "total_bytes"
+        ],
+        "type": "object"
+      },
+      "HeapHeld": {
+        "description": "The heap bytes held for one use.",
+        "properties": {
+          "bytes": {
+            "description": "How much of it is held, in bytes.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "usage": {
+            "$ref": "#/$defs/HeapUse",
+            "description": "What the memory is for."
+          }
+        },
+        "required": [
+          "usage",
+          "bytes"
+        ],
+        "type": "object"
+      },
+      "HeapUse": {
+        "description": "What heap memory is for: the work that allocated it.",
+        "oneOf": [
+          {
+            "const": "other",
+            "description": "Everything not named below: the window, fonts, libraries.",
+            "type": "string"
+          },
+          {
+            "const": "model",
+            "description": "What commands made and is still held: the model and its undo history.",
+            "type": "string"
+          },
+          {
+            "const": "jobs",
+            "description": "What background jobs made, such as an import or a render.",
+            "type": "string"
+          },
+          {
+            "const": "meshes",
+            "description": "The render meshes the view draws.",
+            "type": "string"
+          },
+          {
+            "const": "textures",
+            "description": "Decoded and compressed textures.",
+            "type": "string"
+          }
+        ]
+      },
+      "MemoryStats": {
+        "description": "Memory in use and what the machine can afford.",
+        "properties": {
+          "budget": {
+            "$ref": "#/$defs/Budget",
+            "description": "The budgets imports and representations are judged against (ADR 05-03 §3)."
+          },
+          "gpu_held": {
+            "$ref": "#/$defs/GpuMemory",
+            "description": "GPU memory the renderer holds now, counted as it allocates (ADR 05-01 layer A)."
+          },
+          "gpu_process_bytes": {
+            "description": "GPU memory this process uses as the driver counts it, where the system says (ADR\n05-01 layer B: DXGI on Windows, the device's own budget on Vulkan and Metal).",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "heap_by_use": {
+            "description": "That heap memory by the work that allocated it, largest first (ADR 05-02).",
+            "items": {
+              "$ref": "#/$defs/HeapHeld"
+            },
+            "type": "array"
+          },
+          "heap_bytes": {
+            "description": "Heap memory this process holds now, counted as it allocates (ADR 05-01 layer A);\nnone where the binary does not count its heap.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "process_ram_bytes": {
+            "description": "RAM this process uses now, in bytes; 0 where the system does not say.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "render_worker": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/WorkerMemory"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The memory the render worker process held at its last samples, beside this process's\nown; none while no worker runs."
+          }
+        },
+        "required": [
+          "process_ram_bytes",
+          "budget",
+          "gpu_held",
+          "gpu_process_bytes",
+          "heap_bytes",
+          "render_worker",
+          "heap_by_use"
+        ],
+        "type": "object"
+      },
+      "ProfilerEvent": {
+        "description": "A span over its budget, as people and agents are told of it (ADR 05-02).",
+        "properties": {
+          "budget_ms": {
+            "description": "Its budget, in milliseconds.",
+            "format": "double",
+            "type": "number"
+          },
+          "key": {
+            "description": "Which one: the command's name, or `viewport`.",
+            "type": "string"
+          },
+          "message": {
+            "description": "What happened and what helps, in a sentence.",
+            "type": "string"
+          },
+          "ms": {
+            "description": "How long it took, in milliseconds; for frames, the last slow frame's.",
+            "format": "double",
+            "type": "number"
+          },
+          "span": {
+            "description": "The span: `command` or `frame`.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "span",
+          "key",
+          "ms",
+          "budget_ms",
+          "message"
+        ],
+        "type": "object"
+      },
+      "SceneStats": {
+        "description": "The size of the model as the viewport sees it.",
+        "properties": {
+          "assets": {
+            "description": "Imported assets.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "definitions": {
+            "description": "Group and component definitions, element bodies and imported assets' included.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "elements": {
+            "description": "Architectural elements.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "instances": {
+            "description": "Placed instances, nested ones included.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "levels": {
+            "description": "Building levels.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "materials": {
+            "description": "Materials.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "max_depth": {
+            "description": "The deepest nesting of instances: 1 when nothing is nested, 0 for an empty model.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "placements": {
+            "description": "Visible placements: each instance once per place it appears, hidden ones left out.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "texture_bytes": {
+            "description": "GPU memory the distinct textures take block compressed with mipmaps, in bytes\n([`texture_bytes`]). An estimate until the renderer accounts for what it uploads (ADR\n05-01 layer A).",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "textures": {
+            "description": "Distinct texture images, by content.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "triangles_drawn": {
+            "description": "Triangles the viewport draws at full detail: each definition's triangles times its\nvisible placements. Levels of detail and Adaptive Detail draw fewer; the last frame's\nown count is `get_performance_stats`' `frame`.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "triangles_unique": {
+            "description": "Triangles stored once per definition, which is what geometry memory grows with.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "vertices_drawn": {
+            "description": "Vertices the viewport draws, counted like `triangles_drawn`.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "vertices_unique": {
+            "description": "Vertices stored once per definition, counted like `triangles_unique`.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "definitions",
+          "instances",
+          "placements",
+          "elements",
+          "levels",
+          "materials",
+          "assets",
+          "max_depth",
+          "triangles_drawn",
+          "vertices_drawn",
+          "triangles_unique",
+          "vertices_unique",
+          "textures",
+          "texture_bytes"
+        ],
+        "type": "object"
+      },
+      "SlowSpan": {
+        "description": "One span among the slowest of the run, with everything it said of itself.",
+        "properties": {
+          "fields": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Its fields: a command's `name`, `actor` and `action`, whose entry in\n`get_recent_actions` has its parameters; a job's `kind` and `id`.",
+            "type": "object"
+          },
+          "ms": {
+            "description": "How long it took, in milliseconds.",
+            "format": "double",
+            "type": "number"
+          },
+          "span": {
+            "description": "The span: `command`, `job` or `draft`.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "span",
+          "ms",
+          "fields"
+        ],
+        "type": "object"
+      },
+      "SpanTiming": {
+        "description": "How long one kind of span took.",
+        "properties": {
+          "count": {
+            "description": "How many have finished.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "key": {
+            "description": "Which one: the command's name or the job's kind, or `other` past the key limit.",
+            "type": "string"
+          },
+          "max_ms": {
+            "description": "The longest duration, in milliseconds.",
+            "format": "double",
+            "type": "number"
+          },
+          "p50_ms": {
+            "description": "The median duration, in milliseconds.",
+            "format": "double",
+            "type": "number"
+          },
+          "p95_ms": {
+            "description": "The 95th percentile duration, in milliseconds.",
+            "format": "double",
+            "type": "number"
+          },
+          "span": {
+            "description": "The span: `command` or `job`.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "span",
+          "key",
+          "count",
+          "p50_ms",
+          "p95_ms",
+          "max_ms"
+        ],
+        "type": "object"
+      },
+      "WorkerMemory": {
+        "description": "The memory a render worker process holds, as it told the app with its last samples (ADRs\n04-08, 05-01).",
+        "properties": {
+          "gpu_held_bytes": {
+            "description": "GPU memory its renderer held, counted as it allocates.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "gpu_process_bytes": {
+            "description": "GPU memory it used as the driver counts it, where the system says.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "process_ram_bytes": {
+            "description": "RAM the worker used, in bytes; 0 where the system does not say.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "process_ram_bytes",
+          "gpu_held_bytes",
+          "gpu_process_bytes"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "What `get_performance_stats` returns.",
+    "properties": {
+      "disk": {
+        "$ref": "#/$defs/DiskStats",
+        "description": "Disk space the project's originals and the texture cache take."
+      },
+      "document": {
+        "$ref": "#/$defs/DocumentLoad",
+        "description": "The undo history's memory against its budget, and the commits storage has still to\nwrite (ADR 03-10)."
+      },
+      "events": {
+        "description": "Spans that went over their budget, newest first (ADR 05-02).",
+        "items": {
+          "$ref": "#/$defs/ProfilerEvent"
+        },
+        "type": "array"
+      },
+      "frame": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/FrameDrawn"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "What the viewport's last frame drew, after levels of detail and Adaptive Detail chose\nit, where `scene` counts the model at full detail; absent until a window draws a frame,\nas in `structa-cli`."
+      },
+      "memory": {
+        "$ref": "#/$defs/MemoryStats",
+        "description": "Memory in use and the machine's budgets."
+      },
+      "recent_frames_ms": {
+        "description": "How long the newest frames took to draw, in milliseconds, the oldest first; empty\nwhere nothing draws.",
+        "items": {
+          "format": "float",
+          "type": "number"
+        },
+        "type": "array"
+      },
+      "scene": {
+        "$ref": "#/$defs/SceneStats",
+        "description": "The size of the current model."
+      },
+      "slowest": {
+        "description": "The slowest single commands, jobs and gesture drafts of the run with their fields, the\nslowest first.",
+        "items": {
+          "$ref": "#/$defs/SlowSpan"
+        },
+        "type": "array"
+      },
+      "timings": {
+        "description": "How long commands, jobs, GPU passes and frames took since the app started, slowest\n95th percentile first.",
+        "items": {
+          "$ref": "#/$defs/SpanTiming"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "scene",
+      "memory",
+      "disk",
+      "document",
+      "timings",
+      "slowest",
+      "recent_frames_ms",
+      "events",
+      "frame"
+    ],
+    "title": "PerformanceStats",
+    "type": "object"
+  },
+  "params_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Get the profiler's live numbers: the size of the model as the viewport draws it\n(placements, triangles, hierarchy depth, texture memory), memory in use and free, the\nmachine's budgets, GPU memory held, how long each command, background job kind, GPU pass\nand frame has taken, and the profiler events of spans over their budget.",
+    "properties": {
+      "timings": {
+        "default": 20,
+        "description": "How many span timings to return, slowest 95th percentile first. Default 20.",
+        "format": "uint32",
+        "maximum": 1000,
+        "minimum": 0,
+        "type": "integer"
+      }
+    },
+    "title": "GetPerformanceStatsParams",
+    "type": "object"
+  }
+}

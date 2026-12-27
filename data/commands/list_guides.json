@@ -1,0 +1,75 @@
+{
+  "category": "query",
+  "description": "List every guide line and point.",
+  "effects": [
+    "read"
+  ],
+  "name": "list_guides",
+  "output_schema": {
+    "$defs": {
+      "GuideId": {
+        "description": "Id of a guide (`guide_` followed by 26 Crockford base32 characters).",
+        "pattern": "^guide_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "GuideSummary": {
+        "description": "One guide in a listing.",
+        "properties": {
+          "direction": {
+            "description": "The line's unit direction; a guide point has none.",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "guide": {
+            "$ref": "#/$defs/GuideId",
+            "description": "The guide's id."
+          },
+          "point_mm": {
+            "description": "The point, or a point the line passes through, in model millimetres.",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          }
+        },
+        "required": [
+          "guide",
+          "point_mm"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The project's guides.",
+    "properties": {
+      "guides": {
+        "description": "Guides in id order, which is the order they were made in.",
+        "items": {
+          "$ref": "#/$defs/GuideSummary"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "guides"
+    ],
+    "title": "ListGuidesOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "List every guide line and point.",
+    "title": "ListGuidesParams",
+    "type": "object"
+  }
+}

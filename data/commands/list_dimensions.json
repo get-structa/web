@@ -1,0 +1,205 @@
+{
+  "category": "query",
+  "description": "List dimensions with what each measures now, and whether an anchor's element or point is\ngone (`broken`): a broken dimension is kept, and drawn where it was in the warning colour.",
+  "effects": [
+    "read"
+  ],
+  "name": "list_dimensions",
+  "output_schema": {
+    "$defs": {
+      "Anchor": {
+        "description": "One end of a dimension.",
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "description": "A reference point of an element, which follows the element's edits.",
+            "properties": {
+              "at_mm": {
+                "description": "Where the point was when the anchor was set, in model millimetres: it is drawn\nthere, in the warning colour, once the element or the point is gone.",
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 3,
+                "minItems": 3,
+                "type": "array"
+              },
+              "element": {
+                "$ref": "#/$defs/ElementId",
+                "description": "The element."
+              },
+              "kind": {
+                "const": "element",
+                "type": "string"
+              },
+              "point": {
+                "description": "The reference point's name, as `list_reference_points` gives it: `start`, `end`,\n`left_start`, `right_end`, `left`, `right`, `centre`, `corner_0`, ….",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "element",
+              "point",
+              "at_mm"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "A fixed point, which does not follow edits.",
+            "properties": {
+              "kind": {
+                "const": "point",
+                "type": "string"
+              },
+              "point_mm": {
+                "description": "The point, in model millimetres.",
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 3,
+                "minItems": 3,
+                "type": "array"
+              }
+            },
+            "required": [
+              "kind",
+              "point_mm"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "DimensionAxis": {
+        "description": "The direction a dimension measures along on paper.",
+        "oneOf": [
+          {
+            "const": "aligned",
+            "description": "Along the line between its anchors: their true distance on paper.",
+            "type": "string"
+          },
+          {
+            "const": "horizontal",
+            "description": "Across the paper: their distance in x.",
+            "type": "string"
+          },
+          {
+            "const": "vertical",
+            "description": "Up the paper: their distance in y.",
+            "type": "string"
+          }
+        ]
+      },
+      "DimensionId": {
+        "description": "Id of a dim (`dim_` followed by 26 Crockford base32 characters).",
+        "pattern": "^dim_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "DimensionSummary": {
+        "description": "One dimension in a listing.",
+        "properties": {
+          "axis": {
+            "$ref": "#/$defs/DimensionAxis",
+            "default": "aligned",
+            "description": "The direction it measures along on paper."
+          },
+          "broken": {
+            "description": "Whether an anchor no longer resolves.",
+            "type": "boolean"
+          },
+          "dimension": {
+            "$ref": "#/$defs/DimensionId",
+            "description": "The dimension's id."
+          },
+          "from": {
+            "$ref": "#/$defs/Anchor",
+            "description": "Where it measures from."
+          },
+          "offset_mm": {
+            "description": "How far its line stands from the anchors on paper, in millimetres: to the left of\n`from` towards `to` for an aligned dimension, up for a horizontal one, left for a\nvertical one; negative for the other side.",
+            "format": "double",
+            "type": "number"
+          },
+          "scene": {
+            "$ref": "#/$defs/SceneId",
+            "description": "The drawing view it belongs to. Stored as `view` before 0.1 (schema version 1)."
+          },
+          "to": {
+            "$ref": "#/$defs/Anchor",
+            "description": "Where it measures to."
+          },
+          "value_mm": {
+            "description": "The distance it measures now, in model millimetres.",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "dimension",
+          "scene",
+          "from",
+          "to",
+          "axis",
+          "offset_mm",
+          "value_mm",
+          "broken"
+        ],
+        "type": "object"
+      },
+      "ElementId": {
+        "description": "Id of a elem (`elem_` followed by 26 Crockford base32 characters).",
+        "pattern": "^elem_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "SceneId": {
+        "description": "Id of a scene (`scene_` followed by 26 Crockford base32 characters).",
+        "pattern": "^scene_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The dimensions.",
+    "properties": {
+      "dimensions": {
+        "description": "Dimensions in id order, which is the order they were made in.",
+        "items": {
+          "$ref": "#/$defs/DimensionSummary"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "dimensions"
+    ],
+    "title": "ListDimensionsOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "SceneId": {
+        "description": "A scene: its id (`scene_…`), its handle (`scene-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "List dimensions with what each measures now, and whether an anchor's element or point is\ngone (`broken`): a broken dimension is kept, and drawn where it was in the warning colour.",
+    "properties": {
+      "scene": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/SceneId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "Only the dimensions of this drawing view. Default every view's."
+      }
+    },
+    "title": "ListDimensionsParams",
+    "type": "object"
+  }
+}

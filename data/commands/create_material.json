@@ -1,0 +1,252 @@
+{
+  "category": "material",
+  "description": "Create a PBR material (glTF metallic-roughness model).",
+  "effects": [
+    "modify"
+  ],
+  "name": "create_material",
+  "output_schema": {
+    "$defs": {
+      "MaterialId": {
+        "description": "Id of a mat (`mat_` followed by 26 Crockford base32 characters).",
+        "pattern": "^mat_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of commands that create or change one material.",
+    "properties": {
+      "material": {
+        "$ref": "#/$defs/MaterialId",
+        "description": "The material created or changed."
+      }
+    },
+    "required": [
+      "material"
+    ],
+    "title": "MaterialOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "AlphaMode": {
+        "description": "How a material's alpha covers the surface (glTF `alphaMode`).",
+        "oneOf": [
+          {
+            "description": "Alpha is ignored; the surface is fully covered.",
+            "properties": {
+              "mode": {
+                "const": "opaque",
+                "type": "string"
+              }
+            },
+            "required": [
+              "mode"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Alpha below `cutoff` cuts the surface away, as for leaves.",
+            "properties": {
+              "cutoff": {
+                "description": "The alpha below which the surface is cut away, 0 to 1. glTF's default is 0.5.",
+                "format": "double",
+                "type": "number"
+              },
+              "mode": {
+                "const": "mask",
+                "type": "string"
+              }
+            },
+            "required": [
+              "mode",
+              "cutoff"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Alpha blends the surface with what is behind it.",
+            "properties": {
+              "mode": {
+                "const": "blend",
+                "type": "string"
+              }
+            },
+            "required": [
+              "mode"
+            ],
+            "type": "object"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Create a PBR material (glTF metallic-roughness model).",
+    "properties": {
+      "alpha": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/AlphaMode"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "How alpha covers the surface: `{\"mode\": \"opaque\"}`, `{\"mode\": \"mask\", \"cutoff\": 0.5}`\n(cut away below the cutoff, as for leaves) or `{\"mode\": \"blend\"}`. Default `blend`\nwhen `opacity` is below 1, otherwise `opaque`."
+      },
+      "base_color": {
+        "description": "Base colour as linear RGB, each channel 0 to 1.",
+        "items": {
+          "format": "double",
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        "maxItems": 3,
+        "minItems": 3,
+        "type": "array"
+      },
+      "clearcoat": {
+        "default": 0.0,
+        "description": "A clear lacquer over the surface, 0 to 1, as on car paint, varnished wood or glazed\ntiles. Default 0.",
+        "format": "double",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "type": "number"
+      },
+      "clearcoat_roughness": {
+        "default": 0.0,
+        "description": "The lacquer's roughness, 0 (mirror) to 1. Default 0.",
+        "format": "double",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "type": "number"
+      },
+      "double_sided": {
+        "default": false,
+        "description": "Whether backs of faces show the material too. Default false.",
+        "type": "boolean"
+      },
+      "emissive": {
+        "default": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "description": "Emitted light as linear RGB, each channel 0 to 100 (above 1 for lamps). Default none.",
+        "items": {
+          "format": "double",
+          "maximum": 100.0,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        "maxItems": 3,
+        "minItems": 3,
+        "type": "array"
+      },
+      "ior": {
+        "default": 1.5,
+        "description": "Index of refraction, 1 to 3; glass is about 1.5. Default 1.5.",
+        "format": "double",
+        "maximum": 3.0,
+        "minimum": 1.0,
+        "type": "number"
+      },
+      "metallic": {
+        "default": 0.0,
+        "description": "Metalness from 0 (dielectric) to 1 (metal). Default 0.",
+        "format": "double",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "type": "number"
+      },
+      "name": {
+        "description": "The material's name, for example \"Brick, red\".",
+        "maxLength": 200,
+        "minLength": 1,
+        "type": "string"
+      },
+      "opacity": {
+        "default": 1.0,
+        "description": "Opacity from 0 (transparent) to 1 (opaque). Default 1. Below 1, the surface blends with\nwhat is behind it unless `alpha` says otherwise.",
+        "format": "double",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "type": "number"
+      },
+      "roughness": {
+        "default": 0.5,
+        "description": "Perceptual roughness from 0 (mirror) to 1 (fully rough). Default 0.5.",
+        "format": "double",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "type": "number"
+      },
+      "sheen_color": {
+        "default": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "description": "The soft glow of fabric at grazing angles, as linear RGB, each channel 0 to 1, as\nfor velvet or upholstery. Default none.",
+        "items": {
+          "format": "double",
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        "maxItems": 3,
+        "minItems": 3,
+        "type": "array"
+      },
+      "sheen_roughness": {
+        "default": 0.0,
+        "description": "How wide the sheen spreads, 0 to 1. Default 0.",
+        "format": "double",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "type": "number"
+      },
+      "tags": {
+        "default": [],
+        "description": "Search tags, for example \"masonry\". Default none.",
+        "items": {
+          "maxLength": 64,
+          "minLength": 1,
+          "type": "string"
+        },
+        "maxItems": 32,
+        "type": "array"
+      },
+      "thin_walled": {
+        "default": false,
+        "description": "Whether a transmitting surface is a thin sheet, as a window pane drawn as one face:\nlight passes straight through instead of bending. Default false.",
+        "type": "boolean"
+      },
+      "translucency": {
+        "default": 0.0,
+        "description": "The share of diffuse light passing through and out of the back, 0 to 1, as for a\ncurtain, a lampshade or a leaf. Default 0.",
+        "format": "double",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "type": "number"
+      },
+      "transmission": {
+        "default": 0.0,
+        "description": "The share of light passing through, 0 to 1, as for glass. Default 0.",
+        "format": "double",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "type": "number"
+      }
+    },
+    "required": [
+      "name",
+      "base_color"
+    ],
+    "title": "CreateMaterialParams",
+    "type": "object"
+  }
+}

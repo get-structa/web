@@ -1,0 +1,175 @@
+{
+  "category": "view",
+  "description": "Add a dimension to a drawing view: the distance between two anchors, each an element's\nreference point, which follows the element, or a fixed point. Its value is measured each\ntime the view is drawn. The length of a wall in a plan is `{\"scene\": \"scene_…\", \"from\":\n{\"kind\": \"element\", \"element\": \"elem_…\", \"point\": \"start\"}, \"to\": {\"kind\": \"element\",\n\"element\": \"elem_…\", \"point\": \"end\"}}`.",
+  "effects": [
+    "modify"
+  ],
+  "name": "create_dimension",
+  "output_schema": {
+    "$defs": {
+      "DimensionId": {
+        "description": "Id of a dim (`dim_` followed by 26 Crockford base32 characters).",
+        "pattern": "^dim_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "A dimension a command made or changed, with what it measures now.",
+    "properties": {
+      "dimension": {
+        "$ref": "#/$defs/DimensionId",
+        "description": "The dimension."
+      },
+      "value_mm": {
+        "description": "The distance it measures now, in model millimetres.",
+        "format": "double",
+        "type": "number"
+      }
+    },
+    "required": [
+      "dimension",
+      "value_mm"
+    ],
+    "title": "DimensionOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "AnchorParams": {
+        "description": "One end of a dimension, as a command gives it.",
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "description": "A reference point of an element, which follows the element's edits\n(`list_reference_points` names them).",
+            "properties": {
+              "element": {
+                "$ref": "#/$defs/ElementId",
+                "description": "The element."
+              },
+              "kind": {
+                "const": "element",
+                "type": "string"
+              },
+              "point": {
+                "description": "The reference point's name, for example `start`.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "element",
+              "point"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "A fixed point, which does not follow edits.",
+            "properties": {
+              "kind": {
+                "const": "point",
+                "type": "string"
+              },
+              "point_mm": {
+                "description": "The point, in model millimetres.",
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 3,
+                "minItems": 3,
+                "type": "array"
+              }
+            },
+            "required": [
+              "kind",
+              "point_mm"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "DimensionAxis": {
+        "description": "The direction a dimension measures along on paper.",
+        "oneOf": [
+          {
+            "const": "aligned",
+            "description": "Along the line between its anchors: their true distance on paper.",
+            "type": "string"
+          },
+          {
+            "const": "horizontal",
+            "description": "Across the paper: their distance in x.",
+            "type": "string"
+          },
+          {
+            "const": "vertical",
+            "description": "Up the paper: their distance in y.",
+            "type": "string"
+          }
+        ]
+      },
+      "ElementId": {
+        "anyOf": [
+          {
+            "minLength": 1,
+            "type": "string"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "description": "A filter as query_entities takes it: `from`, `where`, `related`, `near`, `within_box`.",
+                "type": "object"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "An element: its id (`elem_…`), its handle (`wall-1`), its name, or `{\"query\": <filter>}` with the filter of query_entities selecting exactly one."
+      },
+      "SceneId": {
+        "description": "A scene: its id (`scene_…`), its handle (`scene-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Add a dimension to a drawing view: the distance between two anchors, each an element's\nreference point, which follows the element, or a fixed point. Its value is measured each\ntime the view is drawn. The length of a wall in a plan is `{\"scene\": \"scene_…\", \"from\":\n{\"kind\": \"element\", \"element\": \"elem_…\", \"point\": \"start\"}, \"to\": {\"kind\": \"element\",\n\"element\": \"elem_…\", \"point\": \"end\"}}`.",
+    "properties": {
+      "axis": {
+        "$ref": "#/$defs/DimensionAxis",
+        "default": "aligned",
+        "description": "The direction it measures along on paper. Default `aligned`."
+      },
+      "from": {
+        "$ref": "#/$defs/AnchorParams",
+        "description": "Where it measures from."
+      },
+      "offset_mm": {
+        "default": 10.0,
+        "description": "How far its line stands from the anchors on paper, in millimetres: to the left of\n`from` towards `to` when aligned, up when horizontal, left when vertical; negative\nfor the other side. Default 10.",
+        "format": "double",
+        "type": "number"
+      },
+      "scene": {
+        "$ref": "#/$defs/SceneId",
+        "description": "The drawing view."
+      },
+      "to": {
+        "$ref": "#/$defs/AnchorParams",
+        "description": "Where it measures to."
+      }
+    },
+    "required": [
+      "scene",
+      "from",
+      "to"
+    ],
+    "title": "CreateDimensionParams",
+    "type": "object"
+  }
+}

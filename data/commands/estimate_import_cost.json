@@ -1,0 +1,707 @@
+{
+  "category": "file",
+  "description": "Estimate what importing a `.glb`, `.gltf`, `.obj`, `.fbx`, `.stl` or SketchUp `.skp` file would\ncost before importing it: the memory it needs, the verdict (green, yellow or red) against this\nmachine's budgets and the model's current load, the asset's own warnings, and cheaper\nrepresentations to import instead. Reads only a `.glb` file's header, JSON and image\nheaders; a `.skp` file is read whole and converted to glTF in memory, and the\nothers are decoded with the files they name.",
+  "effects": [
+    "read",
+    "external"
+  ],
+  "name": "estimate_import_cost",
+  "output_schema": {
+    "$defs": {
+      "FrameEstimate": {
+        "description": "How long the viewport's frame takes now and would take after a change, before the viewport\nlowers its detail or effects to keep the frame rate. The GPU and the processor work side by\nside, so a frame takes as long as the slower of the two.",
+        "properties": {
+          "after_ms": {
+            "description": "Milliseconds a frame would take after the change.",
+            "format": "double",
+            "type": "number"
+          },
+          "learned": {
+            "description": "Whether this machine's own frames gave the figure; false when it rests on the table\nfor its class of GPU.",
+            "type": "boolean"
+          },
+          "now_ms": {
+            "description": "Milliseconds a frame takes now.",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "now_ms",
+          "after_ms",
+          "learned"
+        ],
+        "type": "object"
+      },
+      "Hint": {
+        "description": "A property of the work itself that deserves a warning on any machine.",
+        "properties": {
+          "detail": {
+            "description": "What was found, for the person.",
+            "type": "string"
+          },
+          "hint": {
+            "description": "What kind: `heavy_object`, `very_heavy_object`, `scene_impact`, `large_texture`,\n`hierarchy`, `materials` or `scale`.",
+            "type": "string"
+          },
+          "verdict": {
+            "$ref": "#/$defs/Verdict",
+            "description": "The least verdict it implies."
+          }
+        },
+        "required": [
+          "hint",
+          "detail",
+          "verdict"
+        ],
+        "type": "object"
+      },
+      "ImportEstimate": {
+        "description": "The result of `estimate_import_cost`.",
+        "properties": {
+          "budget_is_estimated": {
+            "description": "Whether the GPU budget is estimated rather than measured.",
+            "type": "boolean"
+          },
+          "correction": {
+            "description": "What the mesh memory was multiplied by, learned from what past imports of the format\nused on this machine; absent before the first.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "default_representation": {
+            "$ref": "#/$defs/Representation",
+            "description": "The representation `import_asset` uses when none is given."
+          },
+          "hints": {
+            "description": "The asset's own warnings.",
+            "items": {
+              "$ref": "#/$defs/Hint"
+            },
+            "type": "array"
+          },
+          "memory": {
+            "$ref": "#/$defs/MemoryCost",
+            "description": "The memory model's figures."
+          },
+          "remedies": {
+            "description": "Cheaper imports, offered when the verdict is not green. The original is always kept.",
+            "items": {
+              "$ref": "#/$defs/Remedy"
+            },
+            "type": "array"
+          },
+          "resources": {
+            "description": "Each resource against its budget.",
+            "items": {
+              "$ref": "#/$defs/ResourceImpact"
+            },
+            "type": "array"
+          },
+          "verdict": {
+            "$ref": "#/$defs/Verdict",
+            "description": "The worst of the resource checks and the hints."
+          }
+        },
+        "required": [
+          "verdict",
+          "budget_is_estimated",
+          "memory",
+          "resources",
+          "hints",
+          "remedies",
+          "default_representation"
+        ],
+        "type": "object"
+      },
+      "MemoryCost": {
+        "description": "The memory an import costs, by the model of ADR 05-03 §2.",
+        "properties": {
+          "mesh_gpu_bytes": {
+            "description": "GPU memory of the viewport mesh.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "peak_ram_bytes": {
+            "description": "Peak RAM while importing: the file, a render-ready mesh copy and one texture's working\nbuffer.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "texture_gpu_bytes": {
+            "description": "GPU memory of the textures with full mip chains, block compressed as the viewport\ndraws them.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "mesh_gpu_bytes",
+          "texture_gpu_bytes",
+          "peak_ram_bytes"
+        ],
+        "type": "object"
+      },
+      "Prescan": {
+        "description": "What a file holds, counted without decoding it.",
+        "properties": {
+          "bounds_mm": {
+            "description": "The scene's bounding box in Structa's millimetres, z up, if it has geometry.",
+            "items": {
+              "items": {
+                "format": "double",
+                "type": "number"
+              },
+              "maxItems": 3,
+              "minItems": 3,
+              "type": "array"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "depth": {
+            "description": "The deepest node nesting in the shown scene.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "draw_calls": {
+            "description": "Primitives drawn per frame, each instance counted.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "file_bytes": {
+            "description": "The bytes the import reads: the file's size, plus its glTF conversion for a `.skp`\nfile.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "indices": {
+            "description": "Indices drawn per frame, each placement counted.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "materials": {
+            "description": "Materials in the file.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "nodes": {
+            "description": "Nodes in the file.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/SourceFrame"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The units and up axis the file was read with, for a file that does not say them\nitself, such as an OBJ file: those asked for, else the unit its comments name and y\nup, else metres and y up. Pass others as `source` when the size is wrong."
+          },
+          "stored_indices": {
+            "description": "Indices the import holds in memory, a shared mesh's once.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "stored_vertices": {
+            "description": "Vertices the import holds in memory: a mesh several nodes place is held once.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "textures": {
+            "description": "Each image's width and height in pixels.",
+            "items": {
+              "items": {
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "triangles": {
+            "description": "Triangles drawn per frame, each instance counted.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "vertices": {
+            "description": "Vertices drawn per frame, each placement of a mesh counted.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "file_bytes",
+          "triangles",
+          "vertices",
+          "indices",
+          "stored_vertices",
+          "stored_indices",
+          "draw_calls",
+          "textures",
+          "materials",
+          "nodes",
+          "depth",
+          "bounds_mm"
+        ],
+        "type": "object"
+      },
+      "Remedy": {
+        "description": "One way to import more cheaply, with the verdict it would give.",
+        "properties": {
+          "far_triangles": {
+            "description": "Triangles it would draw from afar, for levels of detail: their coarsest level's.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "gpu_bytes": {
+            "description": "GPU memory the viewport would use for it, in bytes.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "max_texture_px": {
+            "description": "The `max_texture_px` to pass to `import_asset` with it, when the remedy is smaller\ntextures in the viewport.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "representation": {
+            "$ref": "#/$defs/Representation",
+            "description": "The representation to pass to `import_asset`."
+          },
+          "verdict": {
+            "$ref": "#/$defs/Verdict",
+            "description": "The verdict with this remedy."
+          },
+          "viewport_triangles": {
+            "description": "Triangles the viewport would draw for one instance; for levels of detail, close up.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "representation",
+          "verdict",
+          "viewport_triangles",
+          "gpu_bytes"
+        ],
+        "type": "object"
+      },
+      "Representation": {
+        "description": "Which representation of an asset the viewport shows (ADR 05-08 §3). The final render and\nexport use the original whatever is chosen here.",
+        "oneOf": [
+          {
+            "description": "Every triangle of the original.",
+            "properties": {
+              "kind": {
+                "const": "original",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "A simplified copy with about `target_ratio` of the original's triangles (ADR 05-05).",
+            "properties": {
+              "kind": {
+                "const": "decimated",
+                "type": "string"
+              },
+              "target_ratio": {
+                "description": "The share of triangles kept, above 0 and below 1.",
+                "format": "double",
+                "type": "number"
+              }
+            },
+            "required": [
+              "kind",
+              "target_ratio"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "The original's bounding box (ADR 05-07).",
+            "properties": {
+              "kind": {
+                "const": "proxy",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "The original's triangles and a chain of coarser levels over the same vertices, with\nabout half, a quarter and a tenth of them (ADR 05-05 decision 2). The viewport draws\neach placement at the coarsest level whose geometric error covers under a pixel.",
+            "properties": {
+              "kind": {
+                "const": "levels",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Three upright cards crossing at the asset's centre, each showing the asset seen\nside-on, for vegetation and people at a distance (ADR 05-07 \"What A3.5b builds\").",
+            "properties": {
+              "kind": {
+                "const": "impostor",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "ResourceImpact": {
+        "description": "One resource's projected use against its budget.",
+        "properties": {
+          "budget": {
+            "description": "The budget, in the same unit.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "percent": {
+            "description": "`predicted` as a percentage of `budget`; `null` when the budget is unknown (zero).",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "predicted": {
+            "description": "The projected use, in bytes or counts.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "resource": {
+            "description": "`gpu_memory`, `ram_peak`, `memory` (the two as one pool on unified memory),\n`triangles` or `draw_calls`.",
+            "type": "string"
+          },
+          "verdict": {
+            "$ref": "#/$defs/Verdict",
+            "description": "This resource's verdict."
+          }
+        },
+        "required": [
+          "resource",
+          "predicted",
+          "budget",
+          "percent",
+          "verdict"
+        ],
+        "type": "object"
+      },
+      "SourceFrame": {
+        "additionalProperties": false,
+        "description": "How a file's numbers are read: the length of its unit and which of its axes points up.",
+        "properties": {
+          "unit": {
+            "$ref": "#/$defs/SourceUnit",
+            "default": "metre",
+            "description": "The length of one unit. Default `metre`."
+          },
+          "up": {
+            "$ref": "#/$defs/UpAxis",
+            "default": "y",
+            "description": "The axis that points up. Default `y`."
+          }
+        },
+        "required": [
+          "unit",
+          "up"
+        ],
+        "type": "object"
+      },
+      "SourceUnit": {
+        "description": "The length one unit of a file's numbers stands for.",
+        "oneOf": [
+          {
+            "const": "millimetre",
+            "description": "Millimetres.",
+            "type": "string"
+          },
+          {
+            "const": "centimetre",
+            "description": "Centimetres.",
+            "type": "string"
+          },
+          {
+            "const": "metre",
+            "description": "Metres.",
+            "type": "string"
+          },
+          {
+            "const": "inch",
+            "description": "Inches of 25.4 mm.",
+            "type": "string"
+          },
+          {
+            "const": "foot",
+            "description": "Feet of 304.8 mm.",
+            "type": "string"
+          }
+        ]
+      },
+      "UpAxis": {
+        "description": "The axis that points up in a file.",
+        "oneOf": [
+          {
+            "const": "y",
+            "description": "The y axis, as glTF and most OBJ exporters write.",
+            "type": "string"
+          },
+          {
+            "const": "z",
+            "description": "The z axis, as Structa and most CAD programs use.",
+            "type": "string"
+          }
+        ]
+      },
+      "Verdict": {
+        "description": "Green, yellow or red, ordered from best to worst.",
+        "oneOf": [
+          {
+            "const": "green",
+            "description": "Fine.",
+            "type": "string"
+          },
+          {
+            "const": "yellow",
+            "description": "Worth a look; cheaper calls are offered.",
+            "type": "string"
+          },
+          {
+            "const": "red",
+            "description": "Likely to slow the app down or fail.",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The pre-scan and the estimate.",
+    "properties": {
+      "estimate": {
+        "$ref": "#/$defs/ImportEstimate",
+        "description": "The cost, verdict, hints and remedies."
+      },
+      "frame": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/FrameEstimate"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "The viewport's frame time now and with the original shown; `null` where no window\ndraws."
+      },
+      "scan": {
+        "$ref": "#/$defs/Prescan",
+        "description": "What the file holds."
+      }
+    },
+    "required": [
+      "scan",
+      "estimate",
+      "frame"
+    ],
+    "title": "EstimateImportCostOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "BudgetParams": {
+        "additionalProperties": false,
+        "description": "Budgets to judge against instead of this machine's, for repeatable results (the golden\nscenario pins them, plan step 7).",
+        "properties": {
+          "draw_calls": {
+            "description": "Draw calls per frame the viewport can issue.",
+            "format": "uint64",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "gpu_mb": {
+            "description": "GPU memory the scene may use, in megabytes.",
+            "format": "uint64",
+            "maximum": 1048576,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "ram_free_mb": {
+            "description": "Free system RAM, in megabytes.",
+            "format": "uint64",
+            "maximum": 16777216,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "triangles": {
+            "description": "Triangles per frame the viewport can draw.",
+            "format": "uint64",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "unified": {
+            "default": false,
+            "description": "Whether GPU memory and RAM are one pool, as on integrated GPUs and Apple silicon;\nfalse when left out.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "gpu_mb",
+          "ram_free_mb",
+          "triangles",
+          "draw_calls"
+        ],
+        "type": "object"
+      },
+      "SourceFrame": {
+        "additionalProperties": false,
+        "description": "How a file's numbers are read: the length of its unit and which of its axes points up.",
+        "properties": {
+          "unit": {
+            "$ref": "#/$defs/SourceUnit",
+            "default": "metre",
+            "description": "The length of one unit. Default `metre`."
+          },
+          "up": {
+            "$ref": "#/$defs/UpAxis",
+            "default": "y",
+            "description": "The axis that points up. Default `y`."
+          }
+        },
+        "type": "object"
+      },
+      "SourceUnit": {
+        "description": "The length one unit of a file's numbers stands for.",
+        "oneOf": [
+          {
+            "const": "millimetre",
+            "description": "Millimetres.",
+            "type": "string"
+          },
+          {
+            "const": "centimetre",
+            "description": "Centimetres.",
+            "type": "string"
+          },
+          {
+            "const": "metre",
+            "description": "Metres.",
+            "type": "string"
+          },
+          {
+            "const": "inch",
+            "description": "Inches of 25.4 mm.",
+            "type": "string"
+          },
+          {
+            "const": "foot",
+            "description": "Feet of 304.8 mm.",
+            "type": "string"
+          }
+        ]
+      },
+      "UpAxis": {
+        "description": "The axis that points up in a file.",
+        "oneOf": [
+          {
+            "const": "y",
+            "description": "The y axis, as glTF and most OBJ exporters write.",
+            "type": "string"
+          },
+          {
+            "const": "z",
+            "description": "The z axis, as Structa and most CAD programs use.",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Estimate what importing a `.glb`, `.gltf`, `.obj`, `.fbx`, `.stl` or SketchUp `.skp` file would\ncost before importing it: the memory it needs, the verdict (green, yellow or red) against this\nmachine's budgets and the model's current load, the asset's own warnings, and cheaper\nrepresentations to import instead. Reads only a `.glb` file's header, JSON and image\nheaders; a `.skp` file is read whole and converted to glTF in memory, and the\nothers are decoded with the files they name.",
+    "properties": {
+      "budget": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/BudgetParams"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "Budgets to use instead of measuring this machine's. Default measured."
+      },
+      "path": {
+        "description": "The `.glb`, `.gltf`, `.obj`, `.fbx`, `.stl` or `.skp` file: a path on the machine running Structa, or\nin a shared project a blob.",
+        "format": "structa-input-file",
+        "maxLength": 4096,
+        "minLength": 1,
+        "type": "string"
+      },
+      "source": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/SourceFrame"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "The units and up axis to read an OBJ or STL file in, as `import_asset` takes them.\nDefault for OBJ: the unit its first comments name, else metres, with y up; for STL\nmillimetres with z up; `scan.source` says which."
+      }
+    },
+    "required": [
+      "path"
+    ],
+    "title": "EstimateImportCostParams",
+    "type": "object"
+  },
+  "reads_files": true
+}

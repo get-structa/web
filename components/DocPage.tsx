@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { neighbours } from "@/lib/docs";
-import { repoFile } from "@/lib/site";
+import { site } from "@/lib/site";
 
 const href = (slug: string) => (slug === "introduction" ? "/docs" : `/docs/${slug}`);
 
@@ -19,7 +19,7 @@ export function DocPage({ slug, source, children }: { slug: string; source?: str
           <Link href={href(next.slug)}><span className="label">Next</span><b>{next.title}</b></Link>
         ) : <span />}
       </nav>
-      {source ? <p className="edit"><a href={repoFile(source)}>Edit this page on GitHub</a></p> : null}
+      {source ? <p className="edit"><a href={`${site.webRepo}/blob/main/${source}`}>Edit this page on GitHub</a></p> : null}
     </article>
   );
 }

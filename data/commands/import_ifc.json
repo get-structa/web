@@ -1,0 +1,176 @@
+{
+  "category": "file",
+  "description": "Import an IFC file (`.ifc`, IFC2x3, IFC4 or IFC4.3) from BIM tools such as Revit, Archicad\nor BlenderBIM. Each storey becomes a level of its name, or the project's level of that\nname. Elements a Structa export wrote come back as the same editable elements. From other\ntools, walls, slabs, columns and beams that are straight extrusions, and the doors and\nwindows in those walls, become editable elements with types of their size; spaces become\nrooms where walls enclose them; everything else, furniture and shapes Structa does not\nbuild included, comes in as plain geometry, a group per object inside a group per storey,\nin the colours of the file, and categorised by its IFC class.",
+  "effects": [
+    "modify",
+    "external"
+  ],
+  "limits": [
+    "From other tools, only straight extrusions become walls, slabs, columns and beams yet; sloped roofs, stairs, railings, curtain walls and curved walls come in as geometry.",
+    "Geometry does not apply a boolean's cuts yet, so a wall kept as geometry shows without its openings; swept disks, revolved solids and curved faces are left out.",
+    "The file is read inside the call, not yet as a job with progress."
+  ],
+  "name": "import_ifc",
+  "output_schema": {
+    "$defs": {
+      "Counted": {
+        "description": "One kind of thing and how many of it.",
+        "properties": {
+          "count": {
+            "description": "How many.",
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "kind": {
+            "description": "The element kind (`wall`, `door`, ...) or IFC entity (`IFCFURNITURE`, ...).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "count"
+        ],
+        "type": "object"
+      },
+      "DefinitionId": {
+        "description": "Id of a def (`def_` followed by 26 Crockford base32 characters).",
+        "pattern": "^def_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "ElementId": {
+        "description": "Id of a elem (`elem_` followed by 26 Crockford base32 characters).",
+        "pattern": "^elem_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "InstanceId": {
+        "description": "Id of a inst (`inst_` followed by 26 Crockford base32 characters).",
+        "pattern": "^inst_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "What the import made.",
+    "properties": {
+      "definition": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/DefinitionId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "Its definition."
+      },
+      "element_kinds": {
+        "description": "How many elements of each kind.",
+        "items": {
+          "$ref": "#/$defs/Counted"
+        },
+        "type": "array"
+      },
+      "elements": {
+        "description": "The elements made, in the file's order of hosts first.",
+        "items": {
+          "$ref": "#/$defs/ElementId"
+        },
+        "type": "array"
+      },
+      "geometry": {
+        "description": "The objects that came in as plain geometry, by IFC entity.",
+        "items": {
+          "$ref": "#/$defs/Counted"
+        },
+        "type": "array"
+      },
+      "instance": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/InstanceId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "The group of plain geometry, if any object came in as geometry."
+      },
+      "levels": {
+        "description": "The levels the storeys went on, lowest first, by name.",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "rooms": {
+        "description": "The rooms made from spaces.",
+        "items": {
+          "$ref": "#/$defs/ElementId"
+        },
+        "type": "array"
+      },
+      "rooms_not_enclosed": {
+        "description": "Spaces left out because no walls enclose them.",
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "skipped": {
+        "description": "Shape items the import does not read, left out, by IFC entity; `boolean cut` counts\nthe cuts left out of geometry, so a wall may show without its openings.",
+        "items": {
+          "$ref": "#/$defs/Counted"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "levels",
+      "elements",
+      "element_kinds",
+      "rooms",
+      "rooms_not_enclosed",
+      "geometry",
+      "skipped"
+    ],
+    "title": "ImportIfcOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "LevelId": {
+        "description": "A level: its id (`level_…`), its handle (`level-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Import an IFC file (`.ifc`, IFC2x3, IFC4 or IFC4.3) from BIM tools such as Revit, Archicad\nor BlenderBIM. Each storey becomes a level of its name, or the project's level of that\nname. Elements a Structa export wrote come back as the same editable elements. From other\ntools, walls, slabs, columns and beams that are straight extrusions, and the doors and\nwindows in those walls, become editable elements with types of their size; spaces become\nrooms where walls enclose them; everything else, furniture and shapes Structa does not\nbuild included, comes in as plain geometry, a group per object inside a group per storey,\nin the colours of the file, and categorised by its IFC class.",
+    "properties": {
+      "level": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/LevelId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "The level the file's lowest storey goes on; the others go on levels of their names,\nmade where missing, raised as far. Default: each storey on the level of its name."
+      },
+      "path": {
+        "description": "The `.ifc` file, on the machine running Structa.",
+        "format": "structa-input-file",
+        "maxLength": 4096,
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "path"
+    ],
+    "title": "ImportIfcParams",
+    "type": "object"
+  },
+  "reads_files": true
+}

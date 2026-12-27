@@ -1,0 +1,110 @@
+{
+  "category": "architecture",
+  "description": "Give elements another type of their kind, as when every 200 mm partition becomes a\n120 mm one. The elements then follow the new type in full, unless `keep_overrides`.",
+  "effects": [
+    "modify"
+  ],
+  "name": "set_element_type",
+  "output_schema": {
+    "$defs": {
+      "ElementId": {
+        "description": "Id of a elem (`elem_` followed by 26 Crockford base32 characters).",
+        "pattern": "^elem_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of commands that create or change elements: a list even for one element, so\nevery element command answers alike (ADR 03-02 \"Change (2026-12-23)\").",
+    "properties": {
+      "elements": {
+        "description": "The elements created or changed, in the order of the request.",
+        "items": {
+          "$ref": "#/$defs/ElementId"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "elements"
+    ],
+    "title": "ElementsOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "ElementId": {
+        "anyOf": [
+          {
+            "minLength": 1,
+            "type": "string"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "description": "A filter as query_entities takes it: `from`, `where`, `related`, `near`, `within_box`.",
+                "type": "object"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "An element: its id (`elem_…`), its handle (`wall-1`), its name, or `{\"query\": <filter>}` with the filter of query_entities selecting exactly one."
+      },
+      "ElementTypeId": {
+        "description": "A element type: its id (`etype_…`), its handle (`wall-type-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Give elements another type of their kind, as when every 200 mm partition becomes a\n120 mm one. The elements then follow the new type in full, unless `keep_overrides`.",
+    "properties": {
+      "element_type": {
+        "$ref": "#/$defs/ElementTypeId",
+        "description": "The type they become."
+      },
+      "elements": {
+        "anyOf": [
+          {
+            "items": {
+              "$ref": "#/$defs/ElementId"
+            },
+            "type": "array"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "description": "A filter as query_entities takes it: `from`, `where`, `related`, `near`, `within_box`.",
+                "type": "object"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "The elements to change; each must be of the type's kind.",
+        "maxItems": 10000,
+        "minItems": 1
+      },
+      "keep_overrides": {
+        "default": false,
+        "description": "Whether the elements keep the parameters they set themselves, such as one wall's own\nthickness. Default false: they follow the new type in full.",
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "elements",
+      "element_type"
+    ],
+    "title": "SetElementTypeParams",
+    "type": "object"
+  }
+}

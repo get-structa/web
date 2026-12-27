@@ -1,0 +1,64 @@
+{
+  "category": "material",
+  "description": "Merge materials into one: everything that shows one of `materials` (painted faces,\nelements, wall finishes, imported assets' parts, copies' overrides) shows `into` instead,\nand the merged materials are deleted. For example, the copies of `krem` that several\nimports made, merged into one `krem`.",
+  "effects": [
+    "modify",
+    "destructive"
+  ],
+  "name": "merge_materials",
+  "output_schema": {
+    "$defs": {
+      "MaterialId": {
+        "description": "Id of a mat (`mat_` followed by 26 Crockford base32 characters).",
+        "pattern": "^mat_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of commands that create or change one material.",
+    "properties": {
+      "material": {
+        "$ref": "#/$defs/MaterialId",
+        "description": "The material created or changed."
+      }
+    },
+    "required": [
+      "material"
+    ],
+    "title": "MaterialOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "MaterialId": {
+        "description": "A material: its id (`mat_…`), its handle (`material-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Merge materials into one: everything that shows one of `materials` (painted faces,\nelements, wall finishes, imported assets' parts, copies' overrides) shows `into` instead,\nand the merged materials are deleted. For example, the copies of `krem` that several\nimports made, merged into one `krem`.",
+    "properties": {
+      "into": {
+        "$ref": "#/$defs/MaterialId",
+        "description": "The material they become, which stays."
+      },
+      "materials": {
+        "description": "The materials to merge away.",
+        "items": {
+          "$ref": "#/$defs/MaterialId"
+        },
+        "maxItems": 1000,
+        "minItems": 1,
+        "type": "array"
+      }
+    },
+    "required": [
+      "materials",
+      "into"
+    ],
+    "title": "MergeMaterialsParams",
+    "type": "object"
+  }
+}

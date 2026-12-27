@@ -1,0 +1,102 @@
+{
+  "category": "material",
+  "description": "Let a texture run on over the edges between faces: the faces are laid out flat beside each\nother, the flattest edges first, and each one's maps are placed so they meet along the\nedges, with nothing stretched. Use it after painting a curved surface, a roof's slopes, a\nmoulding or a box to wrap. The first face keeps its texture where it is. A shape that cannot be\nlaid out flat, such as a ball, keeps seams where its last faces meet. `place_texture` with\n`flat: false` puts a face back.",
+  "effects": [
+    "modify"
+  ],
+  "name": "unwrap_texture",
+  "output_schema": {
+    "$defs": {
+      "DefinitionId": {
+        "description": "Id of a def (`def_` followed by 26 Crockford base32 characters).",
+        "pattern": "^def_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "InstanceId": {
+        "description": "Id of a inst (`inst_` followed by 26 Crockford base32 characters).",
+        "pattern": "^inst_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of the paint commands.",
+    "properties": {
+      "definition": {
+        "$ref": "#/$defs/DefinitionId",
+        "description": "Its definition; every instance of it shows the paint."
+      },
+      "faces": {
+        "description": "How many faces were painted; two points on one face count once.",
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "instance": {
+        "$ref": "#/$defs/InstanceId",
+        "description": "The instance whose faces were painted."
+      },
+      "pieces": {
+        "description": "How many connected pieces the faces were unwrapped in, when they were; between two\npieces the texture does not run on.",
+        "format": "uint",
+        "minimum": 0,
+        "type": [
+          "integer",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "instance",
+      "definition",
+      "faces"
+    ],
+    "title": "PaintOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "InstanceId": {
+        "description": "A instance: its id (`inst_…`), its handle (`instance-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Let a texture run on over the edges between faces: the faces are laid out flat beside each\nother, the flattest edges first, and each one's maps are placed so they meet along the\nedges, with nothing stretched. Use it after painting a curved surface, a roof's slopes, a\nmoulding or a box to wrap. The first face keeps its texture where it is. A shape that cannot be\nlaid out flat, such as a ball, keeps seams where its last faces meet. `place_texture` with\n`flat: false` puts a face back.",
+    "properties": {
+      "instance": {
+        "$ref": "#/$defs/InstanceId",
+        "description": "The instance whose faces to unwrap."
+      },
+      "points_mm": {
+        "default": [],
+        "description": "A point on each face, in model coordinates, the face to start from first; `list_faces`\ngives one per face. Default every face of the instance's geometry.",
+        "items": {
+          "description": "A point [x, y, z] in millimetres; z is up.",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "maxItems": 10000,
+        "type": "array"
+      },
+      "within": {
+        "description": "The instances it sits inside, outermost first, when it is nested in a group or\ncomponent; empty for a top-level instance. Points stay in model coordinates.",
+        "items": {
+          "$ref": "#/$defs/InstanceId"
+        },
+        "maxItems": 64,
+        "type": "array"
+      }
+    },
+    "required": [
+      "instance"
+    ],
+    "title": "UnwrapTextureParams",
+    "type": "object"
+  }
+}

@@ -1,0 +1,98 @@
+{
+  "category": "query",
+  "description": "Get what changed in a watched query's result since it was last read.",
+  "effects": [
+    "read"
+  ],
+  "name": "read_watched_query",
+  "output_schema": {
+    "$defs": {
+      "ElementId": {
+        "description": "Id of a elem (`elem_` followed by 26 Crockford base32 characters).",
+        "pattern": "^elem_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "LiveRow": {
+        "description": "An element of a watched result.",
+        "properties": {
+          "element": {
+            "$ref": "#/$defs/ElementId",
+            "description": "The element."
+          },
+          "fields": {
+            "additionalProperties": true,
+            "description": "Its fields: all that were asked for when it is new, only those that differ when it\nchanged, null for one it no longer has.",
+            "type": "object"
+          }
+        },
+        "required": [
+          "element",
+          "fields"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "What changed in a watched query's result.",
+    "properties": {
+      "added": {
+        "description": "Those that match and did not when last read; on the first answer, every one.",
+        "items": {
+          "$ref": "#/$defs/LiveRow"
+        },
+        "type": "array"
+      },
+      "changed": {
+        "description": "Those that matched before and differ.",
+        "items": {
+          "$ref": "#/$defs/LiveRow"
+        },
+        "type": "array"
+      },
+      "matched": {
+        "description": "How many elements match now.",
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "more": {
+        "description": "Whether there is more than one answer holds, 500 elements: read again for the rest.",
+        "type": "boolean"
+      },
+      "removed": {
+        "description": "Those that no longer match, or are gone.",
+        "items": {
+          "$ref": "#/$defs/ElementId"
+        },
+        "type": "array"
+      },
+      "watch": {
+        "description": "The watched query, as `read_watched_query` and `stop_watching_query` take it.",
+        "type": "string"
+      }
+    },
+    "required": [
+      "watch",
+      "matched"
+    ],
+    "title": "LiveChanges",
+    "type": "object"
+  },
+  "params_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Get what changed in a watched query's result since it was last read.",
+    "properties": {
+      "watch": {
+        "description": "The `watch` that `watch_query` answered.",
+        "maxLength": 100,
+        "type": "string"
+      }
+    },
+    "required": [
+      "watch"
+    ],
+    "title": "ReadWatchedQueryParams",
+    "type": "object"
+  }
+}

@@ -1,0 +1,285 @@
+{
+  "category": "view",
+  "description": "Take a picture of the model, to look at what was built: through a saved scene's camera or\na camera you give, as the modeling view draws it (`raster`, under a second) or path traced\nwith a few samples (`live`, seconds). The image comes back in the result. Inside a\ntransaction it shows the transaction's uncommitted changes. An image costs far more\ncontext than a query's answer: capture after a step, not after every command.",
+  "effects": [
+    "read",
+    "expensive"
+  ],
+  "limits": [
+    "It does not see the view the person has open by itself yet: pass that view's camera.",
+    "Live mode does not run on the GPU yet, so it takes seconds rather than a frame.",
+    "Live mode does not cut by the active section plane yet; raster mode does."
+  ],
+  "name": "capture_view",
+  "output_schema": {
+    "$defs": {
+      "CaptureMode": {
+        "description": "How `capture_view` draws.",
+        "oneOf": [
+          {
+            "const": "raster",
+            "description": "The modeling view: faces in their materials, lit by the path tracer's default sun,\nwith its shadows, and sky, with edges. Needs a GPU adapter; a software one will do.",
+            "type": "string"
+          },
+          {
+            "const": "live",
+            "description": "Path traced, as the Live view shows the model once the camera rests: lit by a scene's\nsun and environment, or by the default sun and sky through a camera.",
+            "type": "string"
+          }
+        ]
+      },
+      "CapturedImage": {
+        "description": "An encoded image, as a model reads one.",
+        "properties": {
+          "base64": {
+            "description": "The file's bytes in standard base64. Over MCP they come as an image block instead,\nand this field is left out.",
+            "type": "string"
+          },
+          "media_type": {
+            "description": "The format: `image/png`.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "media_type",
+          "base64"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The picture taken.",
+    "properties": {
+      "adapter": {
+        "description": "In `raster` mode, the GPU that drew it and wgpu's backend on it, for example\n\"NVIDIA GeForce RTX 4090 (Vulkan)\", so a measurement says what it measured.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "gpu_ms": {
+        "description": "In `raster` mode, the GPU time of the frame in milliseconds, where the device can time\nits passes; the benchmark gate compares it between runs.",
+        "format": "double",
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "gpu_passes_ms": {
+        "additionalProperties": {
+          "format": "double",
+          "type": "number"
+        },
+        "description": "In `raster` mode, where the device can time its passes, each timed pass's GPU time in\nmilliseconds by its name (`shadows`, `depth`, `occlusion`, `viewport`, `selection`),\nwhich add up to `gpu_ms`; the room probe's pass is not timed.",
+        "type": "object"
+      },
+      "height_px": {
+        "description": "Image height in pixels.",
+        "format": "uint32",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "image": {
+        "$ref": "#/$defs/CapturedImage",
+        "description": "The image."
+      },
+      "mesh_bytes": {
+        "description": "In `raster` mode, the graphics memory the meshes held for the frame, in bytes.",
+        "format": "uint64",
+        "minimum": 0,
+        "type": [
+          "integer",
+          "null"
+        ]
+      },
+      "mode": {
+        "$ref": "#/$defs/CaptureMode",
+        "description": "How it was drawn."
+      },
+      "triangles": {
+        "description": "Triangles drawn.",
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "width_px": {
+        "description": "Image width in pixels.",
+        "format": "uint32",
+        "minimum": 0,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "image",
+      "width_px",
+      "height_px",
+      "mode",
+      "triangles"
+    ],
+    "title": "CaptureViewOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "CaptureMode": {
+        "description": "How `capture_view` draws.",
+        "oneOf": [
+          {
+            "const": "raster",
+            "description": "The modeling view: faces in their materials, lit by the path tracer's default sun,\nwith its shadows, and sky, with edges. Needs a GPU adapter; a software one will do.",
+            "type": "string"
+          },
+          {
+            "const": "live",
+            "description": "Path traced, as the Live view shows the model once the camera rests: lit by a scene's\nsun and environment, or by the default sun and sky through a camera.",
+            "type": "string"
+          }
+        ]
+      },
+      "SceneCamera": {
+        "description": "A scene's camera.",
+        "properties": {
+          "eye_mm": {
+            "description": "The eye, in millimetres.",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "f_number": {
+            "description": "The lens's f-number, for depth of field: things nearer or farther than `focus_mm`\nblur, the more the lower the number, as on a full-frame camera with the lens that\ngives `fov_y_deg`. Absent, every distance is sharp. A perspective view only. Older\nfiles load with none.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "focus_mm": {
+            "description": "How far ahead of the eye the plane in focus lies, in millimetres. Absent, the target\nis in focus. Read only with `f_number`.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "fov_y_deg": {
+            "description": "The vertical field of view in degrees.",
+            "format": "double",
+            "type": "number"
+          },
+          "parallel": {
+            "description": "Parallel projection rather than perspective.",
+            "type": "boolean"
+          },
+          "target_mm": {
+            "description": "The point looked at, in millimetres; in parallel projection the view is as tall as a\nperspective view is at this distance.",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "upright": {
+            "description": "Vertical correction, as an architect's shifted lens gives it: the camera is held\nlevel, so walls stay vertical, and its lens is shifted to frame the target as the\ntilted camera would. A perspective view looking at most 60° up or down only. Older\nfiles load without it.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "eye_mm",
+          "target_mm",
+          "fov_y_deg",
+          "parallel"
+        ],
+        "type": "object"
+      },
+      "SceneId": {
+        "description": "A scene: its id (`scene_…`), its handle (`scene-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Take a picture of the model, to look at what was built: through a saved scene's camera or\na camera you give, as the modeling view draws it (`raster`, under a second) or path traced\nwith a few samples (`live`, seconds). The image comes back in the result. Inside a\ntransaction it shows the transaction's uncommitted changes. An image costs far more\ncontext than a query's answer: capture after a step, not after every command.",
+    "properties": {
+      "camera": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/SceneCamera"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "A camera to look through, with the tags hidden now hidden: the view the person has\nopen, when the app offers it, or one you place. Give this or `scene`."
+      },
+      "detail_on_card": {
+        "default": true,
+        "description": "In `raster` mode, have the graphics card choose the Adaptive Detail clusters where\nthe card can, as the viewport does, or, with `false`, the processor: the same\npicture either way. Default true, as the viewport's default is.",
+        "type": "boolean"
+      },
+      "height_px": {
+        "default": 768,
+        "description": "Image height in pixels. Default 768.",
+        "format": "uint32",
+        "maximum": 2048,
+        "minimum": 16,
+        "type": "integer"
+      },
+      "hidden_culling": {
+        "default": true,
+        "description": "In `raster` mode, leave out what the model's opaque surfaces wholly hide, tested by\nthe graphics card, as the viewport does by default, or, where the processor chooses\nthe detail, by the processor: the same picture with fewer triangles. Default true;\nfalse draws all in the view, to compare.",
+        "type": "boolean"
+      },
+      "mode": {
+        "$ref": "#/$defs/CaptureMode",
+        "default": "raster",
+        "description": "How to draw the image. Default `raster`."
+      },
+      "paged_detail": {
+        "default": false,
+        "description": "In `raster` mode, keep in graphics memory only the pages of Adaptive Detail the view\nasks for, as the viewport does with paged detail turned on: the same picture once\nthey are loaded, in less memory. Default false, as the viewport's default is.",
+        "type": "boolean"
+      },
+      "samples": {
+        "default": 16,
+        "description": "Samples per pixel in `live` mode: more is smoother and slower. Default 16.",
+        "format": "uint32",
+        "maximum": 256,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "scene": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/SceneId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "A saved scene to look through, with the tags it hides hidden and lit by its own\nenvironment image, in its own view style in `raster` mode; in `live` mode by its own sun too, as `render_scene` lights it.\nGive this or `camera`."
+      },
+      "scene_light": {
+        "default": false,
+        "description": "In `raster` mode, draw in the scene's own light, as the viewport does with the\nscene's light turned on: its sun, its exposure, set or metered, and its white\nbalance, so its lamps show at night as they do in Live; the default sun and a\nmetered exposure through a camera. Default false, the modelling light.",
+        "type": "boolean"
+      },
+      "width_px": {
+        "default": 1024,
+        "description": "Image width in pixels. Default 1024.",
+        "format": "uint32",
+        "maximum": 2048,
+        "minimum": 16,
+        "type": "integer"
+      }
+    },
+    "title": "CaptureViewParams",
+    "type": "object"
+  }
+}

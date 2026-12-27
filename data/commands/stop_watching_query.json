@@ -1,0 +1,40 @@
+{
+  "category": "query",
+  "description": "Stop watching a query.",
+  "effects": [
+    "read"
+  ],
+  "name": "stop_watching_query",
+  "output_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "What `stop_watching_query` answers.",
+    "properties": {
+      "watch": {
+        "description": "The query no longer watched.",
+        "type": "string"
+      }
+    },
+    "required": [
+      "watch"
+    ],
+    "title": "StopWatchingQueryOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Stop watching a query.",
+    "properties": {
+      "watch": {
+        "description": "The `watch` that `watch_query` answered.",
+        "maxLength": 100,
+        "type": "string"
+      }
+    },
+    "required": [
+      "watch"
+    ],
+    "title": "StopWatchingQueryParams",
+    "type": "object"
+  }
+}

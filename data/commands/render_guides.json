@@ -1,0 +1,375 @@
+{
+  "category": "render",
+  "description": "Draw the guide images an image-generation model follows when it paints a visualisation:\n`clay` (grey, sunlit), `depth` (near is white), `normal`, `edges` (white lines on black),\n`semantic` (what each surface is, in the ADE20K colours ControlNet's segmentation models\nread) and `material` (one colour per material). The images line up pixel for pixel and\nare written as PNG files into `out_dir`, one ray per pixel, so lines and masks are not\nantialiased, as the models want them; the result lists them with each mask's colours\nand how much of the image each covers, which is what a prompt describes. Two more are\ndrawn when asked for: `colour` (each surface in its material's colour, sunlit: a quick\npicture of the view) and `object` (one colour per object, listed in `objects`).",
+  "effects": [
+    "expensive",
+    "external"
+  ],
+  "limits": [
+    "Imported assets and free geometry show as `building` in the semantic mask: they carry no class yet."
+  ],
+  "name": "render_guides",
+  "output_schema": {
+    "$defs": {
+      "GuideFile": {
+        "description": "One guide image written.",
+        "properties": {
+          "pass": {
+            "$ref": "#/$defs/GuidePass",
+            "description": "Which image."
+          },
+          "path": {
+            "description": "Where it was written.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pass",
+          "path"
+        ],
+        "type": "object"
+      },
+      "GuidePass": {
+        "description": "One guide image.",
+        "oneOf": [
+          {
+            "const": "clay",
+            "description": "Every surface in one light grey, lit by the sun with its shadows over a soft fill;\nthe sky a lighter grey. For an image-to-image start or a line-art model.",
+            "type": "string"
+          },
+          {
+            "const": "depth",
+            "description": "Inverse depth, as MiDaS estimates it: the nearest surface white, a surface twice as\nfar mid grey, the sky black. For a depth model.",
+            "type": "string"
+          },
+          {
+            "const": "normal",
+            "description": "The shading normal in the camera's frame, each axis from -1 to 1 as 0 to 255: red\nright, green up, blue towards the camera. The sky black. For a normal-map model.",
+            "type": "string"
+          },
+          {
+            "const": "edges",
+            "description": "White lines on black where one object meets another or the sky, where a surface\nfolds by more than 30°, and where depth jumps. For a Canny or line-art model.",
+            "type": "string"
+          },
+          {
+            "const": "semantic",
+            "description": "Each surface in the ADE20K colour of what it is (wall, floor, door, window, …), as\nControlNet's segmentation models read. For a segmentation model.",
+            "type": "string"
+          },
+          {
+            "const": "material",
+            "description": "Each material in a colour of its own, listed in the result. For masks when refining\none material by inpainting.",
+            "type": "string"
+          },
+          {
+            "const": "colour",
+            "description": "Each surface in its material's base colour, lit by the sun as `clay` is, the sky a\npale blue: a quick picture of the view, to start an AI picture from without a render.",
+            "type": "string"
+          },
+          {
+            "const": "object",
+            "description": "Each object in a colour of its own, listed in the result with the object's id. For\nmasks when refining one object.",
+            "type": "string"
+          }
+        ]
+      },
+      "MaskColour": {
+        "description": "One colour of a mask, and what it stands for.",
+        "properties": {
+          "colour": {
+            "description": "The colour, `#rrggbb`.",
+            "type": "string"
+          },
+          "coverage": {
+            "description": "The share of the image's pixels it covers, 0 to 1.",
+            "format": "double",
+            "type": "number"
+          },
+          "label": {
+            "description": "What it stands for: an ADE20K class such as `wall`, a material's name, or an\nobject's id.",
+            "type": "string"
+          },
+          "material": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/MaterialId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The material, in the `material` mask; none for the sky, the ground and surfaces\nwithout a material."
+          }
+        },
+        "required": [
+          "colour",
+          "label",
+          "coverage"
+        ],
+        "type": "object"
+      },
+      "MaterialId": {
+        "description": "Id of a mat (`mat_` followed by 26 Crockford base32 characters).",
+        "pattern": "^mat_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The guide images drawn.",
+    "properties": {
+      "files": {
+        "description": "The files written, one per pass asked for, in the order asked.",
+        "items": {
+          "$ref": "#/$defs/GuideFile"
+        },
+        "type": "array"
+      },
+      "height_px": {
+        "description": "Image height in pixels.",
+        "format": "uint32",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "materials": {
+        "description": "The `material` image's colours, most of the image first.",
+        "items": {
+          "$ref": "#/$defs/MaskColour"
+        },
+        "type": "array"
+      },
+      "near_mm": {
+        "description": "The distance of the nearest surface along the view, in millimetres: white in the\ndepth image. `None` when nothing is in view.",
+        "format": "double",
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "objects": {
+        "default": [],
+        "description": "The `object` image's colours, each labelled with its object's id, most of the image\nfirst. Empty unless the `object` pass was asked for.",
+        "items": {
+          "$ref": "#/$defs/MaskColour"
+        },
+        "type": "array"
+      },
+      "semantic": {
+        "description": "The `semantic` image's colours, most of the image first.",
+        "items": {
+          "$ref": "#/$defs/MaskColour"
+        },
+        "type": "array"
+      },
+      "triangles": {
+        "description": "Triangles in view's scene.",
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "width_px": {
+        "description": "Image width in pixels.",
+        "format": "uint32",
+        "minimum": 0,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "files",
+      "width_px",
+      "height_px",
+      "near_mm",
+      "semantic",
+      "materials",
+      "objects",
+      "triangles"
+    ],
+    "title": "RenderGuidesOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "GuidePass": {
+        "description": "One guide image.",
+        "oneOf": [
+          {
+            "const": "clay",
+            "description": "Every surface in one light grey, lit by the sun with its shadows over a soft fill;\nthe sky a lighter grey. For an image-to-image start or a line-art model.",
+            "type": "string"
+          },
+          {
+            "const": "depth",
+            "description": "Inverse depth, as MiDaS estimates it: the nearest surface white, a surface twice as\nfar mid grey, the sky black. For a depth model.",
+            "type": "string"
+          },
+          {
+            "const": "normal",
+            "description": "The shading normal in the camera's frame, each axis from -1 to 1 as 0 to 255: red\nright, green up, blue towards the camera. The sky black. For a normal-map model.",
+            "type": "string"
+          },
+          {
+            "const": "edges",
+            "description": "White lines on black where one object meets another or the sky, where a surface\nfolds by more than 30°, and where depth jumps. For a Canny or line-art model.",
+            "type": "string"
+          },
+          {
+            "const": "semantic",
+            "description": "Each surface in the ADE20K colour of what it is (wall, floor, door, window, …), as\nControlNet's segmentation models read. For a segmentation model.",
+            "type": "string"
+          },
+          {
+            "const": "material",
+            "description": "Each material in a colour of its own, listed in the result. For masks when refining\none material by inpainting.",
+            "type": "string"
+          },
+          {
+            "const": "colour",
+            "description": "Each surface in its material's base colour, lit by the sun as `clay` is, the sky a\npale blue: a quick picture of the view, to start an AI picture from without a render.",
+            "type": "string"
+          },
+          {
+            "const": "object",
+            "description": "Each object in a colour of its own, listed in the result with the object's id. For\nmasks when refining one object.",
+            "type": "string"
+          }
+        ]
+      },
+      "SceneCamera": {
+        "description": "A scene's camera.",
+        "properties": {
+          "eye_mm": {
+            "description": "The eye, in millimetres.",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "f_number": {
+            "description": "The lens's f-number, for depth of field: things nearer or farther than `focus_mm`\nblur, the more the lower the number, as on a full-frame camera with the lens that\ngives `fov_y_deg`. Absent, every distance is sharp. A perspective view only. Older\nfiles load with none.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "focus_mm": {
+            "description": "How far ahead of the eye the plane in focus lies, in millimetres. Absent, the target\nis in focus. Read only with `f_number`.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "fov_y_deg": {
+            "description": "The vertical field of view in degrees.",
+            "format": "double",
+            "type": "number"
+          },
+          "parallel": {
+            "description": "Parallel projection rather than perspective.",
+            "type": "boolean"
+          },
+          "target_mm": {
+            "description": "The point looked at, in millimetres; in parallel projection the view is as tall as a\nperspective view is at this distance.",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "upright": {
+            "description": "Vertical correction, as an architect's shifted lens gives it: the camera is held\nlevel, so walls stay vertical, and its lens is shifted to frame the target as the\ntilted camera would. A perspective view looking at most 60° up or down only. Older\nfiles load without it.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "eye_mm",
+          "target_mm",
+          "fov_y_deg",
+          "parallel"
+        ],
+        "type": "object"
+      },
+      "SceneId": {
+        "description": "A scene: its id (`scene_…`), its handle (`scene-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Draw the guide images an image-generation model follows when it paints a visualisation:\n`clay` (grey, sunlit), `depth` (near is white), `normal`, `edges` (white lines on black),\n`semantic` (what each surface is, in the ADE20K colours ControlNet's segmentation models\nread) and `material` (one colour per material). The images line up pixel for pixel and\nare written as PNG files into `out_dir`, one ray per pixel, so lines and masks are not\nantialiased, as the models want them; the result lists them with each mask's colours\nand how much of the image each covers, which is what a prompt describes. Two more are\ndrawn when asked for: `colour` (each surface in its material's colour, sunlit: a quick\npicture of the view) and `object` (one colour per object, listed in `objects`).",
+    "properties": {
+      "camera": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/SceneCamera"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "A camera to look through, with the tags hidden now hidden. Give this or `scene`."
+      },
+      "height_px": {
+        "default": 768,
+        "description": "Image height in pixels. Default 768.",
+        "format": "uint32",
+        "maximum": 4096,
+        "minimum": 16,
+        "type": "integer"
+      },
+      "out_dir": {
+        "description": "The folder to write the images into, on the machine running Structa; created if\nmissing. Each image is `<pass>.png`, and an existing one is replaced.",
+        "maxLength": 4096,
+        "minLength": 1,
+        "type": "string"
+      },
+      "passes": {
+        "default": [
+          "clay",
+          "depth",
+          "normal",
+          "edges",
+          "semantic",
+          "material"
+        ],
+        "description": "The images to draw. Default the six an image model follows; `colour` and `object`\nare drawn when named.",
+        "items": {
+          "$ref": "#/$defs/GuidePass"
+        },
+        "minItems": 1,
+        "type": "array"
+      },
+      "scene": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/SceneId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "A saved scene to look through, with the tags it hides hidden and its sun lighting the\nclay image. Give this or `camera`."
+      },
+      "width_px": {
+        "default": 1024,
+        "description": "Image width in pixels. Default 1024; image models want a multiple of 64.",
+        "format": "uint32",
+        "maximum": 4096,
+        "minimum": 16,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "out_dir"
+    ],
+    "title": "RenderGuidesParams",
+    "type": "object"
+  }
+}

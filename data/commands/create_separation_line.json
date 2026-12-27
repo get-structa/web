@@ -1,0 +1,83 @@
+{
+  "category": "architecture",
+  "description": "Add a room separation line: a line on plan with no thickness that bounds rooms as a wall\ndoes, to divide an open plan into rooms, such as a corridor from the kitchen it opens\ninto. Draw it from wall to wall, or to another line, across the opening; the rooms on its\nlevel take their outlines again, and `create_rooms` finds one room on each side, each\nhalf a millimetre short of the line. Slabs made inside walls and the outline of a\nbuilding pass across it.",
+  "effects": [
+    "modify"
+  ],
+  "limits": [
+    "Separation lines are straight between their points: arcs are not supported yet."
+  ],
+  "name": "create_separation_line",
+  "output_schema": {
+    "$defs": {
+      "ElementId": {
+        "description": "Id of a elem (`elem_` followed by 26 Crockford base32 characters).",
+        "pattern": "^elem_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of commands that create or change elements: a list even for one element, so\nevery element command answers alike (ADR 03-02 \"Change (2026-12-23)\").",
+    "properties": {
+      "elements": {
+        "description": "The elements created or changed, in the order of the request.",
+        "items": {
+          "$ref": "#/$defs/ElementId"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "elements"
+    ],
+    "title": "ElementsOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "LevelId": {
+        "description": "A level: its id (`level_…`), its handle (`level-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Add a room separation line: a line on plan with no thickness that bounds rooms as a wall\ndoes, to divide an open plan into rooms, such as a corridor from the kitchen it opens\ninto. Draw it from wall to wall, or to another line, across the opening; the rooms on its\nlevel take their outlines again, and `create_rooms` finds one room on each side, each\nhalf a millimetre short of the line. Slabs made inside walls and the outline of a\nbuilding pass across it.",
+    "properties": {
+      "level": {
+        "$ref": "#/$defs/LevelId",
+        "description": "The level whose rooms it divides."
+      },
+      "name": {
+        "default": null,
+        "description": "The name shown in the outliner. Default \"Room separation\".",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "path_mm": {
+        "description": "The points it runs through on plan, in millimetres, at least 2; its ends on a wall's\nface, or past it inside the wall.",
+        "items": {
+          "description": "A plan point [x, y] in millimetres.",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "maxItems": 1000,
+        "minItems": 2,
+        "type": "array"
+      }
+    },
+    "required": [
+      "level",
+      "path_mm"
+    ],
+    "title": "CreateSeparationLineParams",
+    "type": "object"
+  }
+}

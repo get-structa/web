@@ -1,0 +1,69 @@
+{
+  "category": "geometry",
+  "description": "Label groups and components with a category, such as `casework`, or with no `category`\nclear it. Schedules and queries group by it; a variant takes its original's.",
+  "effects": [
+    "modify"
+  ],
+  "name": "set_category",
+  "output_schema": {
+    "$defs": {
+      "DefinitionId": {
+        "description": "Id of a def (`def_` followed by 26 Crockford base32 characters).",
+        "pattern": "^def_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The definitions changed.",
+    "properties": {
+      "definitions": {
+        "description": "The definitions, in the order given.",
+        "items": {
+          "$ref": "#/$defs/DefinitionId"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "definitions"
+    ],
+    "title": "DefinitionsOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "DefinitionId": {
+        "description": "A group or component definition: its id (`def_…`), its handle (`component-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Label groups and components with a category, such as `casework`, or with no `category`\nclear it. Schedules and queries group by it; a variant takes its original's.",
+    "properties": {
+      "category": {
+        "default": null,
+        "description": "The category: lowercase words joined by `_`, for example `casework`. Default none,\nwhich clears it.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "definitions": {
+        "description": "The definitions, as `list_instances` gives them; none an element's body or a variant.",
+        "items": {
+          "$ref": "#/$defs/DefinitionId"
+        },
+        "maxItems": 10000,
+        "minItems": 1,
+        "type": "array"
+      }
+    },
+    "required": [
+      "definitions"
+    ],
+    "title": "SetCategoryParams",
+    "type": "object"
+  }
+}

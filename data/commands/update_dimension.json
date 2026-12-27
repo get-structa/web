@@ -1,0 +1,199 @@
+{
+  "category": "view",
+  "description": "Change a dimension's anchors, axis or offset; what is not given stays.",
+  "effects": [
+    "modify"
+  ],
+  "name": "update_dimension",
+  "output_schema": {
+    "$defs": {
+      "DimensionId": {
+        "description": "Id of a dim (`dim_` followed by 26 Crockford base32 characters).",
+        "pattern": "^dim_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "A dimension a command made or changed, with what it measures now.",
+    "properties": {
+      "dimension": {
+        "$ref": "#/$defs/DimensionId",
+        "description": "The dimension."
+      },
+      "value_mm": {
+        "description": "The distance it measures now, in model millimetres.",
+        "format": "double",
+        "type": "number"
+      }
+    },
+    "required": [
+      "dimension",
+      "value_mm"
+    ],
+    "title": "DimensionOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "AnchorParams": {
+        "description": "One end of a dimension, as a command gives it.",
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "description": "A reference point of an element, which follows the element's edits\n(`list_reference_points` names them).",
+            "properties": {
+              "element": {
+                "$ref": "#/$defs/ElementId",
+                "description": "The element."
+              },
+              "kind": {
+                "const": "element",
+                "type": "string"
+              },
+              "point": {
+                "description": "The reference point's name, for example `start`.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "element",
+              "point"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "A fixed point, which does not follow edits.",
+            "properties": {
+              "kind": {
+                "const": "point",
+                "type": "string"
+              },
+              "point_mm": {
+                "description": "The point, in model millimetres.",
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 3,
+                "minItems": 3,
+                "type": "array"
+              }
+            },
+            "required": [
+              "kind",
+              "point_mm"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "DimensionAxis": {
+        "description": "The direction a dimension measures along on paper.",
+        "oneOf": [
+          {
+            "const": "aligned",
+            "description": "Along the line between its anchors: their true distance on paper.",
+            "type": "string"
+          },
+          {
+            "const": "horizontal",
+            "description": "Across the paper: their distance in x.",
+            "type": "string"
+          },
+          {
+            "const": "vertical",
+            "description": "Up the paper: their distance in y.",
+            "type": "string"
+          }
+        ]
+      },
+      "DimensionId": {
+        "description": "A dimension: its id (`dim_…`), its handle (`dimension-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "ElementId": {
+        "anyOf": [
+          {
+            "minLength": 1,
+            "type": "string"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "description": "A filter as query_entities takes it: `from`, `where`, `related`, `near`, `within_box`.",
+                "type": "object"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "An element: its id (`elem_…`), its handle (`wall-1`), its name, or `{\"query\": <filter>}` with the filter of query_entities selecting exactly one."
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Change a dimension's anchors, axis or offset; what is not given stays.",
+    "properties": {
+      "axis": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/DimensionAxis"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "A new direction on paper."
+      },
+      "dimension": {
+        "$ref": "#/$defs/DimensionId",
+        "description": "The dimension."
+      },
+      "from": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/AnchorParams"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "A new start."
+      },
+      "offset_mm": {
+        "default": null,
+        "description": "A new offset on paper, in millimetres.",
+        "format": "double",
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "to": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/AnchorParams"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "A new end."
+      }
+    },
+    "required": [
+      "dimension"
+    ],
+    "title": "UpdateDimensionParams",
+    "type": "object"
+  }
+}

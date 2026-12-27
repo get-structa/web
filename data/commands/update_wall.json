@@ -1,0 +1,233 @@
+{
+  "category": "architecture",
+  "description": "Change a wall's parameters. Omitted fields stay as they are; joined walls and hosted\nopenings follow. A thickness or `is_external` given here is this wall's own unless it is\nthe type's value, which makes the wall follow the type again; `update_element_type` changes\nevery wall of the type.",
+  "effects": [
+    "modify"
+  ],
+  "name": "update_wall",
+  "output_schema": {
+    "$defs": {
+      "ElementId": {
+        "description": "Id of a elem (`elem_` followed by 26 Crockford base32 characters).",
+        "pattern": "^elem_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of commands that create or change elements: a list even for one element, so\nevery element command answers alike (ADR 03-02 \"Change (2026-12-23)\").",
+    "properties": {
+      "elements": {
+        "description": "The elements created or changed, in the order of the request.",
+        "items": {
+          "$ref": "#/$defs/ElementId"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "elements"
+    ],
+    "title": "ElementsOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "ElementId": {
+        "anyOf": [
+          {
+            "minLength": 1,
+            "type": "string"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "description": "A filter as query_entities takes it: `from`, `where`, `related`, `near`, `within_box`.",
+                "type": "object"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "An element: its id (`elem_…`), its handle (`wall-1`), its name, or `{\"query\": <filter>}` with the filter of query_entities selecting exactly one."
+      },
+      "LevelId": {
+        "description": "A level: its id (`level_…`), its handle (`level-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Change a wall's parameters. Omitted fields stay as they are; joined walls and hosted\nopenings follow. A thickness or `is_external` given here is this wall's own unless it is\nthe type's value, which makes the wall follow the type again; `update_element_type` changes\nevery wall of the type.",
+    "properties": {
+      "base_offset_mm": {
+        "default": null,
+        "description": "New base offset above the level, in millimetres. A wall whose top is tied to a level\nkeeps its top where it is.",
+        "maximum": 100000.0,
+        "minimum": -100000.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "bend_mm": {
+        "default": null,
+        "description": "How far the wall bends: how far the middle of its axis lies to the left of the straight\nline between its ends, in millimetres; negative to the right, 0 makes it straight.",
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "element": {
+        "$ref": "#/$defs/ElementId",
+        "description": "The wall to change."
+      },
+      "end_mm": {
+        "default": null,
+        "description": "New axis end on plan, in millimetres.",
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "free_roof": {
+        "description": "Whether the wall's top lets go of the roof it follows and stays level again. It\ncannot be given with `roof`.",
+        "type": "boolean"
+      },
+      "height_mm": {
+        "default": null,
+        "description": "New height in millimetres. It frees a top tied to a level, so it cannot be given\nwith `top_level` or `top_offset_mm`.",
+        "maximum": 100000.0,
+        "minimum": 10.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "is_external": {
+        "default": null,
+        "description": "Whether the wall is part of the building envelope.",
+        "type": [
+          "boolean",
+          "null"
+        ]
+      },
+      "join_end": {
+        "default": null,
+        "description": "The same for the wall's end.",
+        "type": [
+          "boolean",
+          "null"
+        ]
+      },
+      "join_start": {
+        "default": null,
+        "description": "Whether the wall's start joins the walls it meets; false ends it square there, and\nthem too. Walls join by default.",
+        "type": [
+          "boolean",
+          "null"
+        ]
+      },
+      "lean_deg": {
+        "default": null,
+        "description": "How far the wall leans off upright, in degrees, its top to its left; negative to its\nright, 0 stands it upright.",
+        "maximum": 60.0,
+        "minimum": -60.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "more_roofs": {
+        "default": null,
+        "description": "More roofs the top follows, for a wall under several: over each stretch the lowest\nunderside wins. Replaces the wall's others; `[]` leaves it `roof` alone.",
+        "items": {
+          "$ref": "#/$defs/ElementId"
+        },
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "name": {
+        "default": null,
+        "description": "New name.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "roof": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/ElementId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "The roof whose underside the wall's top follows where it covers it."
+      },
+      "start_mm": {
+        "default": null,
+        "description": "New axis start on plan, in millimetres.",
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "thickness_mm": {
+        "default": null,
+        "description": "New thickness in millimetres.",
+        "maximum": 5000.0,
+        "minimum": 10.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "top_level": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/LevelId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "The level to tie the wall's top to: the wall then stands up to it and follows it when\nit moves."
+      },
+      "top_offset_mm": {
+        "default": null,
+        "description": "The top's new height above its level, in millimetres; negative below it. Only for a\nwall whose top is tied to a level or with `top_level`; 0 when `top_level` ties it\nfirst.",
+        "maximum": 100000.0,
+        "minimum": -100000.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "element"
+    ],
+    "title": "UpdateWallParams",
+    "type": "object"
+  }
+}

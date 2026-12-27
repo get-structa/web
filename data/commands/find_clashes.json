@@ -1,0 +1,139 @@
+{
+  "category": "query",
+  "description": "List every door, window and part that opens, such as a cupboard door or a drawer, whose\nspace as it opens fully runs into a wall or other element, an object, the space another\none sweeps, or the floor, as a leaf in a leaning wall may. A door filled by the generated\nframe sweeps a quarter turn of its leaf; a part with a motion (`set_motion`) sweeps its box\nfrom closed to fully open.",
+  "effects": [
+    "read"
+  ],
+  "limits": [
+    "An imported model is not checked by its shape yet, only by its bounding box."
+  ],
+  "name": "find_clashes",
+  "output_schema": {
+    "$defs": {
+      "ClashReport": {
+        "description": "A part whose space runs into something.",
+        "properties": {
+          "at_mm": {
+            "description": "A point where they meet, in millimetres.",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "blocked_by": {
+            "$ref": "#/$defs/ClashSide",
+            "description": "What it runs into."
+          },
+          "moving": {
+            "$ref": "#/$defs/ClashSide",
+            "description": "What opens."
+          },
+          "swing_against_swing": {
+            "description": "Whether `blocked_by` is the space another part sweeps, not something standing there.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "moving",
+          "blocked_by",
+          "swing_against_swing",
+          "at_mm"
+        ],
+        "type": "object"
+      },
+      "ClashSide": {
+        "description": "One side of a clash.",
+        "properties": {
+          "element": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ElementId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its element, for a door, window, wall or other element."
+          },
+          "instance": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/InstanceId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The top-level copy to select to show it: an element's body or the object it is; none\nfor a floor."
+          },
+          "level": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/LevelId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The level whose floor it is, when what opens dips below that."
+          },
+          "name": {
+            "description": "What it is, as the app names it: \"Door\", \"Cupboard › Door left\".",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "ElementId": {
+        "description": "Id of a elem (`elem_` followed by 26 Crockford base32 characters).",
+        "pattern": "^elem_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "InstanceId": {
+        "description": "Id of a inst (`inst_` followed by 26 Crockford base32 characters).",
+        "pattern": "^inst_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "LevelId": {
+        "description": "Id of a level (`level_` followed by 26 Crockford base32 characters).",
+        "pattern": "^level_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "What `find_clashes` found.",
+    "properties": {
+      "checked": {
+        "description": "How many doors, windows and parts that open were checked.",
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "clashes": {
+        "description": "Each clash, once for each pair.",
+        "items": {
+          "$ref": "#/$defs/ClashReport"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "checked",
+      "clashes"
+    ],
+    "title": "FindClashesOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "List every door, window and part that opens, such as a cupboard door or a drawer, whose\nspace as it opens fully runs into a wall or other element, an object, the space another\none sweeps, or the floor, as a leaf in a leaning wall may. A door filled by the generated\nframe sweeps a quarter turn of its leaf; a part with a motion (`set_motion`) sweeps its box\nfrom closed to fully open.",
+    "title": "FindClashesParams",
+    "type": "object"
+  }
+}

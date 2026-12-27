@@ -1,0 +1,316 @@
+{
+  "category": "material",
+  "description": "Change a material's properties. Omitted fields stay as they are.",
+  "effects": [
+    "modify"
+  ],
+  "name": "update_material",
+  "output_schema": {
+    "$defs": {
+      "MaterialId": {
+        "description": "Id of a mat (`mat_` followed by 26 Crockford base32 characters).",
+        "pattern": "^mat_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of commands that create or change one material.",
+    "properties": {
+      "material": {
+        "$ref": "#/$defs/MaterialId",
+        "description": "The material created or changed."
+      }
+    },
+    "required": [
+      "material"
+    ],
+    "title": "MaterialOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "AlphaMode": {
+        "description": "How a material's alpha covers the surface (glTF `alphaMode`).",
+        "oneOf": [
+          {
+            "description": "Alpha is ignored; the surface is fully covered.",
+            "properties": {
+              "mode": {
+                "const": "opaque",
+                "type": "string"
+              }
+            },
+            "required": [
+              "mode"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Alpha below `cutoff` cuts the surface away, as for leaves.",
+            "properties": {
+              "cutoff": {
+                "description": "The alpha below which the surface is cut away, 0 to 1. glTF's default is 0.5.",
+                "format": "double",
+                "type": "number"
+              },
+              "mode": {
+                "const": "mask",
+                "type": "string"
+              }
+            },
+            "required": [
+              "mode",
+              "cutoff"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Alpha blends the surface with what is behind it.",
+            "properties": {
+              "mode": {
+                "const": "blend",
+                "type": "string"
+              }
+            },
+            "required": [
+              "mode"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "MaterialId": {
+        "description": "A material: its id (`mat_…`), its handle (`material-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Change a material's properties. Omitted fields stay as they are.",
+    "properties": {
+      "alpha": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/AlphaMode"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "How alpha covers the surface: `{\"mode\": \"opaque\"}`, `{\"mode\": \"mask\", \"cutoff\": 0.5}`\n(cut away below the cutoff, as for leaves) or `{\"mode\": \"blend\"}`."
+      },
+      "base_color": {
+        "default": null,
+        "description": "New base colour as linear RGB, each channel 0 to 1.",
+        "items": {
+          "format": "double",
+          "type": "number"
+        },
+        "maxItems": 3,
+        "minItems": 3,
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "clearcoat": {
+        "default": null,
+        "description": "A clear lacquer over the surface, 0 to 1.",
+        "format": "double",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "clearcoat_roughness": {
+        "default": null,
+        "description": "The lacquer's roughness, 0 (mirror) to 1.",
+        "format": "double",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "double_sided": {
+        "default": null,
+        "description": "Whether backs of faces show the material too.",
+        "type": [
+          "boolean",
+          "null"
+        ]
+      },
+      "emissive": {
+        "default": null,
+        "description": "Emitted light as linear RGB, each channel 0 to 100 (above 1 for lamps).",
+        "items": {
+          "format": "double",
+          "type": "number"
+        },
+        "maxItems": 3,
+        "minItems": 3,
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "ior": {
+        "default": null,
+        "description": "Index of refraction, 1 to 3; glass is about 1.5.",
+        "format": "double",
+        "maximum": 3.0,
+        "minimum": 1.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "material": {
+        "$ref": "#/$defs/MaterialId",
+        "description": "The material to change."
+      },
+      "metallic": {
+        "default": null,
+        "description": "New metalness, 0 to 1.",
+        "format": "double",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "name": {
+        "default": null,
+        "description": "New name.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "opacity": {
+        "default": null,
+        "description": "New opacity, 0 to 1.",
+        "format": "double",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "relief_depth_mm": {
+        "default": null,
+        "description": "How deep its height map's relief is, its black below its white, 0 to 1000 mm; 0\nleaves the surface flat. Refused for a material with no height map.",
+        "format": "double",
+        "maximum": 1000.0,
+        "minimum": 0.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "roughness": {
+        "default": null,
+        "description": "New roughness, 0 to 1.",
+        "format": "double",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "sheen_color": {
+        "default": null,
+        "description": "The soft glow of fabric at grazing angles, as linear RGB, each channel 0 to 1; black\nfor none.",
+        "items": {
+          "format": "double",
+          "type": "number"
+        },
+        "maxItems": 3,
+        "minItems": 3,
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "sheen_roughness": {
+        "default": null,
+        "description": "How wide the sheen spreads, 0 to 1.",
+        "format": "double",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "thin_walled": {
+        "default": null,
+        "description": "Whether a transmitting surface is a thin sheet that light passes straight through.",
+        "type": [
+          "boolean",
+          "null"
+        ]
+      },
+      "tile_mm": {
+        "default": null,
+        "description": "How large one copy of each of its texture maps is on geometry without UVs, width and\nheight in millimetres, such as `[300, 300]` for a 30 cm tile; refused for a material\nwith no maps.",
+        "items": {
+          "format": "double",
+          "type": "number"
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "translucency": {
+        "default": null,
+        "description": "The share of diffuse light passing through and out of the back, 0 to 1.",
+        "format": "double",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "transmission": {
+        "default": null,
+        "description": "The share of light passing through, 0 to 1, as for glass.",
+        "format": "double",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "viewport_texture_px": {
+        "default": null,
+        "description": "The longest side in pixels the viewport draws its maps with, 16 to 2048, to spare\ngraphics memory; 2048 is the viewport's own limit. Final renders and exports use the\nmaps whole.",
+        "format": "uint32",
+        "maximum": 2048,
+        "minimum": 16,
+        "type": [
+          "integer",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "material"
+    ],
+    "title": "UpdateMaterialParams",
+    "type": "object"
+  }
+}

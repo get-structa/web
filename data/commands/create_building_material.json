@@ -1,0 +1,182 @@
+{
+  "category": "material",
+  "description": "Create a building material: what a layer of a wall or slab is made of, with the surface\nmaterial its faces show, the pattern a section fills its cut with, its join priority and\nwhether it is structural.",
+  "effects": [
+    "modify"
+  ],
+  "name": "create_building_material",
+  "output_schema": {
+    "$defs": {
+      "BuildingMaterialId": {
+        "description": "Id of a bmat (`bmat_` followed by 26 Crockford base32 characters).",
+        "pattern": "^bmat_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of commands that create or change one building material.",
+    "properties": {
+      "building_material": {
+        "$ref": "#/$defs/BuildingMaterialId",
+        "description": "The building material created or changed."
+      }
+    },
+    "required": [
+      "building_material"
+    ],
+    "title": "BuildingMaterialOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "CutPattern": {
+        "description": "How a section fills the cut face of a building material. A field the pattern lacks is\nrefused, not ignored.",
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "description": "No fill, only the outline.",
+            "properties": {
+              "pattern": {
+                "const": "empty",
+                "type": "string"
+              }
+            },
+            "required": [
+              "pattern"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "A solid fill, as for concrete in a small-scale plan.",
+            "properties": {
+              "pattern": {
+                "const": "solid",
+                "type": "string"
+              }
+            },
+            "required": [
+              "pattern"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Parallel lines, as for brick or masonry.",
+            "properties": {
+              "angle_deg": {
+                "description": "The lines' angle from the section's horizontal, in degrees.",
+                "type": "number"
+              },
+              "pattern": {
+                "const": "hatch",
+                "type": "string"
+              },
+              "spacing_mm": {
+                "description": "The distance between lines on paper, in millimetres.",
+                "type": "number"
+              }
+            },
+            "required": [
+              "pattern",
+              "angle_deg",
+              "spacing_mm"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Two sets of parallel lines at right angles, as for concrete or steel.",
+            "properties": {
+              "angle_deg": {
+                "description": "The first set's angle from the section's horizontal, in degrees.",
+                "type": "number"
+              },
+              "pattern": {
+                "const": "cross_hatch",
+                "type": "string"
+              },
+              "spacing_mm": {
+                "description": "The distance between lines on paper, in millimetres.",
+                "type": "number"
+              }
+            },
+            "required": [
+              "pattern",
+              "angle_deg",
+              "spacing_mm"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "The wavy line that marks soft insulation, sized to the layer's thickness.",
+            "properties": {
+              "pattern": {
+                "const": "insulation",
+                "type": "string"
+              }
+            },
+            "required": [
+              "pattern"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "MaterialId": {
+        "description": "A material: its id (`mat_…`), its handle (`material-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Create a building material: what a layer of a wall or slab is made of, with the surface\nmaterial its faces show, the pattern a section fills its cut with, its join priority and\nwhether it is structural.",
+    "properties": {
+      "core": {
+        "default": false,
+        "description": "Whether it is structural, so that a layer of it is a build-up's core. Default false.",
+        "type": "boolean"
+      },
+      "cut_pattern": {
+        "$ref": "#/$defs/CutPattern",
+        "default": {
+          "pattern": "solid"
+        },
+        "description": "How a section fills its cut: `{\"pattern\": \"solid\"}`, `{\"pattern\": \"empty\"}`,\n`{\"pattern\": \"insulation\"}`, or `{\"pattern\": \"hatch\", \"angle_deg\": 45, \"spacing_mm\": 2}`\nand the same for `cross_hatch`. Default solid."
+      },
+      "name": {
+        "description": "The name, for example \"Brick, common\".",
+        "maxLength": 200,
+        "minLength": 1,
+        "type": "string"
+      },
+      "priority": {
+        "default": 500,
+        "description": "Join priority from 0 to 999: where two materials meet, the higher runs through. Default\n500.",
+        "format": "uint16",
+        "maximum": 999,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "surface": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/MaterialId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "The material its faces show. Default none: the default colour."
+      }
+    },
+    "required": [
+      "name"
+    ],
+    "title": "CreateBuildingMaterialParams",
+    "type": "object"
+  }
+}

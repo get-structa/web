@@ -1,0 +1,230 @@
+{
+  "category": "history",
+  "description": "Run a command, a `batch` or a script without keeping anything: it runs on a draft exactly as it would\nfor real, with the same checks, and returns its result, its warnings and the entities it\nwould create, modify and delete; then the draft is dropped. Use it to preview a change\nbefore making it. With `txn` it runs on a copy of that open transaction's draft, which it\nleaves as it was. Commands that reach outside the document or may run long cannot be dry\nrun.",
+  "effects": [
+    "read"
+  ],
+  "name": "dry_run",
+  "output_schema": {
+    "$defs": {
+      "EntityChanges": {
+        "description": "Which entities a commit created, modified and deleted, by typed text id (rule C7), and\nhow to address the ones that remain.",
+        "properties": {
+          "created": {
+            "description": "Entities that did not exist before the commit.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "deleted": {
+            "description": "Entities the commit removed.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "entities": {
+            "description": "The created and then the modified entities, in the same order, with their handle, name\nand kind (ADR 03-02 §6).",
+            "items": {
+              "$ref": "#/$defs/EntityRef"
+            },
+            "type": "array"
+          },
+          "modified": {
+            "description": "Entities that existed before and were changed.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "created",
+          "modified",
+          "deleted",
+          "entities"
+        ],
+        "type": "object"
+      },
+      "EntityRef": {
+        "description": "One entity as results describe it: what commands accept to name it, and what it is.",
+        "properties": {
+          "handle": {
+            "description": "Its handle (`wall-7`), if it has one: the project and the definitions and instances\nthat only show an element or an asset have none.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "Its typed id (`elem_01J…`).",
+            "type": "string"
+          },
+          "kind": {
+            "description": "What it is: `wall`, `door`, `window`, `slab` or `room` for an element, otherwise its\nkind (`level`, `element_type`, …).",
+            "type": "string"
+          },
+          "name": {
+            "description": "Its name, if its kind has names and it is not empty.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "kind"
+        ],
+        "type": "object"
+      },
+      "Fix": {
+        "description": "A command that resolves a failure or a warning, ready to run as it is: the UI shows it as a\nbutton, and an agent calls it like any other command.",
+        "properties": {
+          "command": {
+            "description": "The command to run.",
+            "type": "string"
+          },
+          "label": {
+            "description": "What running it does, as a button says it (\"Delete its 3 elements, then the level\").",
+            "type": "string"
+          },
+          "params": {
+            "description": "Its parameters."
+          }
+        },
+        "required": [
+          "label",
+          "command",
+          "params"
+        ],
+        "type": "object"
+      },
+      "Warning": {
+        "description": "Something a command that succeeded wants the caller to know: a code, a sentence, the\nentities involved, and fixes. It reaches the caller only if the transaction commits (rule\nX15), or in a dry run's output.",
+        "properties": {
+          "code": {
+            "$ref": "#/$defs/WarningCode",
+            "description": "The stable warning class."
+          },
+          "entities": {
+            "description": "The entities it is about.",
+            "items": {
+              "$ref": "#/$defs/EntityRef"
+            },
+            "type": "array"
+          },
+          "fixes": {
+            "description": "Commands that would resolve it, best first.",
+            "items": {
+              "$ref": "#/$defs/Fix"
+            },
+            "type": "array"
+          },
+          "message": {
+            "description": "What happened, in one sentence.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object"
+      },
+      "WarningCode": {
+        "description": "The stable, machine-readable class of a warning. These names are API.",
+        "oneOf": [
+          {
+            "const": "also_affected",
+            "description": "The command also changed or removed entities it was not given, such as the doors and\nwindows of a deleted wall.",
+            "type": "string"
+          },
+          {
+            "const": "rooms_overlap",
+            "description": "Two rooms cover the same floor area, so their areas count it twice.",
+            "type": "string"
+          },
+          {
+            "const": "walls_overlap",
+            "description": "Two walls run into each other without joining, so their bodies count twice there.",
+            "type": "string"
+          },
+          {
+            "const": "walls_parted",
+            "description": "A wall that was turned no longer joins one it joined, so the corner between them is open.",
+            "type": "string"
+          },
+          {
+            "const": "nested_instance_skipped",
+            "description": "An instance was given with a group or component it sits inside: it went with that\none, and was not moved, turned or scaled a second time.",
+            "type": "string"
+          },
+          {
+            "const": "opacity_ignored",
+            "description": "A material's opacity is below 1 but its alpha mode is opaque, so nothing shows through.",
+            "type": "string"
+          },
+          {
+            "const": "not_drawn",
+            "description": "Something the view shows was left out of the drawing, such as an imported asset, which\ndrawings do not draw yet.",
+            "type": "string"
+          },
+          {
+            "const": "moved_less",
+            "description": "Something moved less far than asked, or not at all, such as a window that is flush with\nits wall's face already.",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "What a command would have done. Nothing of it was kept.",
+    "properties": {
+      "changes": {
+        "$ref": "#/$defs/EntityChanges",
+        "description": "The entities it would create, modify and delete."
+      },
+      "result": {
+        "description": "The command's output, as a real call would return it. Ids in it name entities that do\nnot exist; they are the ids the same call gets if it runs next."
+      },
+      "warnings": {
+        "description": "The warnings it raised.",
+        "items": {
+          "$ref": "#/$defs/Warning"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "result",
+      "warnings",
+      "changes"
+    ],
+    "title": "DryRunOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Run a command, a `batch` or a script without keeping anything: it runs on a draft exactly as it would\nfor real, with the same checks, and returns its result, its warnings and the entities it\nwould create, modify and delete; then the draft is dropped. Use it to preview a change\nbefore making it. With `txn` it runs on a copy of that open transaction's draft, which it\nleaves as it was. Commands that reach outside the document or may run long cannot be dry\nrun.",
+    "properties": {
+      "command": {
+        "description": "The command to try, `batch`, `run_script` and `run_plugin` included.",
+        "maxLength": 64,
+        "minLength": 1,
+        "type": "string"
+      },
+      "params": {
+        "default": {},
+        "description": "Its parameters, as its own schema describes them. Default `{}`."
+      }
+    },
+    "required": [
+      "command"
+    ],
+    "title": "DryRunParams",
+    "type": "object"
+  }
+}

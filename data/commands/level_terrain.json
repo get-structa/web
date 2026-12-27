@@ -1,0 +1,115 @@
+{
+  "category": "architecture",
+  "description": "Level a terrain under a building: flat ground under its slabs, at their underside, banked\nback to the slope around it. It replaces ground levelled there before, so run it again\nafter the building moves or grows. For a terrace or another shape, give `levelled` to\n`update_terrain`.",
+  "effects": [
+    "modify"
+  ],
+  "limits": [
+    "The levelled ground stays where it is when the building moves; following it is not supported yet."
+  ],
+  "name": "level_terrain",
+  "output_schema": {
+    "$defs": {
+      "ElementId": {
+        "description": "Id of a elem (`elem_` followed by 26 Crockford base32 characters).",
+        "pattern": "^elem_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of commands that create or change elements: a list even for one element, so\nevery element command answers alike (ADR 03-02 \"Change (2026-12-23)\").",
+    "properties": {
+      "elements": {
+        "description": "The elements created or changed, in the order of the request.",
+        "items": {
+          "$ref": "#/$defs/ElementId"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "elements"
+    ],
+    "title": "ElementsOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "ElementId": {
+        "anyOf": [
+          {
+            "minLength": 1,
+            "type": "string"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "description": "A filter as query_entities takes it: `from`, `where`, `related`, `near`, `within_box`.",
+                "type": "object"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "An element: its id (`elem_…`), its handle (`wall-1`), its name, or `{\"query\": <filter>}` with the filter of query_entities selecting exactly one."
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Level a terrain under a building: flat ground under its slabs, at their underside, banked\nback to the slope around it. It replaces ground levelled there before, so run it again\nafter the building moves or grows. For a terrace or another shape, give `levelled` to\n`update_terrain`.",
+    "properties": {
+      "bank_mm": {
+        "default": null,
+        "description": "How far outside the levelled ground the slope is back at its own height, in\nmillimetres. Default 1500.",
+        "maximum": 100000.0,
+        "minimum": 50.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "element": {
+        "$ref": "#/$defs/ElementId",
+        "description": "The terrain to level."
+      },
+      "height_mm": {
+        "default": null,
+        "description": "The height of the levelled ground above the terrain's level, in millimetres. Default:\nthe lowest underside of the slabs.",
+        "maximum": 100000.0,
+        "minimum": -100000.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "margin_mm": {
+        "default": null,
+        "description": "How far past the slabs the ground is level, in millimetres, as for the walls on their\nedge. Default 500.",
+        "maximum": 100000.0,
+        "minimum": 0.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "under": {
+        "default": [],
+        "description": "The slabs the building stands on. Default none: every slab of the terrain's level that\nlies over the terrain.",
+        "items": {
+          "$ref": "#/$defs/ElementId"
+        },
+        "maxItems": 1000,
+        "type": "array"
+      }
+    },
+    "required": [
+      "element"
+    ],
+    "title": "LevelTerrainParams",
+    "type": "object"
+  }
+}

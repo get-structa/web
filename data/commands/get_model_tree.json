@@ -1,0 +1,180 @@
+{
+  "category": "query",
+  "description": "The model as an outline: levels with their rooms and elements, rooms with what stands in\nthem, walls with their doors and windows, then groups and components with what is inside\nthem. Start here to find your way in a project, and look inside one entry with `level`,\n`element` or `instance`.",
+  "effects": [
+    "read"
+  ],
+  "name": "get_model_tree",
+  "output_schema": {
+    "$defs": {
+      "TreeNode": {
+        "description": "One entry of the outline.",
+        "properties": {
+          "handle": {
+            "description": "Its handle, such as `wall-7`; none until the draft that made it commits.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "holds": {
+            "description": "How many entries it holds directly.",
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "id": {
+            "description": "Its id: a level's, an element's or an instance's.",
+            "type": "string"
+          },
+          "inside": {
+            "description": "Those entries, down to the depth and limit asked for.",
+            "items": {
+              "$ref": "#/$defs/TreeNode"
+            },
+            "type": "array"
+          },
+          "kind": {
+            "description": "`level`, the element's kind such as `wall`, `group` or `component`.",
+            "type": "string"
+          },
+          "name": {
+            "description": "Its name; empty when it has none.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "holds"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The outline.",
+    "properties": {
+      "more": {
+        "description": "How many first entries follow the last one here; ask again with `skip`.",
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "tree": {
+        "description": "The first entries: levels from the lowest up, then groups and components.",
+        "items": {
+          "$ref": "#/$defs/TreeNode"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "tree",
+      "more"
+    ],
+    "title": "GetModelTreeOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "ElementId": {
+        "anyOf": [
+          {
+            "minLength": 1,
+            "type": "string"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "description": "A filter as query_entities takes it: `from`, `where`, `related`, `near`, `within_box`.",
+                "type": "object"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "An element: its id (`elem_…`), its handle (`wall-1`), its name, or `{\"query\": <filter>}` with the filter of query_entities selecting exactly one."
+      },
+      "InstanceId": {
+        "description": "A instance: its id (`inst_…`), its handle (`instance-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "LevelId": {
+        "description": "A level: its id (`level_…`), its handle (`level-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "The model as an outline: levels with their rooms and elements, rooms with what stands in\nthem, walls with their doors and windows, then groups and components with what is inside\nthem. Start here to find your way in a project, and look inside one entry with `level`,\n`element` or `instance`.",
+    "properties": {
+      "depth": {
+        "default": 2,
+        "description": "How many steps down to go. Default 2.",
+        "format": "uint32",
+        "maximum": 10,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "element": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/ElementId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "Only what this room or wall holds."
+      },
+      "instance": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/InstanceId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "Only what this group or component holds."
+      },
+      "level": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/LevelId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "Only what this level holds."
+      },
+      "limit": {
+        "default": 200,
+        "description": "The most entries to return in all, the upper ones first. Default 200, at most 1000.",
+        "format": "uint",
+        "maximum": 1000,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "skip": {
+        "default": 0,
+        "description": "How many of the first entries to leave out, to go on where `more` says there are more.\nDefault 0.",
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      }
+    },
+    "title": "GetModelTreeParams",
+    "type": "object"
+  }
+}

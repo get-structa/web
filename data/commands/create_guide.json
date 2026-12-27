@@ -1,0 +1,64 @@
+{
+  "category": "geometry",
+  "description": "Create a guide: a line through a point along a direction, endless both ways, or without a\ndirection a point. Drawing snaps to guides as it does to edges and corners.",
+  "effects": [
+    "modify"
+  ],
+  "name": "create_guide",
+  "output_schema": {
+    "$defs": {
+      "GuideId": {
+        "description": "Id of a guide (`guide_` followed by 26 Crockford base32 characters).",
+        "pattern": "^guide_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The guide a command created.",
+    "properties": {
+      "guide": {
+        "$ref": "#/$defs/GuideId",
+        "description": "The new guide."
+      }
+    },
+    "required": [
+      "guide"
+    ],
+    "title": "GuideOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Create a guide: a line through a point along a direction, endless both ways, or without a\ndirection a point. Drawing snaps to guides as it does to edges and corners.",
+    "properties": {
+      "direction": {
+        "default": null,
+        "description": "The line's direction, any length but zero; omit it for a guide point.",
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 3,
+        "minItems": 3,
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "point_mm": {
+        "description": "The point, or a point the line passes through, in model millimetres.",
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 3,
+        "minItems": 3,
+        "type": "array"
+      }
+    },
+    "required": [
+      "point_mm"
+    ],
+    "title": "CreateGuideParams",
+    "type": "object"
+  }
+}

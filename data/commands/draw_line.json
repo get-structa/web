@@ -1,0 +1,112 @@
+{
+  "category": "geometry",
+  "description": "Draw a line of edges through points. Without `into` the line starts a new group; with\n`into` it is added to that instance's geometry, where it sticks: its points snap to\nvertices and split the edges they lie on, it splits the edges it crosses, and a line\nacross a face divides the face once its ends reach the face's edges (a line that only\ndangles into a face stays on it). A line that closes a loop makes no face: `draw_face`\nwith the loop's points does.",
+  "effects": [
+    "modify"
+  ],
+  "limits": [
+    "A line that closes a loop makes no face yet; call draw_face with the loop's points."
+  ],
+  "name": "draw_line",
+  "output_schema": {
+    "$defs": {
+      "DefinitionId": {
+        "description": "Id of a def (`def_` followed by 26 Crockford base32 characters).",
+        "pattern": "^def_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "InstanceId": {
+        "description": "Id of a inst (`inst_` followed by 26 Crockford base32 characters).",
+        "pattern": "^inst_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of commands that change an instance's geometry.",
+    "properties": {
+      "definition": {
+        "$ref": "#/$defs/DefinitionId",
+        "description": "Its definition; every instance of it shows the change."
+      },
+      "faces": {
+        "description": "The definition's face count after the change.",
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "instance": {
+        "$ref": "#/$defs/InstanceId",
+        "description": "The instance whose geometry changed (a new group when `draw_face` or `draw_line` made\none)."
+      }
+    },
+    "required": [
+      "instance",
+      "definition",
+      "faces"
+    ],
+    "title": "GeometryOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "InstanceId": {
+        "description": "A instance: its id (`inst_…`), its handle (`instance-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Draw a line of edges through points. Without `into` the line starts a new group; with\n`into` it is added to that instance's geometry, where it sticks: its points snap to\nvertices and split the edges they lie on, it splits the edges it crosses, and a line\nacross a face divides the face once its ends reach the face's edges (a line that only\ndangles into a face stays on it). A line that closes a loop makes no face: `draw_face`\nwith the loop's points does.",
+    "properties": {
+      "into": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/InstanceId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "The instance to draw into. Omit it to start a new group."
+      },
+      "name": {
+        "default": null,
+        "description": "The new group's name, when `into` is omitted. Default \"Group\".",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "points_mm": {
+        "description": "The line's points in model coordinates, millimetres: two for one edge, more for a chain\nof edges, each from one point to the next.",
+        "items": {
+          "description": "A point [x, y, z] in millimetres; z is up.",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "maxItems": 10000,
+        "minItems": 2,
+        "type": "array"
+      },
+      "within": {
+        "description": "The instances `into` sits inside, outermost first, when it is nested in a group or\ncomponent; empty for a top-level instance.",
+        "items": {
+          "$ref": "#/$defs/InstanceId"
+        },
+        "maxItems": 64,
+        "type": "array"
+      }
+    },
+    "required": [
+      "points_mm"
+    ],
+    "title": "DrawLineParams",
+    "type": "object"
+  }
+}

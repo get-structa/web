@@ -1,0 +1,54 @@
+{
+  "category": "view",
+  "description": "Delete a light.",
+  "effects": [
+    "modify",
+    "destructive"
+  ],
+  "name": "delete_light",
+  "output_schema": {
+    "$defs": {
+      "LightId": {
+        "description": "Id of a light (`light_` followed by 26 Crockford base32 characters).",
+        "pattern": "^light_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The light a command deleted.",
+    "properties": {
+      "light": {
+        "$ref": "#/$defs/LightId",
+        "description": "The light deleted."
+      }
+    },
+    "required": [
+      "light"
+    ],
+    "title": "DeletedLightOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "LightId": {
+        "description": "A light: its id (`light_…`), its handle (`light-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Delete a light.",
+    "properties": {
+      "light": {
+        "$ref": "#/$defs/LightId",
+        "description": "The light."
+      }
+    },
+    "required": [
+      "light"
+    ],
+    "title": "DeleteLightParams",
+    "type": "object"
+  }
+}

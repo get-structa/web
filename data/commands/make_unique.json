@@ -1,0 +1,71 @@
+{
+  "category": "geometry",
+  "description": "Give one copy of a component its own definition, so editing it no longer changes the other\ncopies. The new component starts as a copy of the shared one.",
+  "effects": [
+    "modify"
+  ],
+  "name": "make_unique",
+  "output_schema": {
+    "$defs": {
+      "DefinitionId": {
+        "description": "Id of a def (`def_` followed by 26 Crockford base32 characters).",
+        "pattern": "^def_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "InstanceId": {
+        "description": "Id of a inst (`inst_` followed by 26 Crockford base32 characters).",
+        "pattern": "^inst_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of `make_unique`.",
+    "properties": {
+      "definition": {
+        "$ref": "#/$defs/DefinitionId",
+        "description": "The new definition."
+      },
+      "instance": {
+        "$ref": "#/$defs/InstanceId",
+        "description": "The copy split off, which now places the new definition."
+      }
+    },
+    "required": [
+      "instance",
+      "definition"
+    ],
+    "title": "MakeUniqueOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "InstanceId": {
+        "description": "A instance: its id (`inst_…`), its handle (`instance-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Give one copy of a component its own definition, so editing it no longer changes the other\ncopies. The new component starts as a copy of the shared one.",
+    "properties": {
+      "instance": {
+        "$ref": "#/$defs/InstanceId",
+        "description": "The copy to split off."
+      },
+      "name": {
+        "default": null,
+        "description": "The new component's name. Default the shared one's name with \" (unique)\" added, unless\nit already ends so.",
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "instance"
+    ],
+    "title": "MakeUniqueParams",
+    "type": "object"
+  }
+}

@@ -1,0 +1,331 @@
+{
+  "category": "query",
+  "description": "Make the line drawing of a drawing view (`create_drawing_view`): its visible edges with\nthe hidden ones removed, the cut lines, and the cuts' fills with each building\nmaterial's pattern, the dimensions with their values and the room labels with each room's\nname and area, all in paper millimetres at the view's scale, x right and y up from where\nthe view aims. Lines carry their role (`cut`, `beyond`, `surface`, `dimension`, `symbol`) and\nweight, and a dimension whose anchor is gone is marked `warning`. It shows what the\nview's scene shows, the scene's `hidden_tags` hidden, whatever the model hides now.\nImported assets are not drawn yet; a `not_drawn` warning names them. The model is not\nchanged.",
+  "effects": [
+    "read"
+  ],
+  "name": "get_view_drawing",
+  "output_schema": {
+    "$defs": {
+      "CutPattern": {
+        "description": "How a section fills the cut face of a building material. A field the pattern lacks is\nrefused, not ignored.",
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "description": "No fill, only the outline.",
+            "properties": {
+              "pattern": {
+                "const": "empty",
+                "type": "string"
+              }
+            },
+            "required": [
+              "pattern"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "A solid fill, as for concrete in a small-scale plan.",
+            "properties": {
+              "pattern": {
+                "const": "solid",
+                "type": "string"
+              }
+            },
+            "required": [
+              "pattern"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Parallel lines, as for brick or masonry.",
+            "properties": {
+              "angle_deg": {
+                "description": "The lines' angle from the section's horizontal, in degrees.",
+                "type": "number"
+              },
+              "pattern": {
+                "const": "hatch",
+                "type": "string"
+              },
+              "spacing_mm": {
+                "description": "The distance between lines on paper, in millimetres.",
+                "type": "number"
+              }
+            },
+            "required": [
+              "pattern",
+              "angle_deg",
+              "spacing_mm"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Two sets of parallel lines at right angles, as for concrete or steel.",
+            "properties": {
+              "angle_deg": {
+                "description": "The first set's angle from the section's horizontal, in degrees.",
+                "type": "number"
+              },
+              "pattern": {
+                "const": "cross_hatch",
+                "type": "string"
+              },
+              "spacing_mm": {
+                "description": "The distance between lines on paper, in millimetres.",
+                "type": "number"
+              }
+            },
+            "required": [
+              "pattern",
+              "angle_deg",
+              "spacing_mm"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "The wavy line that marks soft insulation, sized to the layer's thickness.",
+            "properties": {
+              "pattern": {
+                "const": "insulation",
+                "type": "string"
+              }
+            },
+            "required": [
+              "pattern"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "Drawing": {
+        "description": "The line drawing of a view, in paper millimetres: x to the right, y up, the origin where\nthe view's camera aims.",
+        "properties": {
+          "fills": {
+            "description": "The cuts' fills.",
+            "items": {
+              "$ref": "#/$defs/Fill"
+            },
+            "type": "array"
+          },
+          "lines": {
+            "description": "The lines: the cut lines, as segments, then the rest in the model's order.",
+            "items": {
+              "$ref": "#/$defs/Line"
+            },
+            "type": "array"
+          },
+          "scale": {
+            "description": "The scale's denominator the drawing is at.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "texts": {
+            "description": "The text: dimension values and room labels (ADR 04-12 §3).",
+            "items": {
+              "$ref": "#/$defs/Text"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "scale",
+          "lines",
+          "fills",
+          "texts"
+        ],
+        "type": "object"
+      },
+      "Fill": {
+        "description": "A cut's fill: the region a building material is cut in, with its pattern.",
+        "properties": {
+          "pattern": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/CutPattern"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The building material's cut pattern; none for a solid that names no building\nmaterial."
+          },
+          "rings": {
+            "description": "The loops of the region, outlines and holes alike, in paper millimetres; a point\ninside an odd number of them is filled.",
+            "items": {
+              "items": {
+                "items": {
+                  "format": "double",
+                  "type": "number"
+                },
+                "maxItems": 2,
+                "minItems": 2,
+                "type": "array"
+              },
+              "type": "array"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "rings",
+          "pattern"
+        ],
+        "type": "object"
+      },
+      "Line": {
+        "description": "A polyline on paper.",
+        "properties": {
+          "points": {
+            "description": "Its points in paper millimetres.",
+            "items": {
+              "items": {
+                "format": "double",
+                "type": "number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "role": {
+            "$ref": "#/$defs/LineRole",
+            "description": "What it draws, which sets its weight."
+          },
+          "warning": {
+            "description": "Whether it is drawn in the warning colour: a dimension whose anchor is gone.",
+            "type": "boolean"
+          },
+          "weight_mm": {
+            "description": "Its weight on paper, in millimetres.",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "points",
+          "role",
+          "weight_mm"
+        ],
+        "type": "object"
+      },
+      "LineRole": {
+        "description": "What a line draws.",
+        "oneOf": [
+          {
+            "const": "cut",
+            "description": "Where the cut passes through a solid.",
+            "type": "string"
+          },
+          {
+            "const": "beyond",
+            "description": "An edge beyond the cut, or in an uncut view.",
+            "type": "string"
+          },
+          {
+            "const": "surface",
+            "description": "An edge on a surface seen face-on, such as a joint in a floor.",
+            "type": "string"
+          },
+          {
+            "const": "dimension",
+            "description": "A dimension's line, extension lines and ticks.",
+            "type": "string"
+          },
+          {
+            "const": "symbol",
+            "description": "A plan symbol: the arc a door's leaf sweeps.",
+            "type": "string"
+          },
+          {
+            "const": "frame",
+            "description": "A sheet's border and its title block's lines.",
+            "type": "string"
+          }
+        ]
+      },
+      "Text": {
+        "description": "A line of text on paper.",
+        "properties": {
+          "angle_deg": {
+            "description": "Its baseline's turn from paper x, anticlockwise, in degrees; always readable, between\n-90 and 90.",
+            "format": "double",
+            "type": "number"
+          },
+          "at": {
+            "description": "The middle of its baseline, in paper millimetres.",
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "height_mm": {
+            "description": "The height of its capitals, in paper millimetres.",
+            "format": "double",
+            "type": "number"
+          },
+          "text": {
+            "description": "What it says.",
+            "type": "string"
+          },
+          "warning": {
+            "description": "Whether it is drawn in the warning colour: a dimension whose anchor is gone.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "at",
+          "text",
+          "height_mm",
+          "angle_deg"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The drawing made.",
+    "properties": {
+      "drawing": {
+        "$ref": "#/$defs/Drawing",
+        "description": "The drawing."
+      }
+    },
+    "required": [
+      "drawing"
+    ],
+    "title": "GetViewDrawingOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "SceneId": {
+        "description": "A scene: its id (`scene_…`), its handle (`scene-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Make the line drawing of a drawing view (`create_drawing_view`): its visible edges with\nthe hidden ones removed, the cut lines, and the cuts' fills with each building\nmaterial's pattern, the dimensions with their values and the room labels with each room's\nname and area, all in paper millimetres at the view's scale, x right and y up from where\nthe view aims. Lines carry their role (`cut`, `beyond`, `surface`, `dimension`, `symbol`) and\nweight, and a dimension whose anchor is gone is marked `warning`. It shows what the\nview's scene shows, the scene's `hidden_tags` hidden, whatever the model hides now.\nImported assets are not drawn yet; a `not_drawn` warning names them. The model is not\nchanged.",
+    "properties": {
+      "scene": {
+        "$ref": "#/$defs/SceneId",
+        "description": "The drawing view."
+      }
+    },
+    "required": [
+      "scene"
+    ],
+    "title": "GetViewDrawingParams",
+    "type": "object"
+  }
+}

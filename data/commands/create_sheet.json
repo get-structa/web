@@ -1,0 +1,528 @@
+{
+  "category": "view",
+  "description": "Make a drawing sheet: a page of a paper size with a title block, on which drawing views\n(`create_drawing_view`) are placed. `{\"name\": \"Plans\", \"paper\": \"a2\", \"views\":\n[{\"scene\": \"Ground floor\"}, {\"scene\": \"First floor\", \"scale\": 100}]}` makes a landscape\nA2 with two plans, placed side by side in the free space each time it is drawn.\n`get_sheet_drawing` draws it and `export_sheets` writes the set to PDF, DWG or DXF.",
+  "effects": [
+    "modify"
+  ],
+  "name": "create_sheet",
+  "output_schema": {
+    "$defs": {
+      "SheetId": {
+        "description": "Id of a sht (`sht_` followed by 26 Crockford base32 characters).",
+        "pattern": "^sht_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The sheet a command made or changed.",
+    "properties": {
+      "name": {
+        "description": "Its name.",
+        "type": "string"
+      },
+      "number": {
+        "description": "Its number.",
+        "type": "string"
+      },
+      "sheet": {
+        "$ref": "#/$defs/SheetId",
+        "description": "The sheet."
+      }
+    },
+    "required": [
+      "sheet",
+      "name",
+      "number"
+    ],
+    "title": "SheetOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "Align": {
+        "description": "How a title block's text stands on its point.",
+        "oneOf": [
+          {
+            "const": "centre",
+            "description": "Its middle is on the point.",
+            "type": "string"
+          },
+          {
+            "const": "left",
+            "description": "It starts at the point.",
+            "type": "string"
+          }
+        ]
+      },
+      "Crop": {
+        "additionalProperties": false,
+        "description": "The rectangle of the model a drawing view draws (ADR 04-12 \"Part plans\"): two opposite\ncorners in millimetres along the view's right and up axes, measured from the model's\norigin. For a plan these are model x and y; for an elevation or a section, the distance\nalong the view and the height.",
+        "properties": {
+          "max_mm": {
+            "description": "The corner with the greater right and up.",
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "min_mm": {
+            "description": "The corner with the lesser right and up.",
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          }
+        },
+        "required": [
+          "min_mm",
+          "max_mm"
+        ],
+        "type": "object"
+      },
+      "FrameLine": {
+        "additionalProperties": false,
+        "description": "A line of a title block.",
+        "properties": {
+          "from_mm": {
+            "description": "Its start, in millimetres from the title block's bottom left corner.",
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "to_mm": {
+            "description": "Its end.",
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          }
+        },
+        "required": [
+          "from_mm",
+          "to_mm"
+        ],
+        "type": "object"
+      },
+      "FrameText": {
+        "additionalProperties": false,
+        "description": "A text of a title block.",
+        "properties": {
+          "align": {
+            "$ref": "#/$defs/Align",
+            "default": "centre",
+            "description": "`centre` (the default) or `left`."
+          },
+          "at_mm": {
+            "description": "Where its baseline starts, or its middle when centred, in millimetres from the title\nblock's bottom left corner.",
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "height_mm": {
+            "description": "The height of its capitals in millimetres.",
+            "format": "double",
+            "type": "number"
+          },
+          "text": {
+            "description": "What it says. `{project}`, `{client}`, `{name}`, `{number}`, `{scale}`, `{date}`,\n`{drawn_by}`, `{checked_by}` and `{revision}` are filled in from the sheet; the rest,\nsuch as a label or the studio's name and address, is written as it is.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "at_mm",
+          "height_mm"
+        ],
+        "type": "object"
+      },
+      "LevelId": {
+        "description": "A level: its id (`level_…`), its handle (`level-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "Orientation": {
+        "description": "Which way a sheet's paper is turned.",
+        "oneOf": [
+          {
+            "const": "landscape",
+            "description": "Wider than tall.",
+            "type": "string"
+          },
+          {
+            "const": "portrait",
+            "description": "Taller than wide.",
+            "type": "string"
+          }
+        ]
+      },
+      "PaperSize": {
+        "description": "An ISO 216 paper size.",
+        "oneOf": [
+          {
+            "const": "a4",
+            "description": "210 × 297 mm.",
+            "type": "string"
+          },
+          {
+            "const": "a3",
+            "description": "297 × 420 mm.",
+            "type": "string"
+          },
+          {
+            "const": "a2",
+            "description": "420 × 594 mm.",
+            "type": "string"
+          },
+          {
+            "const": "a1",
+            "description": "594 × 841 mm.",
+            "type": "string"
+          },
+          {
+            "const": "a0",
+            "description": "841 × 1189 mm.",
+            "type": "string"
+          }
+        ]
+      },
+      "Revision": {
+        "additionalProperties": false,
+        "description": "A revision of a sheet: what changed since the last issue, marked by clouds on the paper\nand listed over the title block (ADR 04-12 \"Revisions\").",
+        "properties": {
+          "clouds_mm": {
+            "default": [],
+            "description": "The clouds round what changed, each a rectangle's lowest and highest corner in\nmillimetres from the paper's bottom left corner.",
+            "items": {
+              "items": {
+                "items": {
+                  "format": "double",
+                  "type": "number"
+                },
+                "maxItems": 2,
+                "minItems": 2,
+                "type": "array"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "date": {
+            "default": "",
+            "description": "Its date as it should be written.",
+            "type": "string"
+          },
+          "mark": {
+            "description": "Its mark, written in the triangle beside each cloud: \"A\", \"P2\".",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "description": "What changed: \"Bathroom door widened\".",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mark"
+        ],
+        "type": "object"
+      },
+      "SceneId": {
+        "description": "A scene: its id (`scene_…`), its handle (`scene-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "ScheduleKind": {
+        "description": "What a schedule lists.",
+        "oneOf": [
+          {
+            "const": "rooms",
+            "description": "The rooms, with their areas and finishes.",
+            "type": "string"
+          },
+          {
+            "const": "doors",
+            "description": "The doors, with their sizes and the way they open.",
+            "type": "string"
+          },
+          {
+            "const": "windows",
+            "description": "The windows, skylights included, with their sizes.",
+            "type": "string"
+          }
+        ]
+      },
+      "SheetFrame": {
+        "additionalProperties": false,
+        "description": "A sheet's border and title block.",
+        "properties": {
+          "block_mm": {
+            "description": "The title block's width and height in millimetres; it stands in the border's bottom\nright corner.",
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "border_mm": {
+            "description": "The border's distance from the paper's left, bottom, right and top edges, in\nmillimetres.",
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 4,
+            "minItems": 4,
+            "type": "array"
+          },
+          "lines": {
+            "default": [],
+            "description": "The lines inside the title block; its outline is drawn without them.",
+            "items": {
+              "$ref": "#/$defs/FrameLine"
+            },
+            "type": "array"
+          },
+          "texts": {
+            "default": [],
+            "description": "The title block's texts.",
+            "items": {
+              "$ref": "#/$defs/FrameText"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "border_mm",
+          "block_mm"
+        ],
+        "type": "object"
+      },
+      "SheetSchedule": {
+        "additionalProperties": false,
+        "description": "A schedule written on a sheet as a table (ADR 04-12 \"Schedules\"), made from the model each\ntime the sheet is drawn.",
+        "properties": {
+          "at_mm": {
+            "description": "Where the middle of the table sits, in millimetres from the paper's bottom left\ncorner; none places it in the next free place, after the views.",
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "level": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/LevelId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Only what is on this level; none lists every level."
+          },
+          "schedule": {
+            "$ref": "#/$defs/ScheduleKind",
+            "description": "What it lists: `rooms`, `doors` or `windows`."
+          }
+        },
+        "required": [
+          "schedule"
+        ],
+        "type": "object"
+      },
+      "SheetView": {
+        "description": "A drawing view placed on a sheet.",
+        "properties": {
+          "at_mm": {
+            "description": "Where the middle of the view's drawing sits, in millimetres from the paper's bottom\nleft corner; none places it in the next free place each time the sheet is drawn.",
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "crop": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Crop"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The part of the view this sheet shows, as two opposite corners in the model along the\nview's right and up axes, in place of the view's own `crop`; none shows what the view\ndoes."
+          },
+          "scale": {
+            "description": "The scale's denominator it is drawn at on this sheet; none uses the view's own.",
+            "format": "uint32",
+            "maximum": 10000,
+            "minimum": 1,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "scale_bar": {
+            "description": "Whether a scale bar stands under it, which stays true when the sheet is printed at\nanother size.",
+            "type": "boolean"
+          },
+          "scene": {
+            "$ref": "#/$defs/SceneId",
+            "description": "The drawing view."
+          }
+        },
+        "required": [
+          "scene"
+        ],
+        "type": "object"
+      },
+      "TitleBlock": {
+        "description": "The fields of a sheet's title block; an empty field is left blank, and an empty project\nwrites the project's name.",
+        "properties": {
+          "checked_by": {
+            "default": "",
+            "description": "Who checked them.",
+            "type": "string"
+          },
+          "client": {
+            "default": "",
+            "description": "Who the drawings are for.",
+            "type": "string"
+          },
+          "date": {
+            "default": "",
+            "description": "The issue date as it should be written: \"2026-12-22\".",
+            "type": "string"
+          },
+          "drawn_by": {
+            "default": "",
+            "description": "Who drew them.",
+            "type": "string"
+          },
+          "project": {
+            "default": "",
+            "description": "The project's title, when it differs from the project's name.",
+            "type": "string"
+          },
+          "revision": {
+            "default": "",
+            "description": "The revision: \"A\", \"P2\".",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Make a drawing sheet: a page of a paper size with a title block, on which drawing views\n(`create_drawing_view`) are placed. `{\"name\": \"Plans\", \"paper\": \"a2\", \"views\":\n[{\"scene\": \"Ground floor\"}, {\"scene\": \"First floor\", \"scale\": 100}]}` makes a landscape\nA2 with two plans, placed side by side in the free space each time it is drawn.\n`get_sheet_drawing` draws it and `export_sheets` writes the set to PDF, DWG or DXF.",
+    "properties": {
+      "frame": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/SheetFrame"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "Its own border and title block. Default the standard one."
+      },
+      "name": {
+        "default": null,
+        "description": "Its title. Default `Sheet` and the next free number.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "number": {
+        "default": null,
+        "description": "Its number in the set, unique: \"A-101\". Default the next free one from \"A-101\".",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "orientation": {
+        "$ref": "#/$defs/Orientation",
+        "default": "landscape",
+        "description": "`landscape` (the default) or `portrait`."
+      },
+      "paper": {
+        "$ref": "#/$defs/PaperSize",
+        "default": "a3",
+        "description": "The paper size, `a4` to `a0`. Default `a3`."
+      },
+      "revisions": {
+        "default": [],
+        "description": "What changed on it from issue to issue, oldest first, each with clouds round what\nchanged.",
+        "items": {
+          "$ref": "#/$defs/Revision"
+        },
+        "type": "array"
+      },
+      "schedules": {
+        "default": [],
+        "description": "The schedules to write on it as tables: `[{\"schedule\": \"doors\"}, {\"schedule\": \"rooms\",\n\"level\": \"Ground\"}]`.",
+        "items": {
+          "$ref": "#/$defs/SheetSchedule"
+        },
+        "type": "array"
+      },
+      "title_block": {
+        "$ref": "#/$defs/TitleBlock",
+        "default": {
+          "checked_by": "",
+          "client": "",
+          "date": "",
+          "drawn_by": "",
+          "project": "",
+          "revision": ""
+        },
+        "description": "The title block's fields: `project`, `client`, `drawn_by`, `checked_by`, `date` and\n`revision`. An empty `project` writes the project's name."
+      },
+      "views": {
+        "default": [],
+        "description": "The drawing views to place on it, in order.",
+        "items": {
+          "$ref": "#/$defs/SheetView"
+        },
+        "type": "array"
+      }
+    },
+    "title": "CreateSheetParams",
+    "type": "object"
+  }
+}

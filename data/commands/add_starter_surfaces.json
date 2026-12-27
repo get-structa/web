@@ -1,0 +1,94 @@
+{
+  "category": "material",
+  "description": "Give the starter building materials of `add_starter_types` the look of what they are:\nbrick, concrete, plaster, timber or insulation, from the starter materials, so the layers\nof walls, floors and roofs show it. Only a building material that has no surface yet\ntakes one, and only the materials used are added. The elements made of them are rebuilt.",
+  "effects": [
+    "modify"
+  ],
+  "name": "add_starter_surfaces",
+  "output_schema": {
+    "$defs": {
+      "BuildingMaterialId": {
+        "description": "Id of a bmat (`bmat_` followed by 26 Crockford base32 characters).",
+        "pattern": "^bmat_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "MaterialId": {
+        "description": "Id of a mat (`mat_` followed by 26 Crockford base32 characters).",
+        "pattern": "^mat_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "StarterMaterial": {
+        "description": "A material added.",
+        "properties": {
+          "category": {
+            "description": "Its category, the tag the library files it under.",
+            "type": "string"
+          },
+          "material": {
+            "$ref": "#/$defs/MaterialId",
+            "description": "The material made."
+          },
+          "name": {
+            "description": "Its name.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "material",
+          "name",
+          "category"
+        ],
+        "type": "object"
+      },
+      "StarterSurface": {
+        "description": "A building material that took a surface.",
+        "properties": {
+          "building_material": {
+            "$ref": "#/$defs/BuildingMaterialId",
+            "description": "The building material."
+          },
+          "surface": {
+            "$ref": "#/$defs/MaterialId",
+            "description": "The material its faces show now."
+          }
+        },
+        "required": [
+          "building_material",
+          "surface"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "What `add_starter_surfaces` did.",
+    "properties": {
+      "materials": {
+        "description": "The starter materials added for them.",
+        "items": {
+          "$ref": "#/$defs/StarterMaterial"
+        },
+        "type": "array"
+      },
+      "surfaces": {
+        "description": "The building materials that took a surface.",
+        "items": {
+          "$ref": "#/$defs/StarterSurface"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "surfaces",
+      "materials"
+    ],
+    "title": "AddStarterSurfacesOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Give the starter building materials of `add_starter_types` the look of what they are:\nbrick, concrete, plaster, timber or insulation, from the starter materials, so the layers\nof walls, floors and roofs show it. Only a building material that has no surface yet\ntakes one, and only the materials used are added. The elements made of them are rebuilt.",
+    "title": "AddStarterSurfacesParams",
+    "type": "object"
+  }
+}

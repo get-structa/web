@@ -1,0 +1,129 @@
+{
+  "category": "geometry",
+  "description": "Draw a planar face from a closed outline, optionally with holes. Without `into` the face\nstarts a new group; with `into` it is added to that instance's geometry and merges with\nthe faces it overlaps on its plane: a face drawn inside a face cuts a hole there (push it\nin to make a pocket), one drawn across a face's edge divides both, and lines already drawn\ninside the outline divide the new face.",
+  "effects": [
+    "modify"
+  ],
+  "name": "draw_face",
+  "output_schema": {
+    "$defs": {
+      "DefinitionId": {
+        "description": "Id of a def (`def_` followed by 26 Crockford base32 characters).",
+        "pattern": "^def_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "InstanceId": {
+        "description": "Id of a inst (`inst_` followed by 26 Crockford base32 characters).",
+        "pattern": "^inst_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of commands that change an instance's geometry.",
+    "properties": {
+      "definition": {
+        "$ref": "#/$defs/DefinitionId",
+        "description": "Its definition; every instance of it shows the change."
+      },
+      "faces": {
+        "description": "The definition's face count after the change.",
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "instance": {
+        "$ref": "#/$defs/InstanceId",
+        "description": "The instance whose geometry changed (a new group when `draw_face` or `draw_line` made\none)."
+      }
+    },
+    "required": [
+      "instance",
+      "definition",
+      "faces"
+    ],
+    "title": "GeometryOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "InstanceId": {
+        "description": "A instance: its id (`inst_…`), its handle (`instance-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Draw a planar face from a closed outline, optionally with holes. Without `into` the face\nstarts a new group; with `into` it is added to that instance's geometry and merges with\nthe faces it overlaps on its plane: a face drawn inside a face cuts a hole there (push it\nin to make a pocket), one drawn across a face's edge divides both, and lines already drawn\ninside the outline divide the new face.",
+    "properties": {
+      "holes_mm": {
+        "default": [],
+        "description": "Holes, each a closed loop of points inside the outline, in any winding.",
+        "items": {
+          "items": {
+            "description": "A point [x, y, z] in millimetres; z is up.",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "maxItems": 10000,
+          "minItems": 3,
+          "type": "array"
+        },
+        "maxItems": 1000,
+        "type": "array"
+      },
+      "into": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/InstanceId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "The instance to draw into. Omit it to start a new group."
+      },
+      "name": {
+        "default": null,
+        "description": "The new group's name, when `into` is omitted. Default \"Group\".",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "points_mm": {
+        "description": "The outline's corners in model coordinates, millimetres; the last joins the first. The\nface's front follows the right-hand rule (counter-clockwise seen from the front).",
+        "items": {
+          "description": "A point [x, y, z] in millimetres; z is up.",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "maxItems": 10000,
+        "minItems": 3,
+        "type": "array"
+      },
+      "within": {
+        "description": "The instances `into` sits inside, outermost first, when it is nested in a group or\ncomponent; empty for a top-level instance.",
+        "items": {
+          "$ref": "#/$defs/InstanceId"
+        },
+        "maxItems": 64,
+        "type": "array"
+      }
+    },
+    "required": [
+      "points_mm"
+    ],
+    "title": "DrawFaceParams",
+    "type": "object"
+  }
+}

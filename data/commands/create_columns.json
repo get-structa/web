@@ -1,0 +1,381 @@
+{
+  "category": "architecture",
+  "description": "Stand columns on a level, one at each point: each is of `element_type`, or without one of\nthe column type with its profile, made if there is none.",
+  "effects": [
+    "modify"
+  ],
+  "limits": [
+    "A column always cuts the ceilings it stands in: one that stops at a ceiling is not supported yet. Against walls, slabs and beams its type's building_material decides.",
+    "Circular profiles are not smooth yet: they are built with straight sides."
+  ],
+  "name": "create_columns",
+  "output_schema": {
+    "$defs": {
+      "ElementId": {
+        "description": "Id of a elem (`elem_` followed by 26 Crockford base32 characters).",
+        "pattern": "^elem_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of commands that create or change elements: a list even for one element, so\nevery element command answers alike (ADR 03-02 \"Change (2026-12-23)\").",
+    "properties": {
+      "elements": {
+        "description": "The elements created or changed, in the order of the request.",
+        "items": {
+          "$ref": "#/$defs/ElementId"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "elements"
+    ],
+    "title": "ElementsOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "ElementTypeId": {
+        "description": "A element type: its id (`etype_…`), its handle (`wall-type-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "LevelId": {
+        "description": "A level: its id (`level_…`), its handle (`level-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "Profile": {
+        "description": "The cross-section of a column or a beam. For a column `width_mm` runs along its\nrotation and `depth_mm` across it; for a beam `width_mm` runs across its axis and\n`depth_mm` down from its top. A steel section's plates are `flange_mm` thick across the\ndepth and its web `web_mm` thick across the width.",
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "description": "A rectangle.",
+            "properties": {
+              "depth_mm": {
+                "description": "The depth in millimetres.",
+                "maximum": 5000.0,
+                "minimum": 10.0,
+                "type": "number"
+              },
+              "shape": {
+                "const": "rectangle",
+                "type": "string"
+              },
+              "width_mm": {
+                "description": "The width in millimetres.",
+                "maximum": 5000.0,
+                "minimum": 10.0,
+                "type": "number"
+              }
+            },
+            "required": [
+              "shape",
+              "width_mm",
+              "depth_mm"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "A circle.",
+            "properties": {
+              "diameter_mm": {
+                "description": "The diameter in millimetres.",
+                "maximum": 5000.0,
+                "minimum": 10.0,
+                "type": "number"
+              },
+              "shape": {
+                "const": "circle",
+                "type": "string"
+              }
+            },
+            "required": [
+              "shape",
+              "diameter_mm"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "An I or H section: a flange along each end of the depth, joined by a web across the\nmiddle, as a steel beam or column is rolled or welded from three plates.",
+            "properties": {
+              "depth_mm": {
+                "description": "The depth over both flanges in millimetres.",
+                "maximum": 5000.0,
+                "minimum": 10.0,
+                "type": "number"
+              },
+              "flange_mm": {
+                "description": "Each flange's thickness in millimetres.",
+                "maximum": 1000.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              "shape": {
+                "const": "i_section",
+                "type": "string"
+              },
+              "web_mm": {
+                "description": "The web's thickness in millimetres.",
+                "maximum": 1000.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              "width_mm": {
+                "description": "The flanges' width in millimetres.",
+                "maximum": 5000.0,
+                "minimum": 10.0,
+                "type": "number"
+              }
+            },
+            "required": [
+              "shape",
+              "width_mm",
+              "depth_mm",
+              "flange_mm",
+              "web_mm"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "A channel (C or U): a flange along each end of the depth, joined by a web along one\nside of the width.",
+            "properties": {
+              "depth_mm": {
+                "description": "The depth over both flanges in millimetres.",
+                "maximum": 5000.0,
+                "minimum": 10.0,
+                "type": "number"
+              },
+              "flange_mm": {
+                "description": "Each flange's thickness in millimetres.",
+                "maximum": 1000.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              "shape": {
+                "const": "channel",
+                "type": "string"
+              },
+              "web_mm": {
+                "description": "The web's thickness in millimetres.",
+                "maximum": 1000.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              "width_mm": {
+                "description": "The flanges' width, web included, in millimetres.",
+                "maximum": 5000.0,
+                "minimum": 10.0,
+                "type": "number"
+              }
+            },
+            "required": [
+              "shape",
+              "width_mm",
+              "depth_mm",
+              "flange_mm",
+              "web_mm"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "A tee: one flange along the top of the depth, its web down the middle.",
+            "properties": {
+              "depth_mm": {
+                "description": "The depth, flange included, in millimetres.",
+                "maximum": 5000.0,
+                "minimum": 10.0,
+                "type": "number"
+              },
+              "flange_mm": {
+                "description": "The flange's thickness in millimetres.",
+                "maximum": 1000.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              "shape": {
+                "const": "tee",
+                "type": "string"
+              },
+              "web_mm": {
+                "description": "The web's thickness in millimetres.",
+                "maximum": 1000.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              "width_mm": {
+                "description": "The flange's width in millimetres.",
+                "maximum": 5000.0,
+                "minimum": 10.0,
+                "type": "number"
+              }
+            },
+            "required": [
+              "shape",
+              "width_mm",
+              "depth_mm",
+              "flange_mm",
+              "web_mm"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "An angle (L): a flange along the bottom of the depth and a web up one side of the\nwidth.",
+            "properties": {
+              "depth_mm": {
+                "description": "The web's height, flange included, in millimetres.",
+                "maximum": 5000.0,
+                "minimum": 10.0,
+                "type": "number"
+              },
+              "flange_mm": {
+                "description": "The flange's thickness in millimetres.",
+                "maximum": 1000.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              "shape": {
+                "const": "angle",
+                "type": "string"
+              },
+              "web_mm": {
+                "description": "The web's thickness in millimetres.",
+                "maximum": 1000.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              "width_mm": {
+                "description": "The flange's width, web included, in millimetres.",
+                "maximum": 5000.0,
+                "minimum": 10.0,
+                "type": "number"
+              }
+            },
+            "required": [
+              "shape",
+              "width_mm",
+              "depth_mm",
+              "flange_mm",
+              "web_mm"
+            ],
+            "type": "object"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Stand columns on a level, one at each point: each is of `element_type`, or without one of\nthe column type with its profile, made if there is none.",
+    "properties": {
+      "base_offset_mm": {
+        "default": 0.0,
+        "description": "The base's height above the level, in millimetres. Default 0.",
+        "maximum": 100000.0,
+        "minimum": -100000.0,
+        "type": "number"
+      },
+      "element_type": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/ElementTypeId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "The columns' type. Default the column type with `profile`."
+      },
+      "height_mm": {
+        "default": null,
+        "description": "The columns' height in millimetres. Default the level's storey height, or up to\n`top_level` when that is given; it cannot be given with `top_level`.",
+        "maximum": 100000.0,
+        "minimum": 10.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "level": {
+        "$ref": "#/$defs/LevelId",
+        "description": "The level the columns stand on."
+      },
+      "name": {
+        "default": null,
+        "description": "The name shown in the outliner. Default \"Column\".",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "positions_mm": {
+        "description": "Where each column's profile is centred, on plan, in millimetres.",
+        "items": {
+          "description": "A plan point [x, y] in millimetres.",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "maxItems": 1000,
+        "minItems": 1,
+        "type": "array"
+      },
+      "profile": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/Profile"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "The profile. Default the type's, or a 300 × 300 mm rectangle without a type."
+      },
+      "rotation_deg": {
+        "default": 0.0,
+        "description": "The profile's turn about the vertical, anticlockwise, in degrees. Default 0.",
+        "maximum": 360.0,
+        "minimum": -360.0,
+        "type": "number"
+      },
+      "top_level": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/LevelId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "The level the columns' tops are tied to, as for walls. Default none."
+      },
+      "top_offset_mm": {
+        "default": null,
+        "description": "The tops' height above `top_level`, in millimetres. Default 0. Only with `top_level`.",
+        "maximum": 100000.0,
+        "minimum": -100000.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "level",
+      "positions_mm"
+    ],
+    "title": "CreateColumnsParams",
+    "type": "object"
+  }
+}

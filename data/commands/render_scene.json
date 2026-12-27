@@ -1,0 +1,300 @@
+{
+  "category": "render",
+  "description": "Render a saved scene with the path tracer and write the image as a PNG, JPEG, TIFF or OpenEXR\nfile, inside the call. Takes seconds to minutes, growing with the pixel count times\n`samples`; `start_render` renders in the background to a quality instead.",
+  "effects": [
+    "expensive",
+    "external"
+  ],
+  "name": "render_scene",
+  "output_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "What was rendered.",
+    "properties": {
+      "denoised": {
+        "description": "Whether the image was denoised.",
+        "type": "boolean"
+      },
+      "height_px": {
+        "description": "Image height in pixels.",
+        "format": "uint32",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "noise": {
+        "description": "How noisy the image was before any denoising: the typical error of a pixel relative\nto its brightness, 0.01 being 1 %. Absent below two samples.",
+        "format": "double",
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "path": {
+        "description": "The file written.",
+        "type": "string"
+      },
+      "samples": {
+        "description": "Samples per pixel taken.",
+        "format": "uint32",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "triangles": {
+        "description": "Triangles in the rendered model.",
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "warning": {
+        "description": "Why the scene's own environment image did not light the render, which the sun and\nsky lit instead; absent when nothing was amiss.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "width_px": {
+        "description": "Image width in pixels.",
+        "format": "uint32",
+        "minimum": 0,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "path",
+      "width_px",
+      "height_px",
+      "samples",
+      "noise",
+      "triangles",
+      "denoised"
+    ],
+    "title": "RenderSceneOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "Original": {
+        "description": "An imported file, kept byte for byte (ADR 05-08 §1). The bytes are stored once per hash in\nthe project file's blob tables, not in the entity, and an asset's original and sidecars\nstay there after opening until something reads them ([`Original::read`]). Two originals\nare equal when their name, hash and length are: not where their bytes are kept.",
+        "properties": {
+          "byte_len": {
+            "description": "The file's size in bytes.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "file_name": {
+            "description": "The file's name when it was imported, for example `tree.glb`.",
+            "type": "string"
+          },
+          "hash": {
+            "description": "BLAKE3 of the bytes, as 64 lowercase hex digits.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file_name",
+          "hash",
+          "byte_len"
+        ],
+        "type": "object"
+      },
+      "SceneEnvironment": {
+        "additionalProperties": false,
+        "description": "An environment image.",
+        "properties": {
+          "image": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Original"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The image itself, kept in the project once per file however many scenes use it, so the\nproject opens with its sky on any computer: filled by `set_scene_environment`, and when\na project from before it opens where `path` still reads. A command that changes `path`\nkeeps an image only when another scene already holds that file's."
+          },
+          "path": {
+            "description": "The image file, on the machine running Structa: an equirectangular panorama, 2:1,\nits top edge straight up. Radiance `.hdr` carries real light; PNG and JPEG also load.",
+            "maxLength": 4096,
+            "minLength": 1,
+            "type": "string"
+          },
+          "rotation_deg": {
+            "default": 0.0,
+            "description": "Turns the image about the vertical axis, in degrees; at 0 its centre is seen looking\nnorth. Default 0.",
+            "format": "double",
+            "maximum": 360.0,
+            "minimum": -360.0,
+            "type": "number"
+          },
+          "strength": {
+            "default": 1.0,
+            "description": "Brightness relative to the image's own values. Default 1.",
+            "format": "double",
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "type": "object"
+      },
+      "SceneId": {
+        "description": "A scene: its id (`scene_…`), its handle (`scene-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "SceneSun": {
+        "additionalProperties": false,
+        "description": "Where the sun stands and how bright it is.",
+        "properties": {
+          "azimuth_deg": {
+            "description": "The compass bearing of the sun in degrees: 0 is north (+Y), 90 east (+X).",
+            "format": "double",
+            "maximum": 360.0,
+            "minimum": -360.0,
+            "type": "number"
+          },
+          "elevation_deg": {
+            "description": "The sun's height above the horizon in degrees, 0 to 90.",
+            "format": "double",
+            "maximum": 90.0,
+            "minimum": 0.0,
+            "type": "number"
+          },
+          "haze": {
+            "description": "How hazy the air is, as Preetham's turbidity: 2 a very clear day, 2.5 (the default) a\nclear one, 6 a hazy one, 10 mist. Haze whitens the sky and reddens a low sun. Not read\nby a scene lit by an environment image, but for the sun's colour.",
+            "format": "double",
+            "maximum": 10.0,
+            "minimum": 2.0,
+            "type": "number"
+          },
+          "overcast": {
+            "description": "How overcast the sky is, 0 (the default) clear to 1 fully clouded: the sun's own light\ngoes and an even grey sky, brightest overhead, takes the blue one's place, so shadows\nsoften and vanish.",
+            "format": "double",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "type": "number"
+          },
+          "strength": {
+            "default": 1.0,
+            "description": "Brightness relative to the default sun; 0 turns the sun off. Default 1.",
+            "format": "double",
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "azimuth_deg",
+          "elevation_deg"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Render a saved scene with the path tracer and write the image as a PNG, JPEG, TIFF or OpenEXR\nfile, inside the call. Takes seconds to minutes, growing with the pixel count times\n`samples`; `start_render` renders in the background to a quality instead.",
+    "properties": {
+      "denoise": {
+        "default": null,
+        "description": "Remove the remaining noise with Open Image Denoise, which lets a render do with far\nfewer samples. Default: yes, where the denoiser is installed with Structa; `true` is\nrefused where it is not.",
+        "type": [
+          "boolean",
+          "null"
+        ]
+      },
+      "environment": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/SceneEnvironment"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "An image of the surroundings that lights the model and shows behind it, in place of\nthe daylight sky. Default: the scene's environment, if it has one."
+      },
+      "exposure_ev": {
+        "default": null,
+        "description": "Exposure in stops: each stop up doubles the image's brightness. Default: the\nscene's look, its exposure or else metered so the image's mean sits at middle grey.",
+        "format": "double",
+        "maximum": 16.0,
+        "minimum": -16.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "height_px": {
+        "description": "Image height in pixels.",
+        "format": "uint32",
+        "maximum": 8192,
+        "minimum": 16,
+        "type": "integer"
+      },
+      "originals_triangles": {
+        "description": "A cheaper render of a heavy model: how many triangles the imported assets' originals may\nhave together. The heaviest assets are left as the viewport shows them, as levels of\ndetail, a decimated copy, impostor cards or a box, until the rest fit; 0 renders every\nasset that way. Default: every asset renders from its original.",
+        "format": "uint64",
+        "minimum": 0,
+        "type": [
+          "integer",
+          "null"
+        ]
+      },
+      "path": {
+        "description": "Where to write the image, on the machine running Structa. The extension picks the\nformat: `.png`, `.jpg` or `.tif` for a picture after the view transform, `.exr` for\nscene-linear light with the base colour and normal beside it. An existing file is\nreplaced.",
+        "format": "structa-output-file",
+        "maxLength": 4096,
+        "minLength": 1,
+        "type": "string"
+      },
+      "samples": {
+        "default": 64,
+        "description": "Samples per pixel: more is smoother and slower. Default 64.",
+        "format": "uint32",
+        "maximum": 16384,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "scene": {
+        "$ref": "#/$defs/SceneId",
+        "description": "The scene to render: its camera, with the tags it hides hidden."
+      },
+      "sixteen_bit": {
+        "default": false,
+        "description": "Write a `.png` or `.tif` with 16 bits a channel, for grading the picture afterwards\nwithout bands. Default: 8 bits, dithered.",
+        "type": "boolean"
+      },
+      "sun": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/SceneSun"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "Where the sun stands. Default: the scene's sun, or else in the south-east, 44° up,\nas in the viewport."
+      },
+      "width_px": {
+        "description": "Image width in pixels.",
+        "format": "uint32",
+        "maximum": 8192,
+        "minimum": 16,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "scene",
+      "width_px",
+      "height_px",
+      "path"
+    ],
+    "title": "RenderSceneParams",
+    "type": "object"
+  }
+}

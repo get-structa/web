@@ -1,0 +1,109 @@
+{
+  "category": "performance",
+  "description": "Clear the cache of compressed textures on this computer's disk to free space. The project\nand its original images are not touched: a texture whose file was removed is compressed\nagain the next time it is drawn. `get_performance_stats` tells how much the cache takes; it\nalso keeps itself within a tenth of the disk's room without this.",
+  "effects": [
+    "read",
+    "external"
+  ],
+  "name": "purge_cache",
+  "output_schema": {
+    "$defs": {
+      "CacheUse": {
+        "description": "What the cache of compressed textures takes on disk.",
+        "properties": {
+          "bytes": {
+            "description": "The bytes they take.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "files": {
+            "description": "The files kept, one a texture.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "limit_bytes": {
+            "description": "The most bytes they may take, a tenth of the disk's room; past it the ones unused the\nlongest are removed. None where the system does not say how much room there is.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "files",
+          "bytes",
+          "limit_bytes"
+        ],
+        "type": "object"
+      },
+      "Removed": {
+        "description": "What was removed from the cache.",
+        "properties": {
+          "bytes": {
+            "description": "The bytes that freed.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "files": {
+            "description": "The files removed.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "files",
+          "bytes"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "What `purge_cache` returns.",
+    "properties": {
+      "left": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/CacheUse"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "What is left; none where this host keeps no cache."
+      },
+      "removed": {
+        "$ref": "#/$defs/Removed",
+        "description": "What was removed."
+      }
+    },
+    "required": [
+      "removed",
+      "left"
+    ],
+    "title": "PurgeCacheOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Clear the cache of compressed textures on this computer's disk to free space. The project\nand its original images are not touched: a texture whose file was removed is compressed\nagain the next time it is drawn. `get_performance_stats` tells how much the cache takes; it\nalso keeps itself within a tenth of the disk's room without this.",
+    "properties": {
+      "unused_days": {
+        "default": 0,
+        "description": "Remove only textures not drawn for this many days. Default 0: all of them.",
+        "format": "uint32",
+        "maximum": 3650,
+        "minimum": 0,
+        "type": "integer"
+      }
+    },
+    "title": "PurgeCacheParams",
+    "type": "object"
+  }
+}

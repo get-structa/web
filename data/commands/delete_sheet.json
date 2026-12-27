@@ -1,0 +1,54 @@
+{
+  "category": "view",
+  "description": "Delete a sheet. The drawing views placed on it stay.",
+  "effects": [
+    "modify",
+    "destructive"
+  ],
+  "name": "delete_sheet",
+  "output_schema": {
+    "$defs": {
+      "SheetId": {
+        "description": "Id of a sht (`sht_` followed by 26 Crockford base32 characters).",
+        "pattern": "^sht_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The sheet a command deleted.",
+    "properties": {
+      "sheet": {
+        "$ref": "#/$defs/SheetId",
+        "description": "The sheet deleted."
+      }
+    },
+    "required": [
+      "sheet"
+    ],
+    "title": "DeletedSheetOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "SheetId": {
+        "description": "A sheet: its id (`sht_…`), its handle (`sheet-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Delete a sheet. The drawing views placed on it stay.",
+    "properties": {
+      "sheet": {
+        "$ref": "#/$defs/SheetId",
+        "description": "The sheet."
+      }
+    },
+    "required": [
+      "sheet"
+    ],
+    "title": "DeleteSheetParams",
+    "type": "object"
+  }
+}

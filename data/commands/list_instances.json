@@ -1,0 +1,312 @@
+{
+  "category": "query",
+  "description": "List every instance with its definition, transform, bounds and volume.",
+  "effects": [
+    "read"
+  ],
+  "name": "list_instances",
+  "output_schema": {
+    "$defs": {
+      "DefinitionId": {
+        "description": "Id of a def (`def_` followed by 26 Crockford base32 characters).",
+        "pattern": "^def_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "DefinitionKind": {
+        "description": "Whether a definition is a group (placed once, copied on copy) or a component (shared by\nevery copy).",
+        "oneOf": [
+          {
+            "const": "group",
+            "description": "Geometry grouped once; exactly one instance places it.",
+            "type": "string"
+          },
+          {
+            "const": "component",
+            "description": "Reusable geometry; any number of instances share it.",
+            "type": "string"
+          }
+        ]
+      },
+      "ElementId": {
+        "description": "Id of a elem (`elem_` followed by 26 Crockford base32 characters).",
+        "pattern": "^elem_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "InstanceId": {
+        "description": "Id of a inst (`inst_` followed by 26 Crockford base32 characters).",
+        "pattern": "^inst_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "InstanceSummary": {
+        "description": "One instance in a listing.",
+        "properties": {
+          "bounds_mm": {
+            "description": "The model-space bounding box `[min, max]` in millimetres; absent for empty geometry.",
+            "items": {
+              "description": "A point [x, y, z] in millimetres; z is up.",
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 3,
+              "minItems": 3,
+              "type": "array"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "category": {
+            "description": "Its definition's category, such as `casework` (`set_category`); absent when it has\nnone.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "closed": {
+            "description": "Whether the geometry is a closed solid.",
+            "type": "boolean"
+          },
+          "component_type": {
+            "description": "The type of its component it takes (`set_instance_type`); absent when it takes none.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "copies": {
+            "description": "How many instances share the definition.",
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "definition": {
+            "$ref": "#/$defs/DefinitionId",
+            "description": "Its definition."
+          },
+          "faces": {
+            "description": "The definition's face count.",
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "hidden": {
+            "description": "Whether it is hidden.",
+            "type": "boolean"
+          },
+          "host": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ElementId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The element it sticks to and follows (`set_host`); absent when it sticks to none."
+          },
+          "instance": {
+            "$ref": "#/$defs/InstanceId",
+            "description": "The instance's id."
+          },
+          "kind": {
+            "$ref": "#/$defs/DefinitionKind",
+            "description": "Group or component."
+          },
+          "materials": {
+            "description": "The materials it shows in place of others; absent when it has none.",
+            "items": {
+              "$ref": "#/$defs/MaterialOverride"
+            },
+            "type": "array"
+          },
+          "more_tags": {
+            "description": "The tags it carries besides `tag`; absent when none.",
+            "items": {
+              "$ref": "#/$defs/TagId"
+            },
+            "type": "array"
+          },
+          "name": {
+            "description": "The definition's name.",
+            "type": "string"
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/DefinitionId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The definition it sits inside; absent at the top level. A nested instance's\ntransform and bounds are in that definition's coordinates."
+          },
+          "tag": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/TagId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The tag it carries, its first; absent when untagged."
+          },
+          "transform": {
+            "$ref": "#/$defs/Transform",
+            "description": "From definition to model coordinates."
+          },
+          "variant_of": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/DefinitionId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The component whose variant its definition is, when the copy shows its own parameter\nvalues; absent otherwise."
+          },
+          "volume_m3": {
+            "description": "The enclosed volume in cubic metres; 0 unless the geometry is closed.",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "instance",
+          "definition",
+          "name",
+          "kind",
+          "copies",
+          "transform",
+          "faces",
+          "closed",
+          "volume_m3",
+          "hidden"
+        ],
+        "type": "object"
+      },
+      "MaterialId": {
+        "description": "Id of a mat (`mat_` followed by 26 Crockford base32 characters).",
+        "pattern": "^mat_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "MaterialOverride": {
+        "description": "One material an instance shows in place of another.",
+        "properties": {
+          "material": {
+            "$ref": "#/$defs/MaterialId",
+            "description": "The material shown there instead."
+          },
+          "slot": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/MaterialId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The material it replaces, its slot; none for faces that show no material."
+          }
+        },
+        "required": [
+          "slot",
+          "material"
+        ],
+        "type": "object"
+      },
+      "TagId": {
+        "description": "Id of a tag (`tag_` followed by 26 Crockford base32 characters).",
+        "pattern": "^tag_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "Transform": {
+        "description": "An affine transform from definition to model coordinates: the images of the three axes\nand of the origin. Rotations, mirrors and non-uniform scales are all of this form.",
+        "properties": {
+          "origin_mm": {
+            "description": "Where the definition's origin lands, in millimetres.",
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "x_axis": {
+            "description": "Where the definition's x axis points, and its length the x scale.",
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "y_axis": {
+            "description": "Where the definition's y axis points.",
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "z_axis": {
+            "description": "Where the definition's z axis points.",
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          }
+        },
+        "required": [
+          "x_axis",
+          "y_axis",
+          "z_axis",
+          "origin_mm"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The project's instances.",
+    "properties": {
+      "instances": {
+        "description": "Instances in id order.",
+        "items": {
+          "$ref": "#/$defs/InstanceSummary"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "instances"
+    ],
+    "title": "ListInstancesOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "List every instance with its definition, transform, bounds and volume.",
+    "properties": {
+      "top_level_only": {
+        "default": false,
+        "description": "Only the instances at the top level, not those inside a group or component: the ones\nto move to move everything once. Default false.",
+        "type": "boolean"
+      }
+    },
+    "title": "ListInstancesParams",
+    "type": "object"
+  }
+}

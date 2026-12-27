@@ -1,0 +1,233 @@
+{
+  "category": "view",
+  "description": "Place a light. A warm downlight in a 2.6 m ceiling is\n`{\"position_mm\": [2000, 3000, 2550], \"shape\": {\"kind\": \"spot\", \"cone_deg\": 60}}`; a\nbare bulb is `{\"position_mm\": [...]}`.",
+  "effects": [
+    "modify"
+  ],
+  "limits": [
+    "The live view does not draw an area light's panel yet: it lights by it as a soft spot from its centre.",
+    "An area panel cannot be turned about its facing yet: its width runs level."
+  ],
+  "name": "create_light",
+  "output_schema": {
+    "$defs": {
+      "LightId": {
+        "description": "Id of a light (`light_` followed by 26 Crockford base32 characters).",
+        "pattern": "^light_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The light a command created or changed.",
+    "properties": {
+      "light": {
+        "$ref": "#/$defs/LightId",
+        "description": "The light."
+      },
+      "name": {
+        "description": "Its name.",
+        "type": "string"
+      }
+    },
+    "required": [
+      "light",
+      "name"
+    ],
+    "title": "LightOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "LightShape": {
+        "description": "How a light spreads its light.",
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "description": "The same in every direction, as a bare bulb.",
+            "properties": {
+              "kind": {
+                "const": "point",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "In a cone about its direction, as a spotlight or downlight.",
+            "properties": {
+              "cone_deg": {
+                "description": "The cone's full opening in degrees, 1 to 179.",
+                "format": "double",
+                "type": "number"
+              },
+              "kind": {
+                "const": "spot",
+                "type": "string"
+              },
+              "softness": {
+                "default": 0.25,
+                "description": "How much of the cone's edge fades out, 0 (a hard edge) to 1 (fading from the\naxis).",
+                "format": "double",
+                "type": "number"
+              }
+            },
+            "required": [
+              "kind",
+              "cone_deg"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "From one side of a rectangular panel, as a softbox, a lit ceiling panel or a strip\nlight: a Lambertian emitter facing its direction, its lumens the total it gives out.\nThe width runs along the horizontal across the direction, or along x for a panel\nfacing straight up or down; the height runs across the width.",
+            "properties": {
+              "height_mm": {
+                "description": "The panel's height in millimetres, 10 to 20,000.",
+                "format": "double",
+                "type": "number"
+              },
+              "kind": {
+                "const": "area",
+                "type": "string"
+              },
+              "turn_deg": {
+                "default": 0.0,
+                "description": "How far the panel is turned about its facing from that place, in degrees, -360 to\n360: from the width towards the height.",
+                "format": "double",
+                "type": "number"
+              },
+              "width_mm": {
+                "description": "The panel's width in millimetres, 10 to 20,000.",
+                "format": "double",
+                "type": "number"
+              }
+            },
+            "required": [
+              "kind",
+              "width_mm",
+              "height_mm"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "From one side of a round panel, as a ceiling disc or a pendant's diffuser: a\nLambertian emitter facing its direction, its lumens the total it gives out.",
+            "properties": {
+              "diameter_mm": {
+                "description": "The disc's diameter in millimetres, 10 to 20,000.",
+                "format": "double",
+                "type": "number"
+              },
+              "kind": {
+                "const": "disc",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "diameter_mm"
+            ],
+            "type": "object"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Place a light. A warm downlight in a 2.6 m ceiling is\n`{\"position_mm\": [2000, 3000, 2550], \"shape\": {\"kind\": \"spot\", \"cone_deg\": 60}}`; a\nbare bulb is `{\"position_mm\": [...]}`.",
+    "properties": {
+      "colour_k": {
+        "default": null,
+        "description": "Colour temperature in kelvin, 1500 to 15000. Default 2700, a warm lamp.",
+        "format": "double",
+        "maximum": 15000.0,
+        "minimum": 1500.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "direction": {
+        "default": null,
+        "description": "The direction it points in, any length but zero. Default straight down.",
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 3,
+        "minItems": 3,
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "ies_path": {
+        "default": null,
+        "description": "A photometric file (IES LM-63) on the machine running Structa that shapes the light.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "lumens": {
+        "default": null,
+        "description": "Luminous flux in lumens, 0 to 1,000,000. Default 800, a 60 W bulb's worth.",
+        "format": "double",
+        "maximum": 1000000.0,
+        "minimum": 0.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "name": {
+        "default": null,
+        "description": "Its name, unique among lights. Default `Light` and the next free number.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "position_mm": {
+        "description": "Where the light is, in model millimetres: the centre of its bulb.",
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 3,
+        "minItems": 3,
+        "type": "array"
+      },
+      "radius_mm": {
+        "default": null,
+        "description": "The glowing part's radius in millimetres, 1 to 1000: larger lights cast softer\nshadows. Default 25.",
+        "format": "double",
+        "maximum": 1000.0,
+        "minimum": 1.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "shape": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/LightShape"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "All round (`{\"kind\": \"point\"}`, the default), in a cone (`{\"kind\": \"spot\",\n\"cone_deg\": 60, \"softness\": 0.25}`) or from a panel facing `direction`\n(`{\"kind\": \"area\", \"width_mm\": 1200, \"height_mm\": 600}`)."
+      }
+    },
+    "required": [
+      "position_mm"
+    ],
+    "title": "CreateLightParams",
+    "type": "object"
+  }
+}

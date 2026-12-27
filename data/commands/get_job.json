@@ -1,0 +1,377 @@
+{
+  "category": "performance",
+  "description": "Get one background job: its state, progress, and its result or error once it has\nfinished.",
+  "effects": [
+    "read"
+  ],
+  "name": "get_job",
+  "output_schema": {
+    "$defs": {
+      "Actor": {
+        "description": "Who is acting: a person, a script, an external MCP client, the built-in assistant or a\nplugin (ADR 03-07 §3).",
+        "properties": {
+          "id": {
+            "description": "A name for the log, for example the MCP client's name.",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/$defs/ActorKind",
+            "description": "The kind of actor, which selects the permission policy."
+          }
+        },
+        "required": [
+          "kind",
+          "id"
+        ],
+        "type": "object"
+      },
+      "ActorKind": {
+        "description": "The kinds of actor.",
+        "oneOf": [
+          {
+            "const": "person",
+            "description": "A person using the desktop UI.",
+            "type": "string"
+          },
+          {
+            "const": "script",
+            "description": "A command script run by `structa-cli` or a test.",
+            "type": "string"
+          },
+          {
+            "const": "mcp_client",
+            "description": "An external MCP client.",
+            "type": "string"
+          },
+          {
+            "const": "agent",
+            "description": "The built-in assistant (ADR 03-09).",
+            "type": "string"
+          }
+        ]
+      },
+      "CommandError": {
+        "description": "A structured command error: a code, a message for people, the JSON Pointer of the offending\nparameter, a hint written for a model to act on, the entities involved, and fixes.",
+        "properties": {
+          "code": {
+            "$ref": "#/$defs/ErrorCode",
+            "description": "The stable error class."
+          },
+          "entities": {
+            "description": "The entities the failure is about. Boxed slices keep the error small, since every\ncommand returns it.",
+            "items": {
+              "$ref": "#/$defs/EntityRef"
+            },
+            "type": "array"
+          },
+          "fixes": {
+            "description": "Commands that would resolve it, best first.",
+            "items": {
+              "$ref": "#/$defs/Fix"
+            },
+            "type": "array"
+          },
+          "hint": {
+            "description": "What to do about it, for example \"the wall is 1200 mm long; the window needs at least\n1300 mm\".",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "description": "What went wrong, in one sentence.",
+            "type": "string"
+          },
+          "pointer": {
+            "description": "JSON Pointer to the parameter at fault, for example `/thickness_mm`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object"
+      },
+      "EntityRef": {
+        "description": "One entity as results describe it: what commands accept to name it, and what it is.",
+        "properties": {
+          "handle": {
+            "description": "Its handle (`wall-7`), if it has one: the project and the definitions and instances\nthat only show an element or an asset have none.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "Its typed id (`elem_01J…`).",
+            "type": "string"
+          },
+          "kind": {
+            "description": "What it is: `wall`, `door`, `window`, `slab` or `room` for an element, otherwise its\nkind (`level`, `element_type`, …).",
+            "type": "string"
+          },
+          "name": {
+            "description": "Its name, if its kind has names and it is not empty.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "kind"
+        ],
+        "type": "object"
+      },
+      "ErrorCode": {
+        "description": "The stable, machine-readable class of a command error. These names are API.",
+        "oneOf": [
+          {
+            "const": "unknown_command",
+            "description": "No command with this name is registered.",
+            "type": "string"
+          },
+          {
+            "const": "invalid_params",
+            "description": "The parameters do not match the schema or are out of range.",
+            "type": "string"
+          },
+          {
+            "const": "not_found",
+            "description": "A referenced entity does not exist.",
+            "type": "string"
+          },
+          {
+            "const": "rejected",
+            "description": "The parameters are well formed but the document does not allow the operation.",
+            "type": "string"
+          },
+          {
+            "const": "invariant_violated",
+            "description": "The draft would break a document invariant.",
+            "type": "string"
+          },
+          {
+            "const": "conflict",
+            "description": "The transaction's base moved and its changes could not be reapplied.",
+            "type": "string"
+          },
+          {
+            "const": "permission_denied",
+            "description": "The actor may not run this command.",
+            "type": "string"
+          },
+          {
+            "const": "cancelled",
+            "description": "The operation was cancelled.",
+            "type": "string"
+          },
+          {
+            "const": "no_such_transaction",
+            "description": "The transaction id is unknown, finished, or belongs to another actor.",
+            "type": "string"
+          },
+          {
+            "const": "nothing_to_undo",
+            "description": "There is no step to undo.",
+            "type": "string"
+          },
+          {
+            "const": "nothing_to_redo",
+            "description": "There is no undone step to redo.",
+            "type": "string"
+          },
+          {
+            "const": "storage_unavailable",
+            "description": "Storage cannot record commits; nothing is committed until it recovers (ADR 03-10).",
+            "type": "string"
+          },
+          {
+            "const": "internal",
+            "description": "A bug: the command panicked or broke an internal assumption. The draft was dropped.",
+            "type": "string"
+          }
+        ]
+      },
+      "Fix": {
+        "description": "A command that resolves a failure or a warning, ready to run as it is: the UI shows it as a\nbutton, and an agent calls it like any other command.",
+        "properties": {
+          "command": {
+            "description": "The command to run.",
+            "type": "string"
+          },
+          "label": {
+            "description": "What running it does, as a button says it (\"Delete its 3 elements, then the level\").",
+            "type": "string"
+          },
+          "params": {
+            "description": "Its parameters."
+          }
+        },
+        "required": [
+          "label",
+          "command",
+          "params"
+        ],
+        "type": "object"
+      },
+      "JobId": {
+        "description": "Id of a job (`job_` followed by 26 Crockford base32 characters).",
+        "pattern": "^job_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "JobPriority": {
+        "description": "Which jobs run first when several wait.",
+        "oneOf": [
+          {
+            "const": "interactive",
+            "description": "Work a person is waiting for; queued ahead of background work.",
+            "type": "string"
+          },
+          {
+            "const": "background",
+            "description": "Work nobody is waiting for.",
+            "type": "string"
+          }
+        ]
+      },
+      "JobState": {
+        "description": "Where a job is in its life (ADR 03-08 §5).",
+        "oneOf": [
+          {
+            "const": "queued",
+            "description": "Waiting for a free slot of its kind.",
+            "type": "string"
+          },
+          {
+            "const": "running",
+            "description": "Working, or waiting for the document to take its result.",
+            "type": "string"
+          },
+          {
+            "const": "paused",
+            "description": "Held by `pause_job` until `resume_job`.",
+            "type": "string"
+          },
+          {
+            "const": "completed",
+            "description": "Finished; `result` holds what it produced.",
+            "type": "string"
+          },
+          {
+            "const": "failed",
+            "description": "Finished with an error; `error` holds it.",
+            "type": "string"
+          },
+          {
+            "const": "cancelled",
+            "description": "Stopped by `cancel_job` or by the request that started it. Nothing was changed.",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "What a client sees of a job.",
+    "properties": {
+      "actor": {
+        "$ref": "#/$defs/Actor",
+        "description": "Who started it."
+      },
+      "error": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/CommandError"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "Why it failed, once `failed`."
+      },
+      "job": {
+        "$ref": "#/$defs/JobId",
+        "description": "The job's id."
+      },
+      "kind": {
+        "description": "The kind of work, for example `render` or `import`.",
+        "type": "string"
+      },
+      "message": {
+        "description": "What it is doing now, for people.",
+        "type": "string"
+      },
+      "priority": {
+        "$ref": "#/$defs/JobPriority",
+        "description": "Its priority in the queue."
+      },
+      "progress": {
+        "description": "How much is done, from 0 to 1.",
+        "format": "double",
+        "type": "number"
+      },
+      "queue_position": {
+        "description": "Its place among the waiting jobs, 0 being next; absent once it has started.",
+        "format": "uint",
+        "minimum": 0,
+        "type": [
+          "integer",
+          "null"
+        ]
+      },
+      "result": {
+        "description": "What it produced, once `completed`."
+      },
+      "state": {
+        "$ref": "#/$defs/JobState",
+        "description": "Where it is in its life."
+      },
+      "submitted_ms": {
+        "description": "When it was submitted, in milliseconds since the Unix epoch.",
+        "format": "uint64",
+        "minimum": 0,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "job",
+      "kind",
+      "state",
+      "priority",
+      "actor",
+      "progress",
+      "message",
+      "submitted_ms"
+    ],
+    "title": "JobInfo",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "JobId": {
+        "description": "Id of a job (`job_` followed by 26 Crockford base32 characters).",
+        "pattern": "^job_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Get one background job: its state, progress, and its result or error once it has\nfinished.",
+    "properties": {
+      "job": {
+        "$ref": "#/$defs/JobId",
+        "description": "The job, as returned by the command that started it or by `list_jobs`."
+      }
+    },
+    "required": [
+      "job"
+    ],
+    "title": "GetJobParams",
+    "type": "object"
+  }
+}

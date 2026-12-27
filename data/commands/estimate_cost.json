@@ -1,0 +1,331 @@
+{
+  "category": "performance",
+  "description": "Estimate what an `Expensive` call would cost before making it: each resource it needs\nagainst this machine's budget (GPU memory, peak RAM, triangles and draw calls per frame),\nwarnings about the work itself, a verdict (green, yellow or red), cheaper parameters to call\nthe same command with when the verdict is not green, and how long past runs took. The\ncall is checked as running it would check it, and nothing runs. Red does not forbid the\ncall; it says to look first.",
+  "effects": [
+    "read",
+    "external"
+  ],
+  "name": "estimate_cost",
+  "output_schema": {
+    "$defs": {
+      "Alternative": {
+        "description": "A cheaper call to run instead, with the verdict it would give.",
+        "properties": {
+          "params": {
+            "description": "The parameters to call the same command with."
+          },
+          "summary": {
+            "description": "What changes, for the person: \"as the proxy\", \"at 32 samples\".",
+            "type": "string"
+          },
+          "verdict": {
+            "$ref": "#/$defs/Verdict",
+            "description": "The verdict with these parameters."
+          }
+        },
+        "required": [
+          "summary",
+          "params",
+          "verdict"
+        ],
+        "type": "object"
+      },
+      "FrameEstimate": {
+        "description": "How long the viewport's frame takes now and would take after a change, before the viewport\nlowers its detail or effects to keep the frame rate. The GPU and the processor work side by\nside, so a frame takes as long as the slower of the two.",
+        "properties": {
+          "after_ms": {
+            "description": "Milliseconds a frame would take after the change.",
+            "format": "double",
+            "type": "number"
+          },
+          "learned": {
+            "description": "Whether this machine's own frames gave the figure; false when it rests on the table\nfor its class of GPU.",
+            "type": "boolean"
+          },
+          "now_ms": {
+            "description": "Milliseconds a frame takes now.",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "now_ms",
+          "after_ms",
+          "learned"
+        ],
+        "type": "object"
+      },
+      "Hint": {
+        "description": "A property of the work itself that deserves a warning on any machine.",
+        "properties": {
+          "detail": {
+            "description": "What was found, for the person.",
+            "type": "string"
+          },
+          "hint": {
+            "description": "What kind: `heavy_object`, `very_heavy_object`, `scene_impact`, `large_texture`,\n`hierarchy`, `materials` or `scale`.",
+            "type": "string"
+          },
+          "verdict": {
+            "$ref": "#/$defs/Verdict",
+            "description": "The least verdict it implies."
+          }
+        },
+        "required": [
+          "hint",
+          "detail",
+          "verdict"
+        ],
+        "type": "object"
+      },
+      "PastRuns": {
+        "description": "What past runs of the command took, or of the job it starts. Past runs may have been larger\nor smaller work; `expected_ms` allows for it.",
+        "properties": {
+          "count": {
+            "description": "How many runs finished since Structa started.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "expected_ms": {
+            "description": "How long this call would take at the median pace of the past runs, in milliseconds:\ntheir time for each unit of work, such as a triangle imported, times this call's.\n`null` for a command that does not report its work.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "p50_ms": {
+            "description": "The median, in milliseconds.",
+            "format": "double",
+            "type": "number"
+          },
+          "p95_ms": {
+            "description": "The 95th percentile, in milliseconds.",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "count",
+          "p50_ms",
+          "p95_ms",
+          "expected_ms"
+        ],
+        "type": "object"
+      },
+      "ResourceImpact": {
+        "description": "One resource's projected use against its budget.",
+        "properties": {
+          "budget": {
+            "description": "The budget, in the same unit.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "percent": {
+            "description": "`predicted` as a percentage of `budget`; `null` when the budget is unknown (zero).",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "predicted": {
+            "description": "The projected use, in bytes or counts.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "resource": {
+            "description": "`gpu_memory`, `ram_peak`, `memory` (the two as one pool on unified memory),\n`triangles` or `draw_calls`.",
+            "type": "string"
+          },
+          "verdict": {
+            "$ref": "#/$defs/Verdict",
+            "description": "This resource's verdict."
+          }
+        },
+        "required": [
+          "resource",
+          "predicted",
+          "budget",
+          "percent",
+          "verdict"
+        ],
+        "type": "object"
+      },
+      "Verdict": {
+        "description": "Green, yellow or red, ordered from best to worst.",
+        "oneOf": [
+          {
+            "const": "green",
+            "description": "Fine.",
+            "type": "string"
+          },
+          {
+            "const": "yellow",
+            "description": "Worth a look; cheaper calls are offered.",
+            "type": "string"
+          },
+          {
+            "const": "red",
+            "description": "Likely to slow the app down or fail.",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The result of `estimate_cost`.",
+    "properties": {
+      "alternatives": {
+        "description": "Cheaper calls to run instead, offered when the verdict is not green; none judges worse.",
+        "items": {
+          "$ref": "#/$defs/Alternative"
+        },
+        "type": "array"
+      },
+      "budget_is_estimated": {
+        "description": "Whether the GPU budget is estimated rather than measured.",
+        "type": "boolean"
+      },
+      "command": {
+        "description": "The command estimated.",
+        "type": "string"
+      },
+      "frame": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/FrameEstimate"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "The viewport's frame time now and after the change; `null` where no window draws, or\nwhere the command does not change what the view draws."
+      },
+      "hints": {
+        "description": "The work's own warnings.",
+        "items": {
+          "$ref": "#/$defs/Hint"
+        },
+        "type": "array"
+      },
+      "past_runs": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/PastRuns"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "What this command's past runs took; `null` before its first."
+      },
+      "resources": {
+        "description": "Each resource against its budget.",
+        "items": {
+          "$ref": "#/$defs/ResourceImpact"
+        },
+        "type": "array"
+      },
+      "verdict": {
+        "$ref": "#/$defs/Verdict",
+        "description": "The worst of the resource checks and the hints."
+      }
+    },
+    "required": [
+      "command",
+      "verdict",
+      "budget_is_estimated",
+      "resources",
+      "hints",
+      "alternatives",
+      "past_runs",
+      "frame"
+    ],
+    "title": "CostEstimate",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "BudgetParams": {
+        "additionalProperties": false,
+        "description": "Budgets to judge against instead of this machine's, for repeatable results (the golden\nscenario pins them, plan step 7).",
+        "properties": {
+          "draw_calls": {
+            "description": "Draw calls per frame the viewport can issue.",
+            "format": "uint64",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "gpu_mb": {
+            "description": "GPU memory the scene may use, in megabytes.",
+            "format": "uint64",
+            "maximum": 1048576,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "ram_free_mb": {
+            "description": "Free system RAM, in megabytes.",
+            "format": "uint64",
+            "maximum": 16777216,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "triangles": {
+            "description": "Triangles per frame the viewport can draw.",
+            "format": "uint64",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "unified": {
+            "default": false,
+            "description": "Whether GPU memory and RAM are one pool, as on integrated GPUs and Apple silicon;\nfalse when left out.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "gpu_mb",
+          "ram_free_mb",
+          "triangles",
+          "draw_calls"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Estimate what an `Expensive` call would cost before making it: each resource it needs\nagainst this machine's budget (GPU memory, peak RAM, triangles and draw calls per frame),\nwarnings about the work itself, a verdict (green, yellow or red), cheaper parameters to call\nthe same command with when the verdict is not green, and how long past runs took. The\ncall is checked as running it would check it, and nothing runs. Red does not forbid the\ncall; it says to look first.",
+    "properties": {
+      "budget": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/BudgetParams"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "Budgets to use instead of measuring this machine's. Default measured."
+      },
+      "command": {
+        "description": "The command to estimate: `import_asset`, `start_import`, `set_asset_representation`,\n`export_model` or `render_scene`.",
+        "maxLength": 64,
+        "minLength": 1,
+        "type": "string"
+      },
+      "params": {
+        "description": "Its parameters, as they would be passed to it."
+      }
+    },
+    "required": [
+      "command",
+      "params"
+    ],
+    "title": "EstimateCostParams",
+    "type": "object"
+  }
+}

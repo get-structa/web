@@ -1,0 +1,109 @@
+{
+  "category": "render",
+  "description": "List the AI pictures saved in the project, with the settings that painted each.",
+  "effects": [
+    "read"
+  ],
+  "name": "list_visualisations",
+  "output_schema": {
+    "$defs": {
+      "VisualisationId": {
+        "description": "Id of a vis (`vis_` followed by 26 Crockford base32 characters).",
+        "pattern": "^vis_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "VisualisationInfo": {
+        "description": "One saved picture.",
+        "properties": {
+          "name": {
+            "description": "Its name.",
+            "type": "string"
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/VisualisationId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The picture it is a version of: the one an edit, a workflow or an upscale started\nfrom. None for a picture painted or added from a view."
+          },
+          "prompt": {
+            "description": "The prompt it was painted from.",
+            "type": "string"
+          },
+          "provider": {
+            "description": "The provider that painted it.",
+            "type": "string"
+          },
+          "settings": {
+            "description": "The `generate_visualisation` parameters that painted it; pass them to that command to\npaint it again. A version's also hold `refine`: its parent and the edits made."
+          },
+          "size_px": {
+            "description": "Its width and height in pixels.",
+            "items": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "step": {
+            "description": "What made it from its parent, in a few words.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "variant": {
+            "description": "Which of its call's pictures it is, from 1.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "visualisation": {
+            "$ref": "#/$defs/VisualisationId",
+            "description": "The picture."
+          }
+        },
+        "required": [
+          "visualisation",
+          "name",
+          "size_px",
+          "prompt",
+          "provider",
+          "variant",
+          "settings"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The saved pictures.",
+    "properties": {
+      "visualisations": {
+        "description": "Each saved picture, in id order.",
+        "items": {
+          "$ref": "#/$defs/VisualisationInfo"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "visualisations"
+    ],
+    "title": "ListVisualisationsOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "List the AI pictures saved in the project, with the settings that painted each.",
+    "title": "ListVisualisationsParams",
+    "type": "object"
+  }
+}

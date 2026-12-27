@@ -1,0 +1,99 @@
+{
+  "category": "file",
+  "description": "Save the component an instance places to one file: its geometry, its parameters and\nnamed types, the groups and components nested in it, the materials their faces use with their texture\nmaps, the imported assets inside it with their original files, and the tags of the\ninstances inside it. An imported model's instance saves the model, with its original file,\nas a component of its name. An element's instance saves the element, with its parameters, type,\nlevel and the doors and windows it hosts. Load it into any project with `load_component`.\nExisting files are replaced.",
+  "effects": [
+    "external"
+  ],
+  "limits": [
+    "A door or window type's component is not saved yet; a load uses the type of the same name where the project has one, else a type that builds the plain frame."
+  ],
+  "name": "save_component",
+  "output_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "What a save wrote.",
+    "properties": {
+      "assets": {
+        "description": "The imported assets inside it.",
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "bytes": {
+        "description": "The file's size in bytes.",
+        "format": "uint64",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "definitions": {
+        "description": "The definitions written: the component and those nested in it.",
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "elements": {
+        "description": "The architectural elements saved: an element given, with the doors and windows it\nhosts.",
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "instances": {
+        "description": "The instances nested in them.",
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "materials": {
+        "description": "The materials their faces use.",
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "path": {
+        "description": "The file written.",
+        "type": "string"
+      }
+    },
+    "required": [
+      "path",
+      "definitions",
+      "instances",
+      "materials",
+      "assets",
+      "elements",
+      "bytes"
+    ],
+    "title": "SaveComponentOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "InstanceId": {
+        "description": "A instance: its id (`inst_…`), its handle (`instance-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Save the component an instance places to one file: its geometry, its parameters and\nnamed types, the groups and components nested in it, the materials their faces use with their texture\nmaps, the imported assets inside it with their original files, and the tags of the\ninstances inside it. An imported model's instance saves the model, with its original file,\nas a component of its name. An element's instance saves the element, with its parameters, type,\nlevel and the doors and windows it hosts. Load it into any project with `load_component`.\nExisting files are replaced.",
+    "properties": {
+      "instance": {
+        "$ref": "#/$defs/InstanceId",
+        "description": "An instance of the group or component to save; a group is saved as a component."
+      },
+      "path": {
+        "description": "Where to write the file, on the machine running Structa, for example\n`cabinet.component.json`.",
+        "format": "structa-output-file",
+        "maxLength": 4096,
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "instance",
+      "path"
+    ],
+    "title": "SaveComponentParams",
+    "type": "object"
+  }
+}

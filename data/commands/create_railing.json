@@ -1,0 +1,430 @@
+{
+  "category": "architecture",
+  "description": "Add a railing: a top rail on posts, with balusters between them, either along `path_mm`\non a level or up the flights of `stair` on its `side`. Up a stair that turns, it runs\nacross the landing on the inner side and around it on the outer.",
+  "effects": [
+    "modify"
+  ],
+  "limits": [
+    "Posts and balusters are square: other shapes, and a rail bent round its corners, are not supported yet.",
+    "Railings have no types yet, and do not follow a slab's edge by themselves."
+  ],
+  "name": "create_railing",
+  "output_schema": {
+    "$defs": {
+      "ElementId": {
+        "description": "Id of a elem (`elem_` followed by 26 Crockford base32 characters).",
+        "pattern": "^elem_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of commands that create or change elements: a list even for one element, so\nevery element command answers alike (ADR 03-02 \"Change (2026-12-23)\").",
+    "properties": {
+      "elements": {
+        "description": "The elements created or changed, in the order of the request.",
+        "items": {
+          "$ref": "#/$defs/ElementId"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "elements"
+    ],
+    "title": "ElementsOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "ElementId": {
+        "anyOf": [
+          {
+            "minLength": 1,
+            "type": "string"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "description": "A filter as query_entities takes it: `from`, `where`, `related`, `near`, `within_box`.",
+                "type": "object"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "An element: its id (`elem_…`), its handle (`wall-1`), its name, or `{\"query\": <filter>}` with the filter of query_entities selecting exactly one."
+      },
+      "LevelId": {
+        "description": "A level: its id (`level_…`), its handle (`level-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "Profile": {
+        "description": "The cross-section of a column or a beam. For a column `width_mm` runs along its\nrotation and `depth_mm` across it; for a beam `width_mm` runs across its axis and\n`depth_mm` down from its top. A steel section's plates are `flange_mm` thick across the\ndepth and its web `web_mm` thick across the width.",
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "description": "A rectangle.",
+            "properties": {
+              "depth_mm": {
+                "description": "The depth in millimetres.",
+                "maximum": 5000.0,
+                "minimum": 10.0,
+                "type": "number"
+              },
+              "shape": {
+                "const": "rectangle",
+                "type": "string"
+              },
+              "width_mm": {
+                "description": "The width in millimetres.",
+                "maximum": 5000.0,
+                "minimum": 10.0,
+                "type": "number"
+              }
+            },
+            "required": [
+              "shape",
+              "width_mm",
+              "depth_mm"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "A circle.",
+            "properties": {
+              "diameter_mm": {
+                "description": "The diameter in millimetres.",
+                "maximum": 5000.0,
+                "minimum": 10.0,
+                "type": "number"
+              },
+              "shape": {
+                "const": "circle",
+                "type": "string"
+              }
+            },
+            "required": [
+              "shape",
+              "diameter_mm"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "An I or H section: a flange along each end of the depth, joined by a web across the\nmiddle, as a steel beam or column is rolled or welded from three plates.",
+            "properties": {
+              "depth_mm": {
+                "description": "The depth over both flanges in millimetres.",
+                "maximum": 5000.0,
+                "minimum": 10.0,
+                "type": "number"
+              },
+              "flange_mm": {
+                "description": "Each flange's thickness in millimetres.",
+                "maximum": 1000.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              "shape": {
+                "const": "i_section",
+                "type": "string"
+              },
+              "web_mm": {
+                "description": "The web's thickness in millimetres.",
+                "maximum": 1000.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              "width_mm": {
+                "description": "The flanges' width in millimetres.",
+                "maximum": 5000.0,
+                "minimum": 10.0,
+                "type": "number"
+              }
+            },
+            "required": [
+              "shape",
+              "width_mm",
+              "depth_mm",
+              "flange_mm",
+              "web_mm"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "A channel (C or U): a flange along each end of the depth, joined by a web along one\nside of the width.",
+            "properties": {
+              "depth_mm": {
+                "description": "The depth over both flanges in millimetres.",
+                "maximum": 5000.0,
+                "minimum": 10.0,
+                "type": "number"
+              },
+              "flange_mm": {
+                "description": "Each flange's thickness in millimetres.",
+                "maximum": 1000.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              "shape": {
+                "const": "channel",
+                "type": "string"
+              },
+              "web_mm": {
+                "description": "The web's thickness in millimetres.",
+                "maximum": 1000.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              "width_mm": {
+                "description": "The flanges' width, web included, in millimetres.",
+                "maximum": 5000.0,
+                "minimum": 10.0,
+                "type": "number"
+              }
+            },
+            "required": [
+              "shape",
+              "width_mm",
+              "depth_mm",
+              "flange_mm",
+              "web_mm"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "A tee: one flange along the top of the depth, its web down the middle.",
+            "properties": {
+              "depth_mm": {
+                "description": "The depth, flange included, in millimetres.",
+                "maximum": 5000.0,
+                "minimum": 10.0,
+                "type": "number"
+              },
+              "flange_mm": {
+                "description": "The flange's thickness in millimetres.",
+                "maximum": 1000.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              "shape": {
+                "const": "tee",
+                "type": "string"
+              },
+              "web_mm": {
+                "description": "The web's thickness in millimetres.",
+                "maximum": 1000.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              "width_mm": {
+                "description": "The flange's width in millimetres.",
+                "maximum": 5000.0,
+                "minimum": 10.0,
+                "type": "number"
+              }
+            },
+            "required": [
+              "shape",
+              "width_mm",
+              "depth_mm",
+              "flange_mm",
+              "web_mm"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "An angle (L): a flange along the bottom of the depth and a web up one side of the\nwidth.",
+            "properties": {
+              "depth_mm": {
+                "description": "The web's height, flange included, in millimetres.",
+                "maximum": 5000.0,
+                "minimum": 10.0,
+                "type": "number"
+              },
+              "flange_mm": {
+                "description": "The flange's thickness in millimetres.",
+                "maximum": 1000.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              "shape": {
+                "const": "angle",
+                "type": "string"
+              },
+              "web_mm": {
+                "description": "The web's thickness in millimetres.",
+                "maximum": 1000.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              "width_mm": {
+                "description": "The flange's width, web included, in millimetres.",
+                "maximum": 5000.0,
+                "minimum": 10.0,
+                "type": "number"
+              }
+            },
+            "required": [
+              "shape",
+              "width_mm",
+              "depth_mm",
+              "flange_mm",
+              "web_mm"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "RailingInfill": {
+        "description": "What fills a railing between its posts.",
+        "oneOf": [
+          {
+            "const": "balusters",
+            "description": "Balusters, or nothing with a `null` gap.",
+            "type": "string"
+          },
+          {
+            "const": "glass",
+            "description": "Panes of the project's glazing between the posts.",
+            "type": "string"
+          }
+        ]
+      },
+      "RailingSide": {
+        "description": "The side of a stair's flights a railing runs along, looking up each flight. On a stair\nthat turns, the side it turns to is the inner one.",
+        "oneOf": [
+          {
+            "const": "left",
+            "description": "The left side.",
+            "type": "string"
+          },
+          {
+            "const": "right",
+            "description": "The right side.",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Add a railing: a top rail on posts, with balusters between them, either along `path_mm`\non a level or up the flights of `stair` on its `side`. Up a stair that turns, it runs\nacross the landing on the inner side and around it on the outer.",
+    "properties": {
+      "baluster_gap_mm": {
+        "default": 100.0,
+        "description": "The clear gap between balusters, in millimetres; `null` for posts and rail alone.\nDefault 100.",
+        "maximum": 1000.0,
+        "minimum": 20.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "base_offset_mm": {
+        "default": 0.0,
+        "description": "The path's height above the level, in millimetres, such as a gallery's floor.\nDefault 0.",
+        "maximum": 100000.0,
+        "minimum": -100000.0,
+        "type": "number"
+      },
+      "height_mm": {
+        "default": null,
+        "description": "The top of the rail above the floor or the nosings, in millimetres. Default 900 up\na stair, 1100 along a path.",
+        "maximum": 5000.0,
+        "minimum": 100.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "infill": {
+        "$ref": "#/$defs/RailingInfill",
+        "default": "balusters",
+        "description": "What is between the posts: `balusters` at the gap, or `glass` panes of the project's\nglazing. Default `balusters`."
+      },
+      "level": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/LevelId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "The level a railing along a path stands on. Default the stair's level; required\nwith `path_mm`."
+      },
+      "name": {
+        "default": null,
+        "description": "The name shown in the outliner. Default \"Railing\".",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "on_wall": {
+        "default": false,
+        "description": "Make it a handrail on brackets from the wall 50 mm to its `side`, with no posts and\nnothing under it. Default false.",
+        "type": "boolean"
+      },
+      "path_mm": {
+        "default": null,
+        "description": "The points it runs through on plan, in millimetres, at least 2. Not with `stair`.",
+        "items": {
+          "description": "A plan point [x, y] in millimetres.",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 1000,
+          "minItems": 2,
+          "type": "array"
+        },
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "rail": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/Profile"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "The handrail's profile, as for a beam, such as a circle of 42 mm. Default a square of\n50 mm."
+      },
+      "side": {
+        "$ref": "#/$defs/RailingSide",
+        "default": "left",
+        "description": "`left` or `right`: the side of each flight it runs along, looking up the flight; along a\npath with `on_wall`, the side the wall is on. Default `left`."
+      },
+      "stair": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/ElementId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "The stair to run up. Not with `path_mm`."
+      }
+    },
+    "title": "CreateRailingParams",
+    "type": "object"
+  }
+}

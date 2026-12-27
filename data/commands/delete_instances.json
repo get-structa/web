@@ -1,0 +1,62 @@
+{
+  "category": "geometry",
+  "description": "Delete instances. A definition goes with its last instance: always for a group, and for a\ncomponent once no copy is left, unless a door or window type fills its openings with it.",
+  "effects": [
+    "modify",
+    "destructive"
+  ],
+  "name": "delete_instances",
+  "output_schema": {
+    "$defs": {
+      "InstanceId": {
+        "description": "Id of a inst (`inst_` followed by 26 Crockford base32 characters).",
+        "pattern": "^inst_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of commands that change instances.",
+    "properties": {
+      "instances": {
+        "description": "The instances changed, in the order given.",
+        "items": {
+          "$ref": "#/$defs/InstanceId"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "instances"
+    ],
+    "title": "InstancesOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "InstanceId": {
+        "description": "A instance: its id (`inst_…`), its handle (`instance-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Delete instances. A definition goes with its last instance: always for a group, and for a\ncomponent once no copy is left, unless a door or window type fills its openings with it.",
+    "properties": {
+      "instances": {
+        "description": "The instances to delete.",
+        "items": {
+          "$ref": "#/$defs/InstanceId"
+        },
+        "maxItems": 10000,
+        "minItems": 1,
+        "type": "array"
+      }
+    },
+    "required": [
+      "instances"
+    ],
+    "title": "DeleteInstancesParams",
+    "type": "object"
+  }
+}

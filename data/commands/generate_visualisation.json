@@ -1,0 +1,420 @@
+{
+  "category": "render",
+  "description": "Paint pictures of a view with an image-generation model, in the background, and return the\njob's id at once. The job draws the view's guide images (`render_guides`), builds the\nprompt from the model unless one is given (`build_visualisation_prompt`), sends both to the\nprovider, and writes `variant-1.png`, `variant-2.png`, … into `out_dir` with\n`visualisation.json`, the settings that painted them. `get_job` reports its progress and\nits result; `cancel_job` stops it and the provider. The model is never changed.",
+  "effects": [
+    "read",
+    "expensive",
+    "external"
+  ],
+  "limits": [
+    "Stability AI follows only the strongest guide; several are not combined yet.",
+    "Pausing does not hold the provider while it paints yet; the job holds before and after."
+  ],
+  "name": "generate_visualisation",
+  "output_schema": {
+    "$defs": {
+      "JobId": {
+        "description": "Id of a job (`job_` followed by 26 Crockford base32 characters).",
+        "pattern": "^job_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The job that was started.",
+    "properties": {
+      "job": {
+        "$ref": "#/$defs/JobId",
+        "description": "The job; poll it with `get_job`."
+      }
+    },
+    "required": [
+      "job"
+    ],
+    "title": "GenerateVisualisationOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "GuidePass": {
+        "description": "One guide image.",
+        "oneOf": [
+          {
+            "const": "clay",
+            "description": "Every surface in one light grey, lit by the sun with its shadows over a soft fill;\nthe sky a lighter grey. For an image-to-image start or a line-art model.",
+            "type": "string"
+          },
+          {
+            "const": "depth",
+            "description": "Inverse depth, as MiDaS estimates it: the nearest surface white, a surface twice as\nfar mid grey, the sky black. For a depth model.",
+            "type": "string"
+          },
+          {
+            "const": "normal",
+            "description": "The shading normal in the camera's frame, each axis from -1 to 1 as 0 to 255: red\nright, green up, blue towards the camera. The sky black. For a normal-map model.",
+            "type": "string"
+          },
+          {
+            "const": "edges",
+            "description": "White lines on black where one object meets another or the sky, where a surface\nfolds by more than 30°, and where depth jumps. For a Canny or line-art model.",
+            "type": "string"
+          },
+          {
+            "const": "semantic",
+            "description": "Each surface in the ADE20K colour of what it is (wall, floor, door, window, …), as\nControlNet's segmentation models read. For a segmentation model.",
+            "type": "string"
+          },
+          {
+            "const": "material",
+            "description": "Each material in a colour of its own, listed in the result. For masks when refining\none material by inpainting.",
+            "type": "string"
+          },
+          {
+            "const": "colour",
+            "description": "Each surface in its material's base colour, lit by the sun as `clay` is, the sky a\npale blue: a quick picture of the view, to start an AI picture from without a render.",
+            "type": "string"
+          },
+          {
+            "const": "object",
+            "description": "Each object in a colour of its own, listed in the result with the object's id. For\nmasks when refining one object.",
+            "type": "string"
+          }
+        ]
+      },
+      "GuideWeight": {
+        "additionalProperties": false,
+        "description": "One guide image a picture follows, and how strongly.",
+        "properties": {
+          "pass": {
+            "$ref": "#/$defs/GuidePass",
+            "description": "The guide image."
+          },
+          "strength": {
+            "description": "How strongly the picture follows it, 0 to 2; 1 is the model's own weight.",
+            "format": "double",
+            "maximum": 2.0,
+            "minimum": 0.0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "pass",
+          "strength"
+        ],
+        "type": "object"
+      },
+      "ProviderSettings": {
+        "description": "Which image provider paints, and with which models.",
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "description": "A ComfyUI server, on this machine or another one on the network, started with\n`--listen`. It has no login: reach it over a private network, a VPN or an SSH tunnel.",
+            "properties": {
+              "checkpoint": {
+                "description": "The checkpoint file in its `models/checkpoints`, for example\n`sd_xl_base_1.0.safetensors`.",
+                "type": "string"
+              },
+              "controlnets": {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "description": "The ControlNet file in its `models/controlnet` for each guide used, for example\n`{\"depth\": \"controlnet-depth-sdxl-1.0.safetensors\"}`.",
+                "type": "object"
+              },
+              "kind": {
+                "const": "comfyui",
+                "type": "string"
+              },
+              "sampler": {
+                "default": "dpmpp_2m",
+                "description": "The sampler. Default `dpmpp_2m`.",
+                "type": "string"
+              },
+              "scheduler": {
+                "default": "karras",
+                "description": "The noise schedule. Default `karras`.",
+                "type": "string"
+              },
+              "upscaler": {
+                "description": "The upscale model file in its `models/upscale_models` that\n`upscale_visualisation` uses, for example `RealESRGAN_x4plus.pth`. Without one\nthe server cannot upscale.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "url": {
+                "description": "Its address, for example `http://192.168.1.40:8188`.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "url",
+              "checkpoint",
+              "controlnets"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Stability AI's image API, with the key stored on this machine (the credential store\nin the app, `STABILITY_API_KEY` for `structa-cli` and `structa-agentd`). It follows the\nstrongest guide only.",
+            "properties": {
+              "kind": {
+                "const": "stability",
+                "type": "string"
+              },
+              "url": {
+                "default": "https://api.stability.ai",
+                "description": "Its address. Default `https://api.stability.ai`.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "The Images API of OpenAI, or of a local or cloud server that speaks it, with the key\nstored on this machine (the credential store in the app, `OPENAI_API_KEY` for\n`structa-cli` and `structa-agentd`). It edits a picture from an instruction, a mask\nand reference pictures; it treats guide images as pictures to look at, not as exact\nconstraints, and takes no seed.",
+            "properties": {
+              "kind": {
+                "const": "openai",
+                "type": "string"
+              },
+              "model": {
+                "default": "gpt-image-2.6-flare",
+                "description": "The image model. Default `gpt-image-2.6-flare`.",
+                "type": "string"
+              },
+              "url": {
+                "default": "https://api.openai.com",
+                "description": "Its address. Default `https://api.openai.com`.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "One the person set up under a name on this machine, as `list_provider_presets` lists\nthem.",
+            "properties": {
+              "kind": {
+                "const": "preset",
+                "type": "string"
+              },
+              "name": {
+                "description": "Its name.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "name"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "SceneCamera": {
+        "description": "A scene's camera.",
+        "properties": {
+          "eye_mm": {
+            "description": "The eye, in millimetres.",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "f_number": {
+            "description": "The lens's f-number, for depth of field: things nearer or farther than `focus_mm`\nblur, the more the lower the number, as on a full-frame camera with the lens that\ngives `fov_y_deg`. Absent, every distance is sharp. A perspective view only. Older\nfiles load with none.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "focus_mm": {
+            "description": "How far ahead of the eye the plane in focus lies, in millimetres. Absent, the target\nis in focus. Read only with `f_number`.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "fov_y_deg": {
+            "description": "The vertical field of view in degrees.",
+            "format": "double",
+            "type": "number"
+          },
+          "parallel": {
+            "description": "Parallel projection rather than perspective.",
+            "type": "boolean"
+          },
+          "target_mm": {
+            "description": "The point looked at, in millimetres; in parallel projection the view is as tall as a\nperspective view is at this distance.",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "upright": {
+            "description": "Vertical correction, as an architect's shifted lens gives it: the camera is held\nlevel, so walls stay vertical, and its lens is shifted to frame the target as the\ntilted camera would. A perspective view looking at most 60° up or down only. Older\nfiles load without it.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "eye_mm",
+          "target_mm",
+          "fov_y_deg",
+          "parallel"
+        ],
+        "type": "object"
+      },
+      "SceneId": {
+        "description": "A scene: its id (`scene_…`), its handle (`scene-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Paint pictures of a view with an image-generation model, in the background, and return the\njob's id at once. The job draws the view's guide images (`render_guides`), builds the\nprompt from the model unless one is given (`build_visualisation_prompt`), sends both to the\nprovider, and writes `variant-1.png`, `variant-2.png`, … into `out_dir` with\n`visualisation.json`, the settings that painted them. `get_job` reports its progress and\nits result; `cancel_job` stops it and the provider. The model is never changed.",
+    "properties": {
+      "camera": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/SceneCamera"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "A camera to look through. Give this or `scene`."
+      },
+      "guidance": {
+        "default": 6.0,
+        "description": "How closely the pictures follow the prompt. Default 6.",
+        "format": "double",
+        "maximum": 30.0,
+        "minimum": 1.0,
+        "type": "number"
+      },
+      "guides": {
+        "default": [
+          {
+            "pass": "depth",
+            "strength": 0.6
+          },
+          {
+            "pass": "edges",
+            "strength": 0.4
+          }
+        ],
+        "description": "The guide images the pictures follow, each with a ControlNet in the provider's\nsettings. Default depth at 0.6 and edges at 0.4.",
+        "items": {
+          "$ref": "#/$defs/GuideWeight"
+        },
+        "maxItems": 4,
+        "minItems": 1,
+        "type": "array"
+      },
+      "height_px": {
+        "default": 768,
+        "description": "Picture height in pixels, a multiple of 8. Default 768.",
+        "format": "uint32",
+        "maximum": 2048,
+        "minimum": 256,
+        "type": "integer"
+      },
+      "negative_prompt": {
+        "default": null,
+        "description": "What the pictures must not show. Default: the one `build_visualisation_prompt` gives.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "notes": {
+        "default": "",
+        "description": "Words added after the prompt: a style, a season, people, planting.",
+        "maxLength": 2000,
+        "type": "string"
+      },
+      "out_dir": {
+        "description": "The folder the pictures, the guides (in `guides/`) and the settings are written to, on\nthe machine running Structa; created if missing. Files of an earlier run are replaced.",
+        "maxLength": 4096,
+        "minLength": 1,
+        "type": "string"
+      },
+      "prompt": {
+        "default": null,
+        "description": "The prompt. Default: the one `build_visualisation_prompt` builds for the view.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "provider": {
+        "$ref": "#/$defs/ProviderSettings",
+        "description": "Which provider paints, and with which models."
+      },
+      "scene": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/SceneId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "A saved scene to look through. Give this or `camera`."
+      },
+      "seed": {
+        "default": 1,
+        "description": "The noise of the first picture: the same seed and settings paint the same pictures.\nDefault 1.",
+        "format": "uint64",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "steps": {
+        "default": 30,
+        "description": "Denoising steps: more is slower and finer. Default 30.",
+        "format": "uint32",
+        "maximum": 150,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "variants": {
+        "default": 2,
+        "description": "How many pictures to paint. Default 2.",
+        "format": "uint32",
+        "maximum": 8,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "width_px": {
+        "default": 1024,
+        "description": "Picture width in pixels, a multiple of 8. Default 1024.",
+        "format": "uint32",
+        "maximum": 2048,
+        "minimum": 256,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "provider",
+      "out_dir"
+    ],
+    "title": "GenerateVisualisationParams",
+    "type": "object"
+  }
+}

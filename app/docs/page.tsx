@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Docs", description: ALL_DOCS[0].desc
 
 export default function DocsHome() {
   return (
-    <DocPage slug="introduction" source="site/content/docs/introduction.mdx">
+    <DocPage slug="introduction" source="content/docs/introduction.mdx">
       <Introduction />
     </DocPage>
   );

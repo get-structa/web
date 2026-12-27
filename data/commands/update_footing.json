@@ -1,0 +1,178 @@
+{
+  "category": "architecture",
+  "description": "Change a footing. Omitted fields stay as they are; one under a wall or column stays under\nit.",
+  "effects": [
+    "modify"
+  ],
+  "name": "update_footing",
+  "output_schema": {
+    "$defs": {
+      "ElementId": {
+        "description": "Id of a elem (`elem_` followed by 26 Crockford base32 characters).",
+        "pattern": "^elem_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of commands that create or change elements: a list even for one element, so\nevery element command answers alike (ADR 03-02 \"Change (2026-12-23)\").",
+    "properties": {
+      "elements": {
+        "description": "The elements created or changed, in the order of the request.",
+        "items": {
+          "$ref": "#/$defs/ElementId"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "elements"
+    ],
+    "title": "ElementsOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "BuildingMaterialId": {
+        "description": "A building material: its id (`bmat_…`), its handle (`building-material-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "ElementId": {
+        "anyOf": [
+          {
+            "minLength": 1,
+            "type": "string"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "description": "A filter as query_entities takes it: `from`, `where`, `related`, `near`, `within_box`.",
+                "type": "object"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "An element: its id (`elem_…`), its handle (`wall-1`), its name, or `{\"query\": <filter>}` with the filter of query_entities selecting exactly one."
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Change a footing. Omitted fields stay as they are; one under a wall or column stays under\nit.",
+    "properties": {
+      "building_material": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/BuildingMaterialId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "What it is made of; `null` for nothing named."
+      },
+      "element": {
+        "$ref": "#/$defs/ElementId",
+        "description": "The footing to change."
+      },
+      "length_mm": {
+        "default": null,
+        "description": "New length of a pad, in millimetres.",
+        "maximum": 100000.0,
+        "minimum": 50.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "name": {
+        "default": null,
+        "description": "New name.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "path_mm": {
+        "default": null,
+        "description": "A new path on plan, in millimetres, for a strip along a path.",
+        "items": {
+          "description": "A plan point [x, y] in millimetres.",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 1000,
+          "minItems": 2,
+          "type": "array"
+        },
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "position_mm": {
+        "default": null,
+        "description": "A new centre on plan, in millimetres, for a pad at a point.",
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "rotation_deg": {
+        "default": null,
+        "description": "A new turn, in degrees, for a pad at a point.",
+        "maximum": 360.0,
+        "minimum": -360.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "thickness_mm": {
+        "default": null,
+        "description": "New thickness, in millimetres.",
+        "maximum": 10000.0,
+        "minimum": 50.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "top_offset_mm": {
+        "default": null,
+        "description": "New height of its top, in millimetres, above what it carries or its level.",
+        "maximum": 100000.0,
+        "minimum": -100000.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "width_mm": {
+        "default": null,
+        "description": "New width, in millimetres.",
+        "maximum": 100000.0,
+        "minimum": 50.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "element"
+    ],
+    "title": "UpdateFootingParams",
+    "type": "object"
+  }
+}

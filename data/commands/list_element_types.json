@@ -1,0 +1,764 @@
+{
+  "category": "query",
+  "description": "List the element types with their parameters and how many elements use each, optionally\nof one kind.",
+  "effects": [
+    "read"
+  ],
+  "name": "list_element_types",
+  "output_schema": {
+    "$defs": {
+      "BuildingMaterialId": {
+        "description": "Id of a bmat (`bmat_` followed by 26 Crockford base32 characters).",
+        "pattern": "^bmat_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "DefinitionId": {
+        "description": "Id of a def (`def_` followed by 26 Crockford base32 characters).",
+        "pattern": "^def_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "ElementTypeId": {
+        "description": "Id of a etype (`etype_` followed by 26 Crockford base32 characters).",
+        "pattern": "^etype_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "ElementTypeSummary": {
+        "description": "One element type in a listing.",
+        "properties": {
+          "element_type": {
+            "$ref": "#/$defs/ElementTypeId",
+            "description": "The type's id."
+          },
+          "elements": {
+            "description": "How many elements are of the type.",
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "ifc_class": {
+            "description": "Its IFC class, such as `IfcWallType`.",
+            "type": "string"
+          },
+          "name": {
+            "description": "Its name.",
+            "type": "string"
+          },
+          "params": {
+            "$ref": "#/$defs/TypeParams",
+            "description": "Its kind and the parameters its elements share."
+          }
+        },
+        "required": [
+          "element_type",
+          "name",
+          "ifc_class",
+          "elements",
+          "params"
+        ],
+        "type": "object"
+      },
+      "Layer": {
+        "additionalProperties": false,
+        "description": "One layer of a wall or slab build-up.",
+        "properties": {
+          "building_material": {
+            "$ref": "#/$defs/BuildingMaterialId",
+            "description": "What the layer is made of."
+          },
+          "thickness_mm": {
+            "description": "Its thickness, in millimetres.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "building_material",
+          "thickness_mm"
+        ],
+        "type": "object"
+      },
+      "MaterialId": {
+        "description": "Id of a mat (`mat_` followed by 26 Crockford base32 characters).",
+        "pattern": "^mat_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "Profile": {
+        "description": "The cross-section of a column or a beam. For a column `width_mm` runs along its\nrotation and `depth_mm` across it; for a beam `width_mm` runs across its axis and\n`depth_mm` down from its top. A steel section's plates are `flange_mm` thick across the\ndepth and its web `web_mm` thick across the width.",
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "description": "A rectangle.",
+            "properties": {
+              "depth_mm": {
+                "description": "The depth in millimetres.",
+                "maximum": 5000.0,
+                "minimum": 10.0,
+                "type": "number"
+              },
+              "shape": {
+                "const": "rectangle",
+                "type": "string"
+              },
+              "width_mm": {
+                "description": "The width in millimetres.",
+                "maximum": 5000.0,
+                "minimum": 10.0,
+                "type": "number"
+              }
+            },
+            "required": [
+              "shape",
+              "width_mm",
+              "depth_mm"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "A circle.",
+            "properties": {
+              "diameter_mm": {
+                "description": "The diameter in millimetres.",
+                "maximum": 5000.0,
+                "minimum": 10.0,
+                "type": "number"
+              },
+              "shape": {
+                "const": "circle",
+                "type": "string"
+              }
+            },
+            "required": [
+              "shape",
+              "diameter_mm"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "An I or H section: a flange along each end of the depth, joined by a web across the\nmiddle, as a steel beam or column is rolled or welded from three plates.",
+            "properties": {
+              "depth_mm": {
+                "description": "The depth over both flanges in millimetres.",
+                "maximum": 5000.0,
+                "minimum": 10.0,
+                "type": "number"
+              },
+              "flange_mm": {
+                "description": "Each flange's thickness in millimetres.",
+                "maximum": 1000.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              "shape": {
+                "const": "i_section",
+                "type": "string"
+              },
+              "web_mm": {
+                "description": "The web's thickness in millimetres.",
+                "maximum": 1000.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              "width_mm": {
+                "description": "The flanges' width in millimetres.",
+                "maximum": 5000.0,
+                "minimum": 10.0,
+                "type": "number"
+              }
+            },
+            "required": [
+              "shape",
+              "width_mm",
+              "depth_mm",
+              "flange_mm",
+              "web_mm"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "A channel (C or U): a flange along each end of the depth, joined by a web along one\nside of the width.",
+            "properties": {
+              "depth_mm": {
+                "description": "The depth over both flanges in millimetres.",
+                "maximum": 5000.0,
+                "minimum": 10.0,
+                "type": "number"
+              },
+              "flange_mm": {
+                "description": "Each flange's thickness in millimetres.",
+                "maximum": 1000.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              "shape": {
+                "const": "channel",
+                "type": "string"
+              },
+              "web_mm": {
+                "description": "The web's thickness in millimetres.",
+                "maximum": 1000.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              "width_mm": {
+                "description": "The flanges' width, web included, in millimetres.",
+                "maximum": 5000.0,
+                "minimum": 10.0,
+                "type": "number"
+              }
+            },
+            "required": [
+              "shape",
+              "width_mm",
+              "depth_mm",
+              "flange_mm",
+              "web_mm"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "A tee: one flange along the top of the depth, its web down the middle.",
+            "properties": {
+              "depth_mm": {
+                "description": "The depth, flange included, in millimetres.",
+                "maximum": 5000.0,
+                "minimum": 10.0,
+                "type": "number"
+              },
+              "flange_mm": {
+                "description": "The flange's thickness in millimetres.",
+                "maximum": 1000.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              "shape": {
+                "const": "tee",
+                "type": "string"
+              },
+              "web_mm": {
+                "description": "The web's thickness in millimetres.",
+                "maximum": 1000.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              "width_mm": {
+                "description": "The flange's width in millimetres.",
+                "maximum": 5000.0,
+                "minimum": 10.0,
+                "type": "number"
+              }
+            },
+            "required": [
+              "shape",
+              "width_mm",
+              "depth_mm",
+              "flange_mm",
+              "web_mm"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "An angle (L): a flange along the bottom of the depth and a web up one side of the\nwidth.",
+            "properties": {
+              "depth_mm": {
+                "description": "The web's height, flange included, in millimetres.",
+                "maximum": 5000.0,
+                "minimum": 10.0,
+                "type": "number"
+              },
+              "flange_mm": {
+                "description": "The flange's thickness in millimetres.",
+                "maximum": 1000.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              "shape": {
+                "const": "angle",
+                "type": "string"
+              },
+              "web_mm": {
+                "description": "The web's thickness in millimetres.",
+                "maximum": 1000.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              "width_mm": {
+                "description": "The flange's width, web included, in millimetres.",
+                "maximum": 5000.0,
+                "minimum": 10.0,
+                "type": "number"
+              }
+            },
+            "required": [
+              "shape",
+              "width_mm",
+              "depth_mm",
+              "flange_mm",
+              "web_mm"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "TypeDepth": {
+        "additionalProperties": false,
+        "description": "Where the doors or windows of a type sit in the thickness of their walls.",
+        "properties": {
+          "distance_mm": {
+            "default": 0.0,
+            "description": "From that face in to the nearer side of the frame, in millimetres. 0, the default, is\nflush with the face; 0 for the middle.",
+            "type": "number"
+          },
+          "from": {
+            "$ref": "#/$defs/TypeDepthFrom",
+            "description": "What it is measured from."
+          }
+        },
+        "required": [
+          "from",
+          "distance_mm"
+        ],
+        "type": "object"
+      },
+      "TypeDepthFrom": {
+        "description": "The side of a wall a door or window type measures its depth from.",
+        "oneOf": [
+          {
+            "const": "exterior",
+            "description": "The face away from the space the level's walls enclose.",
+            "type": "string"
+          },
+          {
+            "const": "middle",
+            "description": "The middle of the wall's thickness.",
+            "type": "string"
+          },
+          {
+            "const": "interior",
+            "description": "The face towards that space.",
+            "type": "string"
+          }
+        ]
+      },
+      "TypeParams": {
+        "description": "The parameters the elements of a type share, by kind. Rooms have no type. A field another\nkind has is refused, so a door type given a `thickness_mm` is an error, not ignored.",
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "description": "A wall type.",
+            "properties": {
+              "finishes": {
+                "$ref": "#/$defs/WallFinishes",
+                "description": "The finishes painted on the two faces of its walls, where a wall has none of its own on\nthat face."
+              },
+              "is_external": {
+                "description": "Whether the wall is part of the building envelope (`Pset_WallCommon.IsExternal`).",
+                "type": "boolean"
+              },
+              "kind": {
+                "const": "wall",
+                "type": "string"
+              },
+              "layers": {
+                "description": "The build-up from the wall's left side to its right, looking from its start to its\nend; the thicknesses add up to `thickness_mm`. None is one layer of no building\nmaterial, the default.",
+                "items": {
+                  "$ref": "#/$defs/Layer"
+                },
+                "type": "array"
+              },
+              "thickness_mm": {
+                "description": "The wall's thickness, centred on its axis, in millimetres.",
+                "type": "number"
+              }
+            },
+            "required": [
+              "kind",
+              "thickness_mm",
+              "is_external"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "A door type.",
+            "properties": {
+              "component": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/DefinitionId"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The parametric component that fills each opening of the type: its `width` and\n`height` parameters are set to the opening's size, and its body takes the place of\nthe built-in frame (ADR 02-06 \"Door and window components\"). None, the default,\nbuilds the frame, leaf and glazing."
+              },
+              "component_type": {
+                "description": "The named type of `component` whose values the openings take before their size\n(ADR 02-09 \"Component types\"): the look, such as \"3 panes\" or \"Wide frame\", while the\nwidth and height stay each opening's own. None, the default, is the component as\ndrawn.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "depth": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/TypeDepth"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Where the openings of the type sit in the thickness of their walls. None, the default,\nis the middle, or where the component is drawn."
+              },
+              "height_mm": {
+                "description": "The opening's height, in millimetres.",
+                "type": "number"
+              },
+              "kind": {
+                "const": "door",
+                "type": "string"
+              },
+              "width_mm": {
+                "description": "The opening's width, in millimetres.",
+                "type": "number"
+              }
+            },
+            "required": [
+              "kind",
+              "width_mm",
+              "height_mm"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "A window type.",
+            "properties": {
+              "component": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/DefinitionId"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The parametric component that fills each opening of the type: its `width` and\n`height` parameters are set to the opening's size, and its body takes the place of\nthe built-in frame (ADR 02-06 \"Door and window components\"). None, the default,\nbuilds the frame, leaf and glazing."
+              },
+              "component_type": {
+                "description": "The named type of `component` whose values the openings take before their size\n(ADR 02-09 \"Component types\"): the look, such as \"3 panes\" or \"Wide frame\", while the\nwidth and height stay each opening's own. None, the default, is the component as\ndrawn.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "depth": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/TypeDepth"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Where the openings of the type sit in the thickness of their walls. None, the default,\nis the middle, or where the component is drawn."
+              },
+              "height_mm": {
+                "description": "The opening's height, in millimetres.",
+                "type": "number"
+              },
+              "kind": {
+                "const": "window",
+                "type": "string"
+              },
+              "width_mm": {
+                "description": "The opening's width, in millimetres.",
+                "type": "number"
+              }
+            },
+            "required": [
+              "kind",
+              "width_mm",
+              "height_mm"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "A slab type.",
+            "properties": {
+              "kind": {
+                "const": "slab",
+                "type": "string"
+              },
+              "layers": {
+                "description": "The build-up from the slab's top down; the thicknesses add up to `thickness_mm`. None\nis one layer of no building material, the default.",
+                "items": {
+                  "$ref": "#/$defs/Layer"
+                },
+                "type": "array"
+              },
+              "thickness_mm": {
+                "description": "The slab's thickness, below its top, in millimetres.",
+                "type": "number"
+              }
+            },
+            "required": [
+              "kind",
+              "thickness_mm"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "A column type.",
+            "properties": {
+              "building_material": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/BuildingMaterialId"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "What the members are made of. Its join priority decides where they meet walls and\nother members: a member wins over a wall of its priority or lower, a beam over a\ncolumn only of a higher one. None is the default priority, so members win over\nwalls without layers and columns over beams (ADR 02-06 \"Join priority of members\")."
+              },
+              "kind": {
+                "const": "column",
+                "type": "string"
+              },
+              "profile": {
+                "$ref": "#/$defs/Profile",
+                "description": "The cross-section."
+              }
+            },
+            "required": [
+              "kind",
+              "profile"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "A beam type.",
+            "properties": {
+              "building_material": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/BuildingMaterialId"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "What the members are made of. Its join priority decides where they meet walls and\nother members: a member wins over a wall of its priority or lower, a beam over a\ncolumn only of a higher one. None is the default priority, so members win over\nwalls without layers and columns over beams (ADR 02-06 \"Join priority of members\")."
+              },
+              "kind": {
+                "const": "beam",
+                "type": "string"
+              },
+              "profile": {
+                "$ref": "#/$defs/Profile",
+                "description": "The cross-section."
+              }
+            },
+            "required": [
+              "kind",
+              "profile"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "A ceiling type.",
+            "properties": {
+              "kind": {
+                "const": "ceiling",
+                "type": "string"
+              },
+              "thickness_mm": {
+                "description": "The thickness in millimetres.",
+                "type": "number"
+              }
+            },
+            "required": [
+              "kind",
+              "thickness_mm"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "A roof type.",
+            "properties": {
+              "kind": {
+                "const": "roof",
+                "type": "string"
+              },
+              "thickness_mm": {
+                "description": "The thickness in millimetres.",
+                "type": "number"
+              }
+            },
+            "required": [
+              "kind",
+              "thickness_mm"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "A stair type.",
+            "properties": {
+              "kind": {
+                "const": "stair",
+                "type": "string"
+              },
+              "tread_mm": {
+                "description": "Each tread's going, from riser to riser, in millimetres.",
+                "type": "number"
+              },
+              "width_mm": {
+                "description": "The flights' width in millimetres.",
+                "type": "number"
+              }
+            },
+            "required": [
+              "kind",
+              "width_mm",
+              "tread_mm"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "WallFinishes": {
+        "additionalProperties": false,
+        "description": "The materials painted on a wall's two faces, left and right looking from its start to\nits end; a side without one shows the wall's material, or its layer's surface.",
+        "properties": {
+          "left": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/MaterialId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The left face's finish."
+          },
+          "reveals": {
+            "description": "Whether each finish runs on into the openings' reveals, up to the frame. Default false:\nthe reveals show the wall's own material.",
+            "type": "boolean"
+          },
+          "right": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/MaterialId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The right face's finish."
+          }
+        },
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The listed element types.",
+    "properties": {
+      "element_types": {
+        "description": "Types by id.",
+        "items": {
+          "$ref": "#/$defs/ElementTypeSummary"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "element_types"
+    ],
+    "title": "ListElementTypesOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "TypeKind": {
+        "description": "A kind of element that has types.",
+        "oneOf": [
+          {
+            "const": "wall",
+            "description": "Walls.",
+            "type": "string"
+          },
+          {
+            "const": "door",
+            "description": "Doors.",
+            "type": "string"
+          },
+          {
+            "const": "window",
+            "description": "Windows.",
+            "type": "string"
+          },
+          {
+            "const": "slab",
+            "description": "Slabs.",
+            "type": "string"
+          },
+          {
+            "const": "column",
+            "description": "Columns.",
+            "type": "string"
+          },
+          {
+            "const": "beam",
+            "description": "Beams.",
+            "type": "string"
+          },
+          {
+            "const": "ceiling",
+            "description": "Ceilings.",
+            "type": "string"
+          },
+          {
+            "const": "roof",
+            "description": "Roofs.",
+            "type": "string"
+          },
+          {
+            "const": "stair",
+            "description": "Stairs.",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "List the element types with their parameters and how many elements use each, optionally\nof one kind.",
+    "properties": {
+      "kind": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/TypeKind"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "Only types of this kind: `wall`, `door`, `window` or `slab`."
+      }
+    },
+    "title": "ListElementTypesParams",
+    "type": "object"
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "category": "material",
+  "description": "Copy a material: the copy has every value and texture of the original and shows on\nnothing yet. Change it with `update_material`, and give it to things with\n`paint_faces`, `set_element_material` or `override_material`.",
+  "effects": [
+    "modify"
+  ],
+  "name": "duplicate_material",
+  "output_schema": {
+    "$defs": {
+      "MaterialId": {
+        "description": "Id of a mat (`mat_` followed by 26 Crockford base32 characters).",
+        "pattern": "^mat_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of commands that create or change one material.",
+    "properties": {
+      "material": {
+        "$ref": "#/$defs/MaterialId",
+        "description": "The material created or changed."
+      }
+    },
+    "required": [
+      "material"
+    ],
+    "title": "MaterialOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "MaterialId": {
+        "description": "A material: its id (`mat_…`), its handle (`material-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Copy a material: the copy has every value and texture of the original and shows on\nnothing yet. Change it with `update_material`, and give it to things with\n`paint_faces`, `set_element_material` or `override_material`.",
+    "properties": {
+      "material": {
+        "$ref": "#/$defs/MaterialId",
+        "description": "The material to copy."
+      },
+      "name": {
+        "default": null,
+        "description": "The copy's name. Default: the original's name with the first number from 2 that no\nmaterial has, such as \"Oak 2\".",
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "material"
+    ],
+    "title": "DuplicateMaterialParams",
+    "type": "object"
+  }
+}

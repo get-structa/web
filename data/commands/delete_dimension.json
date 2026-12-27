@@ -1,0 +1,54 @@
+{
+  "category": "view",
+  "description": "Delete a dimension.",
+  "effects": [
+    "modify",
+    "destructive"
+  ],
+  "name": "delete_dimension",
+  "output_schema": {
+    "$defs": {
+      "DimensionId": {
+        "description": "Id of a dim (`dim_` followed by 26 Crockford base32 characters).",
+        "pattern": "^dim_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The dimension a command deleted.",
+    "properties": {
+      "dimension": {
+        "$ref": "#/$defs/DimensionId",
+        "description": "The dimension deleted."
+      }
+    },
+    "required": [
+      "dimension"
+    ],
+    "title": "DeletedDimensionOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "DimensionId": {
+        "description": "A dimension: its id (`dim_…`), its handle (`dimension-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Delete a dimension.",
+    "properties": {
+      "dimension": {
+        "$ref": "#/$defs/DimensionId",
+        "description": "The dimension."
+      }
+    },
+    "required": [
+      "dimension"
+    ],
+    "title": "DeleteDimensionParams",
+    "type": "object"
+  }
+}

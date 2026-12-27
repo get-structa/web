@@ -1,0 +1,191 @@
+{
+  "category": "architecture",
+  "description": "Paint a material on roofs' undersides or edges, or both, over the roofs' own material:\nthe tiles stay on top while a vaulted room below shows plaster or boarding. The top keeps\nthe roof's material.",
+  "effects": [
+    "modify"
+  ],
+  "limits": [
+    "A finish is paint: a lining with its own thickness, such as plasterboard on battens, is not supported yet."
+  ],
+  "name": "set_roof_finish",
+  "output_schema": {
+    "$defs": {
+      "ElementId": {
+        "description": "Id of a elem (`elem_` followed by 26 Crockford base32 characters).",
+        "pattern": "^elem_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "FinishedRoof": {
+        "description": "One finished roof.",
+        "properties": {
+          "element": {
+            "$ref": "#/$defs/ElementId",
+            "description": "The roof."
+          },
+          "finishes": {
+            "$ref": "#/$defs/RoofFinishes",
+            "description": "Its finishes now."
+          }
+        },
+        "required": [
+          "element",
+          "finishes"
+        ],
+        "type": "object"
+      },
+      "MaterialId": {
+        "description": "Id of a mat (`mat_` followed by 26 Crockford base32 characters).",
+        "pattern": "^mat_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "RoofFinishes": {
+        "additionalProperties": false,
+        "description": "The materials painted on a roof's underside, with the linings of its skylights' shafts,\nand on its edges, the plumb faces along its outline; a surface without one shows the\nroof's material, so a vaulted room can show plaster under tiles.",
+        "properties": {
+          "edges": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/MaterialId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The edges' finish."
+          },
+          "underside": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/MaterialId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The underside's finish."
+          }
+        },
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The roofs a finish was set on.",
+    "properties": {
+      "roofs": {
+        "description": "Each roof with its finishes, in the order of the request.",
+        "items": {
+          "$ref": "#/$defs/FinishedRoof"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "roofs"
+    ],
+    "title": "SetRoofFinishOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "ElementId": {
+        "anyOf": [
+          {
+            "minLength": 1,
+            "type": "string"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "description": "A filter as query_entities takes it: `from`, `where`, `related`, `near`, `within_box`.",
+                "type": "object"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "An element: its id (`elem_…`), its handle (`wall-1`), its name, or `{\"query\": <filter>}` with the filter of query_entities selecting exactly one."
+      },
+      "MaterialId": {
+        "description": "A material: its id (`mat_…`), its handle (`material-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "RoofSurface": {
+        "description": "Which surface of a roof a finish goes on.",
+        "oneOf": [
+          {
+            "const": "underside",
+            "description": "The faces under its slopes, seen from the rooms below, and the linings of its\nskylights' shafts.",
+            "type": "string"
+          },
+          {
+            "const": "edges",
+            "description": "The plumb faces along its outline: fascias at the eaves, verges at gable ends.",
+            "type": "string"
+          },
+          {
+            "const": "both",
+            "description": "Both.",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Paint a material on roofs' undersides or edges, or both, over the roofs' own material:\nthe tiles stay on top while a vaulted room below shows plaster or boarding. The top keeps\nthe roof's material.",
+    "properties": {
+      "material": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/MaterialId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "The material to paint; null takes the finish off, so the surface shows the roof's own\nmaterial again."
+      },
+      "roofs": {
+        "anyOf": [
+          {
+            "items": {
+              "$ref": "#/$defs/ElementId"
+            },
+            "type": "array"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "description": "A filter as query_entities takes it: `from`, `where`, `related`, `near`, `within_box`.",
+                "type": "object"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "The roofs to finish.",
+        "maxItems": 1000,
+        "minItems": 1
+      },
+      "surface": {
+        "$ref": "#/$defs/RoofSurface",
+        "description": "The surface: `underside`, `edges` or `both`."
+      }
+    },
+    "required": [
+      "roofs",
+      "surface"
+    ],
+    "title": "SetRoofFinishParams",
+    "type": "object"
+  }
+}

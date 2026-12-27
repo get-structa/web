@@ -1,0 +1,232 @@
+{
+  "category": "geometry",
+  "description": "Lay a plan on a level at its real scale, to trace over: an image (PNG or JPEG) or a page\nof a PDF. Set the scale with two points and their real distance: on an image in pixels\nfrom its top-left corner (`points_px`), on a PDF page in millimetres on the paper from its\ntop-left corner (`points_mm`, as `view_pdf` gives positions). A PDF drawn to scale, as a\nCAD program exports it, takes its drawing scale instead (`scale`, 100 for 1:100). The\nfirst point, or the page's top-left corner when the scale is given, lands at `at_mm` on\nplan, and the plan turns by `rotation_deg` about it. It lies just below the level, faint,\nlocked and left out of renders. A scan stretched more one way than the other takes a\nsecond pair of points along a vertical dimension (`vertical_points_px`,\n`vertical_distance_mm`): the first pair then sets the scale across the image and the\nsecond the scale down it.",
+  "effects": [
+    "modify",
+    "external"
+  ],
+  "limits": [
+    "A PDF page lies as a picture, not yet as lines to snap to; a DWG or DXF plan is read with import_dwg."
+  ],
+  "name": "place_underlay",
+  "output_schema": {
+    "$defs": {
+      "InstanceId": {
+        "description": "Id of a inst (`inst_` followed by 26 Crockford base32 characters).",
+        "pattern": "^inst_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "MaterialId": {
+        "description": "Id of a mat (`mat_` followed by 26 Crockford base32 characters).",
+        "pattern": "^mat_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "What `place_underlay` made.",
+    "properties": {
+      "instance": {
+        "$ref": "#/$defs/InstanceId",
+        "description": "The locked instance that shows it; `delete_instances` removes it after\n`set_instance_lock` unlocks it."
+      },
+      "material": {
+        "$ref": "#/$defs/MaterialId",
+        "description": "The material that holds the image."
+      },
+      "scale_mm_per_px": {
+        "description": "Millimetres per pixel across the image it shows.",
+        "format": "double",
+        "type": "number"
+      },
+      "size_mm": {
+        "description": "Its size on plan, width and height in millimetres.",
+        "items": {
+          "format": "double",
+          "type": "number"
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": "array"
+      },
+      "vertical_scale_mm_per_px": {
+        "description": "Millimetres per pixel down the image it shows: the same as across it unless a vertical\npair of points set its own.",
+        "format": "double",
+        "type": "number"
+      }
+    },
+    "required": [
+      "instance",
+      "material",
+      "size_mm",
+      "scale_mm_per_px",
+      "vertical_scale_mm_per_px"
+    ],
+    "title": "PlaceUnderlayOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "LevelId": {
+        "description": "A level: its id (`level_…`), its handle (`level-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Lay a plan on a level at its real scale, to trace over: an image (PNG or JPEG) or a page\nof a PDF. Set the scale with two points and their real distance: on an image in pixels\nfrom its top-left corner (`points_px`), on a PDF page in millimetres on the paper from its\ntop-left corner (`points_mm`, as `view_pdf` gives positions). A PDF drawn to scale, as a\nCAD program exports it, takes its drawing scale instead (`scale`, 100 for 1:100). The\nfirst point, or the page's top-left corner when the scale is given, lands at `at_mm` on\nplan, and the plan turns by `rotation_deg` about it. It lies just below the level, faint,\nlocked and left out of renders. A scan stretched more one way than the other takes a\nsecond pair of points along a vertical dimension (`vertical_points_px`,\n`vertical_distance_mm`): the first pair then sets the scale across the image and the\nsecond the scale down it.",
+    "properties": {
+      "at_mm": {
+        "default": [
+          0.0,
+          0.0
+        ],
+        "description": "Where the first point lies on plan, in millimetres. Default `[0, 0]`.",
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": "array"
+      },
+      "distance_mm": {
+        "default": null,
+        "description": "The real distance between the two points, in millimetres.",
+        "maximum": 10000000.0,
+        "minimum": 1.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "level": {
+        "$ref": "#/$defs/LevelId",
+        "description": "The level it lies on."
+      },
+      "offset_mm": {
+        "default": -5.0,
+        "description": "Its height relative to the level, in millimetres; below 0 it lies under walls and\nfloors drawn on the level. Default -5.",
+        "maximum": 100000.0,
+        "minimum": -100000.0,
+        "type": "number"
+      },
+      "opacity": {
+        "default": 0.5,
+        "description": "How opaque it is, 0 to 1. Default 0.5.",
+        "format": "double",
+        "maximum": 1.0,
+        "minimum": 0.05,
+        "type": "number"
+      },
+      "page": {
+        "default": null,
+        "description": "For a PDF: the page, counted from 1. Default 1.",
+        "format": "uint",
+        "minimum": 1,
+        "type": [
+          "integer",
+          "null"
+        ]
+      },
+      "path": {
+        "description": "The image or PDF file: a path on the machine running Structa, or in a shared project a blob.",
+        "format": "structa-input-file",
+        "maxLength": 4096,
+        "minLength": 1,
+        "type": "string"
+      },
+      "points_mm": {
+        "default": null,
+        "description": "For a PDF page: two points on it, in millimetres on the paper from its top-left\ncorner, x right and y down.",
+        "items": {
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "points_px": {
+        "default": null,
+        "description": "For an image: two points on it, in pixels from its top-left corner, x right and y\ndown.",
+        "items": {
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "rotation_deg": {
+        "default": 0.0,
+        "description": "How far the image turns about the first point, anticlockwise in degrees; 0 keeps its\nx along the model's x. Default 0.",
+        "maximum": 360.0,
+        "minimum": -360.0,
+        "type": "number"
+      },
+      "scale": {
+        "default": null,
+        "description": "For a PDF page drawn to scale: the scale's denominator, 100 for 1:100, instead of\ntwo points.",
+        "format": "double",
+        "maximum": 100000.0,
+        "minimum": 1.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "vertical_distance_mm": {
+        "default": null,
+        "description": "The real distance between `vertical_points_px`, in millimetres; given with them.",
+        "maximum": 10000000.0,
+        "minimum": 1.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "vertical_points_px": {
+        "default": null,
+        "description": "For an image: two points on it along a vertical dimension, for a scan stretched\nunevenly: with them, `points_px` must lie along a horizontal dimension and sets the\nscale across the image, and these set the scale down it. Default none: one scale both\nways.",
+        "items": {
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": [
+          "array",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "path",
+      "level"
+    ],
+    "title": "PlaceUnderlayParams",
+    "type": "object"
+  },
+  "reads_files": true
+}

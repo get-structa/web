@@ -1,0 +1,61 @@
+{
+  "category": "geometry",
+  "description": "Delete guides, or every guide when none are named.",
+  "effects": [
+    "modify",
+    "destructive"
+  ],
+  "name": "delete_guides",
+  "output_schema": {
+    "$defs": {
+      "GuideId": {
+        "description": "Id of a guide (`guide_` followed by 26 Crockford base32 characters).",
+        "pattern": "^guide_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The guides a command deleted.",
+    "properties": {
+      "guides": {
+        "description": "The guides deleted.",
+        "items": {
+          "$ref": "#/$defs/GuideId"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "guides"
+    ],
+    "title": "DeleteGuidesOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "GuideId": {
+        "description": "A guide: its id (`guide_…`), its handle (`guide-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Delete guides, or every guide when none are named.",
+    "properties": {
+      "guides": {
+        "default": null,
+        "description": "The guides to delete; omit it to delete them all.",
+        "items": {
+          "$ref": "#/$defs/GuideId"
+        },
+        "type": [
+          "array",
+          "null"
+        ]
+      }
+    },
+    "title": "DeleteGuidesParams",
+    "type": "object"
+  }
+}

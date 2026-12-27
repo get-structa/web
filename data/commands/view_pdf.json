@@ -1,0 +1,212 @@
+{
+  "category": "file",
+  "description": "Look at a PDF page, or zoom into part of it: the part drawn as a picture, and the text\nthat stands there with its position, size and direction, read from the file itself.\nRead dimensions from the text, which is exact, rather than from the picture: an\narchitectural drawing's figures are too small to read on a whole sheet, so look at the\nwhole page first, then zoom into the regions that matter. Positions are millimetres on\nthe paper from its top-left corner; at a drawing scale of 1:100 each of them is 100 in\nthe building. A scanned page has pictures only, no text.",
+  "effects": [
+    "read",
+    "external"
+  ],
+  "name": "view_pdf",
+  "output_schema": {
+    "$defs": {
+      "PageImage": {
+        "description": "A picture in an answer.",
+        "properties": {
+          "base64": {
+            "description": "The file's bytes in standard base64. Over MCP and to the built-in assistant they come\nas an image instead, and this field is left out.",
+            "type": "string"
+          },
+          "media_type": {
+            "description": "The format: `image/png`.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "media_type",
+          "base64"
+        ],
+        "type": "object"
+      },
+      "Text": {
+        "description": "A piece of text on a page: a word or a run of words on one baseline.",
+        "properties": {
+          "angle_deg": {
+            "description": "Which way it reads, in degrees anticlockwise from left to right; 90 reads upwards.",
+            "format": "double",
+            "type": "number"
+          },
+          "at_mm": {
+            "description": "Where it starts, at its baseline, in millimetres from the page's top-left corner, x\nright and y down.",
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "height_mm": {
+            "description": "The height of its letters (the font size) in millimetres.",
+            "format": "double",
+            "type": "number"
+          },
+          "text": {
+            "description": "What it says.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "at_mm",
+          "height_mm",
+          "angle_deg"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "What `view_pdf` saw.",
+    "properties": {
+      "image": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/PageImage"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "The picture, unless it was not asked for."
+      },
+      "mm_per_px": {
+        "description": "Millimetres of paper each pixel covers.",
+        "format": "double",
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "more_text": {
+        "description": "How many more pieces of text the region holds past [`MAX_TEXTS`].",
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "page": {
+        "description": "The page drawn, from 1.",
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "page_size_mm": {
+        "description": "The page's width and height in millimetres.",
+        "items": {
+          "format": "double",
+          "type": "number"
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": "array"
+      },
+      "pages": {
+        "description": "How many pages the file has.",
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "region_mm": {
+        "description": "The part drawn, `[x0, y0, x1, y1]` in millimetres from the page's top-left corner.",
+        "items": {
+          "format": "double",
+          "type": "number"
+        },
+        "maxItems": 4,
+        "minItems": 4,
+        "type": "array"
+      },
+      "size_px": {
+        "description": "The picture's width and height in pixels.",
+        "items": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "text": {
+        "description": "The text that starts within the region, top to bottom, then left to right.",
+        "items": {
+          "$ref": "#/$defs/Text"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "pages",
+      "page",
+      "page_size_mm",
+      "region_mm",
+      "text"
+    ],
+    "title": "ViewPdfOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Look at a PDF page, or zoom into part of it: the part drawn as a picture, and the text\nthat stands there with its position, size and direction, read from the file itself.\nRead dimensions from the text, which is exact, rather than from the picture: an\narchitectural drawing's figures are too small to read on a whole sheet, so look at the\nwhole page first, then zoom into the regions that matter. Positions are millimetres on\nthe paper from its top-left corner; at a drawing scale of 1:100 each of them is 100 in\nthe building. A scanned page has pictures only, no text.",
+    "properties": {
+      "page": {
+        "default": 1,
+        "description": "The page, counted from 1. Default 1.",
+        "format": "uint",
+        "minimum": 1,
+        "type": "integer"
+      },
+      "path": {
+        "description": "The PDF file: a path on the machine running Structa, or in a shared project a blob.",
+        "format": "structa-input-file",
+        "maxLength": 4096,
+        "minLength": 1,
+        "type": "string"
+      },
+      "picture": {
+        "default": true,
+        "description": "Whether to draw the picture; `false` returns the text alone, which costs no image.\nDefault true.",
+        "type": "boolean"
+      },
+      "region": {
+        "default": null,
+        "description": "The part of the page to draw, `[x0, y0, x1, y1]` as fractions of its width and height\nfrom its top-left corner: `[0.5, 0, 1, 0.5]` is the top-right quarter. Default the\nwhole page.",
+        "items": {
+          "format": "double",
+          "type": "number"
+        },
+        "maxItems": 4,
+        "minItems": 4,
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "side_px": {
+        "default": 1568,
+        "description": "The picture's longer side in pixels. Default 1568, the most a model reads unscaled.",
+        "format": "uint32",
+        "maximum": 4096,
+        "minimum": 64,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "path"
+    ],
+    "title": "ViewPdfParams",
+    "type": "object"
+  },
+  "reads_files": true
+}

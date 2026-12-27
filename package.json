@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "sync-commands": "node scripts/sync-commands.mjs"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^5.3.1",

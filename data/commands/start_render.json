@@ -1,0 +1,609 @@
+{
+  "category": "render",
+  "description": "Start rendering a saved scene, or a camera, in the background with the path tracer and\nreturn the job's id at once. The render samples until the whole image is as smooth as `quality`\nasks, then denoises it and writes the file. `get_job` reports the samples taken and the\nnoise left, and its result once completed; `pause_job` holds it after the pass it is on,\nwith its samples kept,\nand `cancel_job` stops it with no file written. While it runs, its samples are saved\nbeside the image as `<path>.partial` every minute and when paused; a render stopped any\nother way, such as by closing the app or a crash, is not lost: start the same render\nagain (same scene or camera, size and path, model unchanged) and it goes on from those\nsamples, as `get_job`'s sample count shows. `render_scene` renders inside the call to a\nfixed sample count instead.",
+  "effects": [
+    "read",
+    "expensive",
+    "external"
+  ],
+  "limits": [
+    "It renders on the CPU where no graphics card is fitted. It does not yet keep its checkpoints in the project's cache folder: they sit beside the image as `<path>.partial`."
+  ],
+  "name": "start_render",
+  "output_schema": {
+    "$defs": {
+      "JobId": {
+        "description": "Id of a job (`job_` followed by 26 Crockford base32 characters).",
+        "pattern": "^job_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The job that was started.",
+    "properties": {
+      "job": {
+        "$ref": "#/$defs/JobId",
+        "description": "The job; poll it with `get_job`."
+      }
+    },
+    "required": [
+      "job"
+    ],
+    "title": "StartRenderOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "ColourBalance": {
+        "additionalProperties": false,
+        "description": "Lift, gamma and gain of a picture's red, green and blue, on the display's codes from 0 to\n1: what a colourist's three wheels set.",
+        "properties": {
+          "gain": {
+            "default": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "description": "What the picture is multiplied by, 0.1 to 4 each. Default 1.",
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "gamma": {
+            "default": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "description": "The mid-tones' gamma, 0.2 to 5 each: above 1 lightens them, black and white stay.\nDefault 1.",
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "lift": {
+            "default": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "description": "What is added at black, fading to nothing at white, -0.5 to 0.5 each. Default 0.",
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "LookupTable": {
+        "additionalProperties": false,
+        "description": "A colour lookup table, as grading programs and film emulations write them.",
+        "properties": {
+          "file": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Original"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The file itself, kept in the project once however many scenes use it, so the project\nopens with its grade on any computer: filled by `set_scene_lookup_table`. A command\nthat changes `path` keeps one only when another scene already holds that file's."
+          },
+          "path": {
+            "description": "The file, on the machine running Structa: a `.cube` file with a 3D table of 2 to 65\ncolours each way, made for sRGB or Rec. 709 pictures.",
+            "maxLength": 4096,
+            "minLength": 1,
+            "type": "string"
+          },
+          "strength": {
+            "default": 1.0,
+            "description": "How much of the table's colours is mixed in, 0 to 1. Default 1.",
+            "format": "double",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "type": "object"
+      },
+      "Original": {
+        "description": "An imported file, kept byte for byte (ADR 05-08 §1). The bytes are stored once per hash in\nthe project file's blob tables, not in the entity, and an asset's original and sidecars\nstay there after opening until something reads them ([`Original::read`]). Two originals\nare equal when their name, hash and length are: not where their bytes are kept.",
+        "properties": {
+          "byte_len": {
+            "description": "The file's size in bytes.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "file_name": {
+            "description": "The file's name when it was imported, for example `tree.glb`.",
+            "type": "string"
+          },
+          "hash": {
+            "description": "BLAKE3 of the bytes, as 64 lowercase hex digits.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file_name",
+          "hash",
+          "byte_len"
+        ],
+        "type": "object"
+      },
+      "Quality": {
+        "description": "How finished a render must look, which sets the noise it stops at and the samples it\ntakes at most.",
+        "oneOf": [
+          {
+            "const": "draft",
+            "description": "A quick look: stops at 5 % noise, at most 256 samples.",
+            "type": "string"
+          },
+          {
+            "const": "presentation",
+            "description": "For showing: stops at 2 % noise, at most 2048 samples.",
+            "type": "string"
+          },
+          {
+            "const": "final",
+            "description": "For print and close study: stops at 1 % noise, at most 16 384 samples.",
+            "type": "string"
+          }
+        ]
+      },
+      "SceneCamera": {
+        "description": "A scene's camera.",
+        "properties": {
+          "eye_mm": {
+            "description": "The eye, in millimetres.",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "f_number": {
+            "description": "The lens's f-number, for depth of field: things nearer or farther than `focus_mm`\nblur, the more the lower the number, as on a full-frame camera with the lens that\ngives `fov_y_deg`. Absent, every distance is sharp. A perspective view only. Older\nfiles load with none.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "focus_mm": {
+            "description": "How far ahead of the eye the plane in focus lies, in millimetres. Absent, the target\nis in focus. Read only with `f_number`.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "fov_y_deg": {
+            "description": "The vertical field of view in degrees.",
+            "format": "double",
+            "type": "number"
+          },
+          "parallel": {
+            "description": "Parallel projection rather than perspective.",
+            "type": "boolean"
+          },
+          "target_mm": {
+            "description": "The point looked at, in millimetres; in parallel projection the view is as tall as a\nperspective view is at this distance.",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "upright": {
+            "description": "Vertical correction, as an architect's shifted lens gives it: the camera is held\nlevel, so walls stay vertical, and its lens is shifted to frame the target as the\ntilted camera would. A perspective view looking at most 60° up or down only. Older\nfiles load without it.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "eye_mm",
+          "target_mm",
+          "fov_y_deg",
+          "parallel"
+        ],
+        "type": "object"
+      },
+      "SceneEnvironment": {
+        "additionalProperties": false,
+        "description": "An environment image.",
+        "properties": {
+          "image": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Original"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The image itself, kept in the project once per file however many scenes use it, so the\nproject opens with its sky on any computer: filled by `set_scene_environment`, and when\na project from before it opens where `path` still reads. A command that changes `path`\nkeeps an image only when another scene already holds that file's."
+          },
+          "path": {
+            "description": "The image file, on the machine running Structa: an equirectangular panorama, 2:1,\nits top edge straight up. Radiance `.hdr` carries real light; PNG and JPEG also load.",
+            "maxLength": 4096,
+            "minLength": 1,
+            "type": "string"
+          },
+          "rotation_deg": {
+            "default": 0.0,
+            "description": "Turns the image about the vertical axis, in degrees; at 0 its centre is seen looking\nnorth. Default 0.",
+            "format": "double",
+            "maximum": 360.0,
+            "minimum": -360.0,
+            "type": "number"
+          },
+          "strength": {
+            "default": 1.0,
+            "description": "Brightness relative to the image's own values. Default 1.",
+            "format": "double",
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "type": "object"
+      },
+      "SceneId": {
+        "description": "A scene: its id (`scene_…`), its handle (`scene-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "SceneLook": {
+        "additionalProperties": false,
+        "description": "How a scene's picture is exposed and balanced, as a camera body would (ADR 04-10 \"What\nthe scene's look builds\"). Every renderer reads it the same way: Live, `start_render`,\n`render_scene` and `capture_view`.",
+        "properties": {
+          "balance": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ColourBalance"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Lift, gamma and gain of each channel, after the curve. Absent, none."
+          },
+          "blades": {
+            "description": "The aperture's blades, 3 to 12, which set the streaks: one a blade when they are even,\ntwo when they are odd. Default 6.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "bloom": {
+            "default": 0.04,
+            "description": "How strongly bright light glows into its surroundings, as through a real lens: the\nshare of each pixel taken by the blurred image, from 0 (none) to 1. Default 0.04.",
+            "format": "double",
+            "type": "number"
+          },
+          "compensation_ev": {
+            "default": 0.0,
+            "description": "Stops added to a metered exposure, to keep a bright or dark scene bright or dark.\nDefault 0. Not read with `exposure_ev`.",
+            "format": "double",
+            "type": "number"
+          },
+          "contrast": {
+            "default": 1.0,
+            "description": "How far the picture's tones spread from its middle grey, as a grade does: 1 (the\ndefault) keeps them, above 1 deepens shadows and lifts lights, below 1 flattens.",
+            "format": "double",
+            "type": "number"
+          },
+          "exposure_ev": {
+            "description": "Exposure in stops: each stop up doubles the picture's brightness. Absent, the\npicture is metered, so that its mean brightness, taken over the logarithm of its\npixels, sits at a middle grey of 18 %.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "flare": {
+            "description": "How strongly lamps and the sun leave ghosts across the picture by reflecting inside\nthe lens, 0 (the default) to 1.",
+            "format": "double",
+            "type": "number"
+          },
+          "lut": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/LookupTable"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A lookup table that ends the grade. Absent, none. Final renders, Live and path-traced\ncaptures read it; the raster view shows the picture without it."
+          },
+          "saturation": {
+            "default": 1.0,
+            "description": "How strong the picture's colours are: 1 (the default) keeps them, 0 is black and\nwhite, above 1 strengthens them.",
+            "format": "double",
+            "type": "number"
+          },
+          "streaks": {
+            "description": "How strongly lamps, glints and the sun draw streaks through the corners of the lens's\naperture, 0 (the default) to 1.",
+            "format": "double",
+            "type": "number"
+          },
+          "tone": {
+            "$ref": "#/$defs/Tone",
+            "default": "neutral",
+            "description": "The curve that takes the picture's light to the screen. Default `\"neutral\"`."
+          },
+          "white_balance_k": {
+            "default": 6500.0,
+            "description": "The colour temperature that shows as white, in kelvin: 6500 (the default) for\ndaylight, about 2700 for a room lit by warm lamps.",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "SceneSun": {
+        "additionalProperties": false,
+        "description": "Where the sun stands and how bright it is.",
+        "properties": {
+          "azimuth_deg": {
+            "description": "The compass bearing of the sun in degrees: 0 is north (+Y), 90 east (+X).",
+            "format": "double",
+            "maximum": 360.0,
+            "minimum": -360.0,
+            "type": "number"
+          },
+          "elevation_deg": {
+            "description": "The sun's height above the horizon in degrees, 0 to 90.",
+            "format": "double",
+            "maximum": 90.0,
+            "minimum": 0.0,
+            "type": "number"
+          },
+          "haze": {
+            "description": "How hazy the air is, as Preetham's turbidity: 2 a very clear day, 2.5 (the default) a\nclear one, 6 a hazy one, 10 mist. Haze whitens the sky and reddens a low sun. Not read\nby a scene lit by an environment image, but for the sun's colour.",
+            "format": "double",
+            "maximum": 10.0,
+            "minimum": 2.0,
+            "type": "number"
+          },
+          "overcast": {
+            "description": "How overcast the sky is, 0 (the default) clear to 1 fully clouded: the sun's own light\ngoes and an even grey sky, brightest overhead, takes the blue one's place, so shadows\nsoften and vanish.",
+            "format": "double",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "type": "number"
+          },
+          "strength": {
+            "default": 1.0,
+            "description": "Brightness relative to the default sun; 0 turns the sun off. Default 1.",
+            "format": "double",
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "azimuth_deg",
+          "elevation_deg"
+        ],
+        "type": "object"
+      },
+      "Tone": {
+        "description": "The view transform that takes a scene's light to the screen (ADR 04-10 \"What the\nimage grade builds\").",
+        "oneOf": [
+          {
+            "const": "neutral",
+            "description": "Khronos PBR Neutral: materials keep their colours, and only highlights are rolled\noff towards white. Suits material and product shots.",
+            "type": "string"
+          },
+          {
+            "const": "agx",
+            "description": "AgX: a filmic curve with a long roll-off; bright light fades to white without\nskewing hue, as film does. Suits sunlit and lamp-lit views.",
+            "type": "string"
+          },
+          {
+            "const": "agx_punchy",
+            "description": "AgX with deeper shadows and stronger colours.",
+            "type": "string"
+          },
+          {
+            "const": "agx_golden",
+            "description": "AgX warmed towards gold, as in the last light of a day.",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Start rendering a saved scene, or a camera, in the background with the path tracer and\nreturn the job's id at once. The render samples until the whole image is as smooth as `quality`\nasks, then denoises it and writes the file. `get_job` reports the samples taken and the\nnoise left, and its result once completed; `pause_job` holds it after the pass it is on,\nwith its samples kept,\nand `cancel_job` stops it with no file written. While it runs, its samples are saved\nbeside the image as `<path>.partial` every minute and when paused; a render stopped any\nother way, such as by closing the app or a crash, is not lost: start the same render\nagain (same scene or camera, size and path, model unchanged) and it goes on from those\nsamples, as `get_job`'s sample count shows. `render_scene` renders inside the call to a\nfixed sample count instead.",
+    "properties": {
+      "camera": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/SceneCamera"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "A camera to render from instead of a scene's, with the model as it is shown now."
+      },
+      "denoise": {
+        "default": null,
+        "description": "Remove the noise left with Open Image Denoise. Default: yes, where the\ndenoiser is installed with Structa; `true` is refused where it is not.",
+        "type": [
+          "boolean",
+          "null"
+        ]
+      },
+      "environment": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/SceneEnvironment"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "An image of the surroundings that lights the model and shows behind it, in place of\nthe daylight sky. Default: the scene's environment, if it has one."
+      },
+      "exposure_ev": {
+        "default": null,
+        "description": "Exposure in stops: each stop up doubles the image's brightness. Default: the\nscene's look, its exposure or else metered so the image's mean sits at middle grey;\na camera's render is metered.",
+        "format": "double",
+        "maximum": 16.0,
+        "minimum": -16.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "height_px": {
+        "description": "Image height in pixels.",
+        "format": "uint32",
+        "maximum": 8192,
+        "minimum": 16,
+        "type": "integer"
+      },
+      "look": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/SceneLook"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "How the picture is exposed and balanced: its exposure, set or metered, white balance\nand bloom, as `update_scene` sets a scene's look. Default: the scene's look; a\ncamera's render is metered in daylight white. `exposure_ev`, given, sets the exposure."
+      },
+      "machine": {
+        "default": null,
+        "description": "The machine that draws it, by a name `list_render_machines` gives, for this computer to\nshow and write. Default: this computer. The scene is sent there over the person's SSH.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "max_samples": {
+        "default": null,
+        "description": "The samples per pixel to stop at, if fewer than the quality's own limit.",
+        "format": "uint32",
+        "maximum": 16384,
+        "minimum": 1,
+        "type": [
+          "integer",
+          "null"
+        ]
+      },
+      "originals_triangles": {
+        "description": "A cheaper render of a heavy model: how many triangles the imported assets' originals may\nhave together. The heaviest assets are left as the viewport shows them, as levels of\ndetail, a decimated copy, impostor cards or a box, until the rest fit; 0 renders every\nasset that way. Default: every asset renders from its original.",
+        "format": "uint64",
+        "minimum": 0,
+        "type": [
+          "integer",
+          "null"
+        ]
+      },
+      "path": {
+        "description": "Where to write the image, on the machine running Structa. The extension picks the\nformat: `.png`, `.jpg` or `.tif` for a picture after the view transform, `.exr` for\nscene-linear light with the base colour and normal beside it, and the image before\ndenoising. An existing file is replaced. While the render runs, its checkpoint is\nkept beside it as `<path>.partial`.",
+        "format": "structa-output-file",
+        "maxLength": 4096,
+        "minLength": 1,
+        "type": "string"
+      },
+      "quality": {
+        "$ref": "#/$defs/Quality",
+        "default": "presentation",
+        "description": "How finished the image must look: `draft`, `presentation` (default) or `final`."
+      },
+      "scene": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/SceneId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "The scene whose camera to render from, with the tags it hides hidden. Give this or\n`camera`."
+      },
+      "share_cpu": {
+        "default": false,
+        "description": "Have the processor draw part of the render alongside the graphics card, on all but\ntwo of its threads, when the card is the faster of the two: sooner, but the computer\nis busier while it renders. Default: no.",
+        "type": "boolean"
+      },
+      "share_gpus": {
+        "default": false,
+        "description": "Whether the computer's other graphics cards draw part of the image beside the fastest\none: sooner, and a screen on one of them may answer slower meanwhile. Default false.",
+        "type": "boolean"
+      },
+      "sixteen_bit": {
+        "default": false,
+        "description": "Write a `.png` or `.tif` with 16 bits a channel, for grading the picture afterwards\nwithout bands. Default: 8 bits, dithered.",
+        "type": "boolean"
+      },
+      "sun": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/SceneSun"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "Where the sun stands. Default: the scene's sun, or else in the south-east, 44° up,\nas in the viewport."
+      },
+      "time_limit_s": {
+        "default": null,
+        "description": "The time to sample at most, in seconds, whatever noise is left then; time paused does\nnot count. Default: the quality's own limit, which is none unless\n`set_render_quality` set one.",
+        "format": "uint32",
+        "maximum": 2592000,
+        "minimum": 1,
+        "type": [
+          "integer",
+          "null"
+        ]
+      },
+      "width_px": {
+        "description": "Image width in pixels.",
+        "format": "uint32",
+        "maximum": 8192,
+        "minimum": 16,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "width_px",
+      "height_px",
+      "path"
+    ],
+    "title": "StartRenderParams",
+    "type": "object"
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "category": "architecture",
+  "description": "Delete element types that no element uses.",
+  "effects": [
+    "modify",
+    "destructive"
+  ],
+  "name": "delete_element_types",
+  "output_schema": {
+    "$defs": {
+      "ElementTypeId": {
+        "description": "Id of a etype (`etype_` followed by 26 Crockford base32 characters).",
+        "pattern": "^etype_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The types a command deleted.",
+    "properties": {
+      "element_types": {
+        "description": "The types deleted, in the order of the request.",
+        "items": {
+          "$ref": "#/$defs/ElementTypeId"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "element_types"
+    ],
+    "title": "ElementTypesOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "ElementTypeId": {
+        "description": "A element type: its id (`etype_…`), its handle (`wall-type-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Delete element types that no element uses.",
+    "properties": {
+      "element_types": {
+        "description": "The types to delete.",
+        "items": {
+          "$ref": "#/$defs/ElementTypeId"
+        },
+        "maxItems": 10000,
+        "minItems": 1,
+        "type": "array"
+      }
+    },
+    "required": [
+      "element_types"
+    ],
+    "title": "DeleteElementTypesParams",
+    "type": "object"
+  }
+}

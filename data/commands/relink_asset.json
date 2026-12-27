@@ -1,0 +1,78 @@
+{
+  "category": "file",
+  "description": "Point an imported asset at its original file again, when Structa reports that the original\ncould not be read because the project it was kept in moved, changed or is damaged. The file\nmust be the very file imported: its contents are checked against the hash the asset keeps,\nand a file edited since is refused, for which `import_asset` imports the new version. The\nfiles beside it that the original names, such as textures, are found in the same folder.\nThe bytes are kept in the project again, so the file is not needed afterwards.",
+  "effects": [
+    "modify",
+    "external"
+  ],
+  "name": "relink_asset",
+  "output_schema": {
+    "$defs": {
+      "AssetId": {
+        "description": "Id of a asset (`asset_` followed by 26 Crockford base32 characters).",
+        "pattern": "^asset_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "Which of the asset's files were found.",
+    "properties": {
+      "asset": {
+        "$ref": "#/$defs/AssetId",
+        "description": "The asset."
+      },
+      "missing": {
+        "description": "Files the asset names that are still unreadable: put them beside the imported file and\nrelink again.",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "relinked": {
+        "description": "The files taken from disk, by the names the asset keeps.",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "asset",
+      "relinked",
+      "missing"
+    ],
+    "title": "RelinkAssetOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "AssetId": {
+        "description": "A asset: its id (`asset_…`), its handle (`asset-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Point an imported asset at its original file again, when Structa reports that the original\ncould not be read because the project it was kept in moved, changed or is damaged. The file\nmust be the very file imported: its contents are checked against the hash the asset keeps,\nand a file edited since is refused, for which `import_asset` imports the new version. The\nfiles beside it that the original names, such as textures, are found in the same folder.\nThe bytes are kept in the project again, so the file is not needed afterwards.",
+    "properties": {
+      "asset": {
+        "$ref": "#/$defs/AssetId",
+        "description": "The asset."
+      },
+      "path": {
+        "description": "The imported file, where it is now.",
+        "format": "structa-input-file",
+        "maxLength": 4096,
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "asset",
+      "path"
+    ],
+    "title": "RelinkAssetParams",
+    "type": "object"
+  }
+}

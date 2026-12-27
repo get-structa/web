@@ -1,0 +1,657 @@
+{
+  "category": "query",
+  "description": "Count, sum, average and find the least and greatest values of what a filter selects,\ngrouped by fields: a quantity take-off in one call, such as the wall area per material on\nLevel 1: `{\"from\": {\"kind\": [\"wall\"], \"level\": [\"level_…\"]}, \"group_by\": [\"material\"],\n\"measures\": [{\"op\": \"sum\", \"field\": \"area_m2\"}]}`.",
+  "effects": [
+    "read"
+  ],
+  "name": "aggregate_entities",
+  "output_schema": {
+    "$defs": {
+      "AggregateGroup": {
+        "description": "One group and its values.",
+        "properties": {
+          "count": {
+            "description": "How many elements it holds.",
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "key": {
+            "additionalProperties": true,
+            "description": "The group's value of each `group_by` field; a missing field is null.",
+            "type": "object"
+          },
+          "values": {
+            "description": "Each measure's value, in the order asked; null where no element has the field.",
+            "items": {
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "key",
+          "count",
+          "values"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The groups.",
+    "properties": {
+      "group_count": {
+        "description": "How many groups there are, including any beyond the 500 returned.",
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "groups": {
+        "description": "The groups in the order of their values, at most 500.",
+        "items": {
+          "$ref": "#/$defs/AggregateGroup"
+        },
+        "type": "array"
+      },
+      "matched": {
+        "description": "How many elements matched.",
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "matched",
+      "groups",
+      "group_count"
+    ],
+    "title": "AggregateEntitiesOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "Aggregate": {
+        "description": "An aggregate.",
+        "oneOf": [
+          {
+            "const": "count",
+            "description": "How many elements have the field, or how many there are without one.",
+            "type": "string"
+          },
+          {
+            "const": "sum",
+            "description": "The sum.",
+            "type": "string"
+          },
+          {
+            "const": "min",
+            "description": "The least value.",
+            "type": "string"
+          },
+          {
+            "const": "max",
+            "description": "The greatest value.",
+            "type": "string"
+          },
+          {
+            "const": "avg",
+            "description": "The mean.",
+            "type": "string"
+          }
+        ]
+      },
+      "Condition": {
+        "anyOf": [
+          {
+            "description": "Every condition holds.",
+            "properties": {
+              "all": {
+                "description": "The conditions.",
+                "items": {
+                  "$ref": "#/$defs/Condition"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "all"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "At least one condition holds.",
+            "properties": {
+              "any": {
+                "description": "The conditions.",
+                "items": {
+                  "$ref": "#/$defs/Condition"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "any"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "The condition does not hold.",
+            "properties": {
+              "not": {
+                "$ref": "#/$defs/Condition",
+                "description": "The condition."
+              }
+            },
+            "required": [
+              "not"
+            ],
+            "type": "object"
+          },
+          {
+            "$ref": "#/$defs/Test",
+            "description": "A test of one field."
+          }
+        ],
+        "description": "A condition on an element's fields."
+      },
+      "Filter": {
+        "additionalProperties": false,
+        "description": "Which elements to select: where to start and the condition they meet.",
+        "properties": {
+          "from": {
+            "$ref": "#/$defs/Scope",
+            "default": {
+              "kind": [],
+              "level": []
+            },
+            "description": "The kinds and levels to start from. Default every element."
+          },
+          "intersects": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/WithinBox"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Only elements whose bounding box meets a box, inside it or partly. Default none."
+          },
+          "near": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Near"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Only elements whose bounding box comes within a distance of a point. Default none."
+          },
+          "related": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Related"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Only elements related in a way to those another filter selects, such as the windows\na wall on Level 1 hosts. Default none."
+          },
+          "where": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Condition"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The condition they must meet. Default none."
+          },
+          "within_box": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/WithinBox"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Only elements whose bounding box lies wholly inside a box. Default none."
+          }
+        },
+        "type": "object"
+      },
+      "KindFilter": {
+        "description": "An element kind to filter by.",
+        "oneOf": [
+          {
+            "const": "wall",
+            "description": "Walls.",
+            "type": "string"
+          },
+          {
+            "const": "door",
+            "description": "Doors.",
+            "type": "string"
+          },
+          {
+            "const": "window",
+            "description": "Windows.",
+            "type": "string"
+          },
+          {
+            "const": "slab",
+            "description": "Floor and roof slabs.",
+            "type": "string"
+          },
+          {
+            "const": "room",
+            "description": "Rooms.",
+            "type": "string"
+          },
+          {
+            "const": "column",
+            "description": "Columns.",
+            "type": "string"
+          },
+          {
+            "const": "beam",
+            "description": "Beams.",
+            "type": "string"
+          },
+          {
+            "const": "ceiling",
+            "description": "Ceilings.",
+            "type": "string"
+          },
+          {
+            "const": "roof",
+            "description": "Pitched roofs.",
+            "type": "string"
+          },
+          {
+            "const": "stair",
+            "description": "Stairs.",
+            "type": "string"
+          },
+          {
+            "const": "railing",
+            "description": "Railings.",
+            "type": "string"
+          },
+          {
+            "const": "terrain",
+            "description": "Terrain.",
+            "type": "string"
+          },
+          {
+            "const": "separation_line",
+            "description": "Room separation lines.",
+            "type": "string"
+          },
+          {
+            "const": "footing",
+            "description": "Strip and pad footings.",
+            "type": "string"
+          },
+          {
+            "const": "shaft",
+            "description": "Service shafts.",
+            "type": "string"
+          },
+          {
+            "const": "chimney",
+            "description": "Chimneys.",
+            "type": "string"
+          }
+        ]
+      },
+      "LevelId": {
+        "description": "A level: its id (`level_…`), its handle (`level-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "Measure": {
+        "additionalProperties": false,
+        "description": "One value computed over a group.",
+        "properties": {
+          "field": {
+            "default": null,
+            "description": "The numeric field it reads, such as `area_m2`; none for a count.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "op": {
+            "$ref": "#/$defs/Aggregate",
+            "description": "What to compute."
+          }
+        },
+        "required": [
+          "op"
+        ],
+        "type": "object"
+      },
+      "Near": {
+        "additionalProperties": false,
+        "description": "A point and a distance from it.",
+        "properties": {
+          "point_mm": {
+            "description": "The point, in millimetres.",
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "radius_mm": {
+            "description": "The distance, in millimetres.",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "point_mm",
+          "radius_mm"
+        ],
+        "type": "object"
+      },
+      "Op": {
+        "description": "A comparison.",
+        "oneOf": [
+          {
+            "const": "eq",
+            "description": "Equal.",
+            "type": "string"
+          },
+          {
+            "const": "ne",
+            "description": "Not equal.",
+            "type": "string"
+          },
+          {
+            "const": "lt",
+            "description": "Less than.",
+            "type": "string"
+          },
+          {
+            "const": "le",
+            "description": "Less than or equal.",
+            "type": "string"
+          },
+          {
+            "const": "gt",
+            "description": "Greater than.",
+            "type": "string"
+          },
+          {
+            "const": "ge",
+            "description": "Greater than or equal.",
+            "type": "string"
+          },
+          {
+            "const": "in",
+            "description": "Equal to one of the listed values.",
+            "type": "string"
+          },
+          {
+            "const": "contains",
+            "description": "A text field contains the text.",
+            "type": "string"
+          },
+          {
+            "const": "exists",
+            "description": "The field has a value.",
+            "type": "string"
+          }
+        ]
+      },
+      "Related": {
+        "additionalProperties": false,
+        "description": "A relationship to the elements another filter selects.",
+        "properties": {
+          "rel": {
+            "$ref": "#/$defs/Relation",
+            "description": "How the element relates to them."
+          },
+          "to": {
+            "$ref": "#/$defs/Filter",
+            "description": "The filter choosing them; it may hold a relationship of its own."
+          }
+        },
+        "required": [
+          "rel",
+          "to"
+        ],
+        "type": "object"
+      },
+      "Relation": {
+        "description": "How an element relates to others (ADR 03-06 decision 1).",
+        "oneOf": [
+          {
+            "const": "hosts",
+            "description": "A wall that hosts one of them, a door or window.",
+            "type": "string"
+          },
+          {
+            "const": "hosted_by",
+            "description": "A door or window that one of them, a wall, hosts.",
+            "type": "string"
+          },
+          {
+            "const": "joins",
+            "description": "A wall that joins one of them, a wall on its level.",
+            "type": "string"
+          },
+          {
+            "const": "contained_in",
+            "description": "An element whose box's centre lies in one of them, a room on its level.",
+            "type": "string"
+          },
+          {
+            "const": "contains",
+            "description": "A room in which the box's centre of one of them, on its level, lies.",
+            "type": "string"
+          },
+          {
+            "const": "bounds",
+            "description": "A wall one of whose faces is an edge of one of them, a room on its level.",
+            "type": "string"
+          },
+          {
+            "const": "bounded_by",
+            "description": "A room one of them, a wall on its level, bounds.",
+            "type": "string"
+          }
+        ]
+      },
+      "Scope": {
+        "additionalProperties": false,
+        "description": "Which elements a query starts from; empty lists mean all.",
+        "properties": {
+          "kind": {
+            "default": [],
+            "description": "Only these kinds. Default all.",
+            "items": {
+              "$ref": "#/$defs/KindFilter"
+            },
+            "maxItems": 20,
+            "type": "array"
+          },
+          "level": {
+            "default": [],
+            "description": "Only elements on these levels. Default all.",
+            "items": {
+              "$ref": "#/$defs/LevelId"
+            },
+            "maxItems": 1000,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "Test": {
+        "additionalProperties": false,
+        "description": "A test of one field against a value.",
+        "properties": {
+          "field": {
+            "description": "The field, for example `is_external`, `thickness_mm` or `area_m2`.",
+            "type": "string"
+          },
+          "op": {
+            "$ref": "#/$defs/Op",
+            "description": "The comparison."
+          },
+          "value": {
+            "default": null,
+            "description": "The value to compare with; a list for `in`, none for `exists`."
+          }
+        },
+        "required": [
+          "field",
+          "op"
+        ],
+        "type": "object"
+      },
+      "WithinBox": {
+        "additionalProperties": false,
+        "description": "A box in the model, along its axes.",
+        "properties": {
+          "max_mm": {
+            "description": "The corner with the greatest coordinates, in millimetres.",
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "min_mm": {
+            "description": "The corner with the least coordinates, in millimetres.",
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          }
+        },
+        "required": [
+          "min_mm",
+          "max_mm"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Count, sum, average and find the least and greatest values of what a filter selects,\ngrouped by fields: a quantity take-off in one call, such as the wall area per material on\nLevel 1: `{\"from\": {\"kind\": [\"wall\"], \"level\": [\"level_…\"]}, \"group_by\": [\"material\"],\n\"measures\": [{\"op\": \"sum\", \"field\": \"area_m2\"}]}`.",
+    "properties": {
+      "from": {
+        "$ref": "#/$defs/Scope",
+        "default": {
+          "kind": [],
+          "level": []
+        },
+        "description": "The kinds and levels to start from. Default every element."
+      },
+      "group_by": {
+        "default": [],
+        "description": "The fields whose values make a group, such as `level`, `kind` or `material`. Default\nnone: one group of every match.",
+        "items": {
+          "type": "string"
+        },
+        "maxItems": 4,
+        "type": "array"
+      },
+      "intersects": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/WithinBox"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "Only elements whose bounding box meets a box, inside it or partly. Default none."
+      },
+      "measures": {
+        "default": [],
+        "description": "What to compute in each group. Default a count.",
+        "items": {
+          "$ref": "#/$defs/Measure"
+        },
+        "maxItems": 20,
+        "type": "array"
+      },
+      "near": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/Near"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "Only elements whose bounding box comes within a distance of a point. Default none."
+      },
+      "related": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/Related"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "Only elements related in a way to those another filter selects, such as the windows\na wall on Level 1 hosts. Default none."
+      },
+      "where": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/Condition"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "The condition they must meet. Default none."
+      },
+      "within_box": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/WithinBox"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "Only elements whose bounding box lies wholly inside a box. Default none."
+      }
+    },
+    "title": "AggregateEntitiesParams",
+    "type": "object"
+  }
+}

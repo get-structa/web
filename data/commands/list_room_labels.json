@@ -1,0 +1,131 @@
+{
+  "category": "query",
+  "description": "List room labels with what each says now; a label whose room is gone is `broken` and not\ndrawn.",
+  "effects": [
+    "read"
+  ],
+  "name": "list_room_labels",
+  "output_schema": {
+    "$defs": {
+      "ElementId": {
+        "description": "Id of a elem (`elem_` followed by 26 Crockford base32 characters).",
+        "pattern": "^elem_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "RoomLabelId": {
+        "description": "Id of a rlb (`rlb_` followed by 26 Crockford base32 characters).",
+        "pattern": "^rlb_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "RoomLabelSummary": {
+        "description": "One room label in a listing.",
+        "properties": {
+          "area_m2": {
+            "description": "The room's floor area now, in square metres; none when broken.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "broken": {
+            "description": "Whether the room or its outline is gone.",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "The room's name now; none when broken.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "offset_mm": {
+            "default": [
+              0.0,
+              0.0
+            ],
+            "description": "How far it is moved on paper from inside the room's outline, in millimetres, x right\nand y up. None (`[0, 0]`) lets the drawing place it clear of other text.",
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "room": {
+            "$ref": "#/$defs/ElementId",
+            "description": "The room."
+          },
+          "room_label": {
+            "$ref": "#/$defs/RoomLabelId",
+            "description": "The label's id."
+          },
+          "scene": {
+            "$ref": "#/$defs/SceneId",
+            "description": "The drawing view it belongs to. Stored as `view` before 0.1 (schema version 1)."
+          }
+        },
+        "required": [
+          "room_label",
+          "scene",
+          "room",
+          "offset_mm",
+          "name",
+          "area_m2",
+          "broken"
+        ],
+        "type": "object"
+      },
+      "SceneId": {
+        "description": "Id of a scene (`scene_` followed by 26 Crockford base32 characters).",
+        "pattern": "^scene_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The room labels.",
+    "properties": {
+      "room_labels": {
+        "description": "Labels in id order, which is the order they were made in.",
+        "items": {
+          "$ref": "#/$defs/RoomLabelSummary"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "room_labels"
+    ],
+    "title": "ListRoomLabelsOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "SceneId": {
+        "description": "A scene: its id (`scene_…`), its handle (`scene-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "List room labels with what each says now; a label whose room is gone is `broken` and not\ndrawn.",
+    "properties": {
+      "scene": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/SceneId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "Only the labels of this drawing view. Default every view's."
+      }
+    },
+    "title": "ListRoomLabelsParams",
+    "type": "object"
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "category": "query",
+  "description": "List the project's materials in id order, each with its name, colour and how many things\nshow it, so copies with one name can be told apart and unused ones found.",
+  "effects": [
+    "read"
+  ],
+  "name": "list_materials",
+  "output_schema": {
+    "$defs": {
+      "MaterialId": {
+        "description": "Id of a mat (`mat_` followed by 26 Crockford base32 characters).",
+        "pattern": "^mat_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "MaterialSummary": {
+        "description": "One material as `list_materials` lists it.",
+        "properties": {
+          "base_color": {
+            "description": "Its base colour, linear RGB from 0 to 1.",
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "handle": {
+            "description": "Its handle, such as `material-3`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "material": {
+            "$ref": "#/$defs/MaterialId",
+            "description": "The material."
+          },
+          "name": {
+            "description": "Its name.",
+            "type": "string"
+          },
+          "uses": {
+            "description": "How many things show it: definitions with faces painted with it, elements and wall\nfinishes, building materials, imported assets and their parts, the project's glazing\nand copies' overrides. 0 for a material nothing uses.",
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "material",
+          "name",
+          "base_color",
+          "uses"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of `list_materials`.",
+    "properties": {
+      "materials": {
+        "description": "The materials, in id order.",
+        "items": {
+          "$ref": "#/$defs/MaterialSummary"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "materials"
+    ],
+    "title": "ListMaterialsOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "List the project's materials in id order, each with its name, colour and how many things\nshow it, so copies with one name can be told apart and unused ones found.",
+    "title": "ListMaterialsParams",
+    "type": "object"
+  }
+}

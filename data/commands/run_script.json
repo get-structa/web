@@ -1,0 +1,76 @@
+{
+  "category": "history",
+  "description": "Run a script saved in the project, with `values` for the parameters that differ from their\ndefaults: every step succeeds and the run is one undo step, or nothing changes. It answers\nwith each step's output, as `batch` does. `list_scripts` names the scripts and their\nparameters; `dry_run` tries a run first.",
+  "effects": [
+    "modify"
+  ],
+  "name": "run_script",
+  "output_schema": {
+    "$defs": {
+      "BatchStepOutput": {
+        "description": "What one step of a batch returned.",
+        "properties": {
+          "bind": {
+            "description": "The name the step bound its output to, if it gave one.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "command": {
+            "description": "The command that ran.",
+            "type": "string"
+          },
+          "result": {
+            "description": "The command's output."
+          }
+        },
+        "required": [
+          "command",
+          "result"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "What a batch did: each step's output, in order.",
+    "properties": {
+      "steps": {
+        "description": "One entry per step, in the order they ran.",
+        "items": {
+          "$ref": "#/$defs/BatchStepOutput"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "steps"
+    ],
+    "title": "BatchOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Run a script saved in the project, with `values` for the parameters that differ from their\ndefaults: every step succeeds and the run is one undo step, or nothing changes. It answers\nwith each step's output, as `batch` does. `list_scripts` names the scripts and their\nparameters; `dry_run` tries a run first.",
+    "properties": {
+      "script": {
+        "description": "The script's name.",
+        "maxLength": 100,
+        "minLength": 1,
+        "type": "string"
+      },
+      "values": {
+        "additionalProperties": true,
+        "default": {},
+        "description": "The parameters to give another value than their default, by name:\n`{\"count\": 5, \"spacing_mm\": 1500}`.",
+        "type": "object"
+      }
+    },
+    "required": [
+      "script"
+    ],
+    "title": "RunScriptParams",
+    "type": "object"
+  }
+}

@@ -1,0 +1,91 @@
+{
+  "category": "view",
+  "description": "Light a scene's renders by an image of the surroundings, shown behind the model in place\nof the daylight sky, and keep the image in the project, so the project opens with its sky\non any computer. Scenes that use the same file share one copy. `update_scene` changes the\nrotation and strength later and `null` there returns to the daylight sky.",
+  "effects": [
+    "modify",
+    "external"
+  ],
+  "name": "set_scene_environment",
+  "output_schema": {
+    "$defs": {
+      "SceneId": {
+        "description": "Id of a scene (`scene_` followed by 26 Crockford base32 characters).",
+        "pattern": "^scene_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "What `set_scene_environment` kept.",
+    "properties": {
+      "byte_len": {
+        "description": "The image's size in bytes.",
+        "format": "uint64",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "scene": {
+        "$ref": "#/$defs/SceneId",
+        "description": "The scene lit."
+      },
+      "shared": {
+        "description": "Whether another scene already kept the same image, so the project holds it once.",
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "scene",
+      "byte_len",
+      "shared"
+    ],
+    "title": "SetSceneEnvironmentOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "SceneId": {
+        "description": "A scene: its id (`scene_…`), its handle (`scene-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Light a scene's renders by an image of the surroundings, shown behind the model in place\nof the daylight sky, and keep the image in the project, so the project opens with its sky\non any computer. Scenes that use the same file share one copy. `update_scene` changes the\nrotation and strength later and `null` there returns to the daylight sky.",
+    "properties": {
+      "path": {
+        "description": "The image file: an equirectangular panorama, 2:1, its top edge straight up. Radiance\n`.hdr` carries real light; PNG and JPEG also load. A path on the machine running\nStructa, or in a shared project a blob.",
+        "format": "structa-input-file",
+        "maxLength": 4096,
+        "minLength": 1,
+        "type": "string"
+      },
+      "rotation_deg": {
+        "default": 0.0,
+        "description": "Turns the image about the vertical axis, in degrees; at 0 its centre is seen looking\nnorth. Default 0.",
+        "format": "double",
+        "maximum": 360.0,
+        "minimum": -360.0,
+        "type": "number"
+      },
+      "scene": {
+        "$ref": "#/$defs/SceneId",
+        "description": "The scene to light."
+      },
+      "strength": {
+        "default": 1.0,
+        "description": "Brightness relative to the image's own values. Default 1.",
+        "format": "double",
+        "maximum": 1000.0,
+        "minimum": 0.0,
+        "type": "number"
+      }
+    },
+    "required": [
+      "scene",
+      "path"
+    ],
+    "title": "SetSceneEnvironmentParams",
+    "type": "object"
+  },
+  "reads_files": true
+}

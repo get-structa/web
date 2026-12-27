@@ -1,0 +1,327 @@
+{
+  "category": "architecture",
+  "description": "Add a stair on a level, solid or a slab with a `waist_mm`: its first flight climbs from `start_mm` in the direction\n`rotation_deg`, its rise reaching the level's storey height, a given height, or a tied\ntop. An L- or U-shaped stair turns at a landing to its `turn` side.",
+  "effects": [
+    "modify"
+  ],
+  "limits": [
+    "Stringers have set sizes, and none carries a landing's edge or winders yet; create_railing adds railings.",
+    "Curved and spiral stairs are not supported yet: a stair turns at a landing or on winders."
+  ],
+  "name": "create_stair",
+  "output_schema": {
+    "$defs": {
+      "ElementId": {
+        "description": "Id of a elem (`elem_` followed by 26 Crockford base32 characters).",
+        "pattern": "^elem_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of commands that create or change elements: a list even for one element, so\nevery element command answers alike (ADR 03-02 \"Change (2026-12-23)\").",
+    "properties": {
+      "elements": {
+        "description": "The elements created or changed, in the order of the request.",
+        "items": {
+          "$ref": "#/$defs/ElementId"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "elements"
+    ],
+    "title": "ElementsOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "ElementTypeId": {
+        "description": "A element type: its id (`etype_…`), its handle (`wall-type-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "LevelId": {
+        "description": "A level: its id (`level_…`), its handle (`level-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "StairShape": {
+        "description": "How a stair's flights run.",
+        "oneOf": [
+          {
+            "const": "straight",
+            "description": "One flight.",
+            "type": "string"
+          },
+          {
+            "const": "l_shaped",
+            "description": "Two flights at right angles, a square landing between them.",
+            "type": "string"
+          },
+          {
+            "const": "u_shaped",
+            "description": "Two flights side by side, climbing opposite ways, a landing across both.",
+            "type": "string"
+          }
+        ]
+      },
+      "Steps": {
+        "additionalProperties": false,
+        "description": "How a stair's steps are built.",
+        "properties": {
+          "board_mm": {
+            "default": 40.0,
+            "description": "How thick the tread boards are, and the nosing of a filled step, in millimetres.\nDefault 40.",
+            "type": "number"
+          },
+          "nosing_mm": {
+            "default": 0.0,
+            "description": "How far each tread of a flight reaches out over the riser under it, in millimetres.\nDefault 0.",
+            "type": "number"
+          },
+          "stringers": {
+            "$ref": "#/$defs/Stringers",
+            "default": "none",
+            "description": "What carries the boards; only without filled steps. Default `none`."
+          },
+          "treads": {
+            "$ref": "#/$defs/Treads",
+            "default": "filled",
+            "description": "Filled steps, or boards with open or boarded risers. Default `filled`."
+          }
+        },
+        "type": "object"
+      },
+      "Stringers": {
+        "description": "What carries a stair's tread boards.",
+        "oneOf": [
+          {
+            "const": "none",
+            "description": "Nothing drawn: treads fixed in a wall.",
+            "type": "string"
+          },
+          {
+            "const": "sides",
+            "description": "A straight board along each side of each flight, with the treads between them.",
+            "type": "string"
+          },
+          {
+            "const": "middle",
+            "description": "One beam under the middle of each flight, cut to the steps.",
+            "type": "string"
+          }
+        ]
+      },
+      "Treads": {
+        "description": "What a stair's treads are.",
+        "oneOf": [
+          {
+            "const": "filled",
+            "description": "Steps filled down to the stair's base, or to its waist.",
+            "type": "string"
+          },
+          {
+            "const": "open",
+            "description": "Boards with open risers between them.",
+            "type": "string"
+          },
+          {
+            "const": "boarded",
+            "description": "Boards with a riser board under the front of each.",
+            "type": "string"
+          }
+        ]
+      },
+      "Turn": {
+        "description": "A side to turn to.",
+        "oneOf": [
+          {
+            "const": "left",
+            "description": "Anticlockwise, seen from above.",
+            "type": "string"
+          },
+          {
+            "const": "right",
+            "description": "Clockwise, seen from above.",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Add a stair on a level, solid or a slab with a `waist_mm`: its first flight climbs from `start_mm` in the direction\n`rotation_deg`, its rise reaching the level's storey height, a given height, or a tied\ntop. An L- or U-shaped stair turns at a landing to its `turn` side.",
+    "properties": {
+      "base_offset_mm": {
+        "default": 0.0,
+        "description": "The base's height above the level, in millimetres. Default 0.",
+        "maximum": 100000.0,
+        "minimum": -100000.0,
+        "type": "number"
+      },
+      "cuts_slabs": {
+        "default": false,
+        "description": "Whether it cuts a hole in each slab above it, over the treads and landing with less\nthan `headroom_mm` to the slab's underside; the hole follows the stair. Default false.",
+        "type": "boolean"
+      },
+      "element_type": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/ElementTypeId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "The stair's type. Default the stair type with `width_mm` and `tread_mm`, which is\nmade if there is none."
+      },
+      "headroom_mm": {
+        "default": 2000.0,
+        "description": "The clear height kept above each tread where it cuts slabs, in millimetres. Default\n2000.",
+        "maximum": 10000.0,
+        "minimum": 1000.0,
+        "type": "number"
+      },
+      "height_mm": {
+        "default": null,
+        "description": "The total rise in millimetres. Default the level's storey height, or up to\n`top_level` when that is given; it cannot be given with `top_level`.",
+        "maximum": 100000.0,
+        "minimum": 10.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "level": {
+        "$ref": "#/$defs/LevelId",
+        "description": "The level the stair stands on."
+      },
+      "name": {
+        "default": null,
+        "description": "The name shown in the outliner. Default \"Stair\".",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "risers": {
+        "default": null,
+        "description": "How many risers. Default the rise over 175 mm, rounded up; each riser must be 50 to\n250 mm high.",
+        "format": "uint32",
+        "maximum": 500,
+        "minimum": 2,
+        "type": [
+          "integer",
+          "null"
+        ]
+      },
+      "rotation_deg": {
+        "default": 0.0,
+        "description": "The direction the first flight climbs, anticlockwise from the x axis, in degrees.\nDefault 0, along x.",
+        "maximum": 360.0,
+        "minimum": -360.0,
+        "type": "number"
+      },
+      "shape": {
+        "$ref": "#/$defs/StairShape",
+        "default": "straight",
+        "description": "`straight`, `l_shaped` (two flights at right angles) or `u_shaped` (two flights side\nby side). Default `straight`."
+      },
+      "start_mm": {
+        "description": "The middle of the first riser's foot, on plan, in millimetres.",
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": "array"
+      },
+      "steps": {
+        "$ref": "#/$defs/Steps",
+        "default": {
+          "board_mm": 40.0,
+          "nosing_mm": 0.0,
+          "stringers": "none",
+          "treads": "filled"
+        },
+        "description": "How the steps are built: `treads` `filled`, or boards with `open` or `boarded` risers,\ntheir `board_mm`, a `nosing_mm`, and the `stringers` along the `sides` or under the\n`middle`. Boards leave `waist_mm` unused. Default plain filled steps."
+      },
+      "top_level": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/LevelId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "The level the stair's top is tied to, as for walls. Default none."
+      },
+      "top_offset_mm": {
+        "default": null,
+        "description": "The top's height above `top_level`, in millimetres. Default 0. Only with `top_level`.",
+        "maximum": 100000.0,
+        "minimum": -100000.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "tread_mm": {
+        "default": null,
+        "description": "Each tread's going in millimetres. Default the type's, or 280 without a type.",
+        "maximum": 1000.0,
+        "minimum": 100.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "turn": {
+        "$ref": "#/$defs/Turn",
+        "default": "left",
+        "description": "`left` or `right`: the side the landing turns to, looking up the first flight.\nDefault `left`."
+      },
+      "waist_mm": {
+        "default": null,
+        "description": "Build the flights and landing as a slab this thick, square to each flight's pitch,\nwith free space below, in millimetres. Default none: solid down to the base.",
+        "maximum": 1000.0,
+        "minimum": 50.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "width_mm": {
+        "default": null,
+        "description": "The flights' width in millimetres. Default the type's, or 1000 without a type.",
+        "maximum": 10000.0,
+        "minimum": 300.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "winders": {
+        "default": null,
+        "description": "Turn an L- or U-shaped stair with this many winders in place of its landing, 2 to\n8, each a step fanning out from the middle of the first flight's top riser; they\ntake risers from the second flight. Default none, a landing.",
+        "format": "uint32",
+        "maximum": 8,
+        "minimum": 2,
+        "type": [
+          "integer",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "level",
+      "start_mm"
+    ],
+    "title": "CreateStairParams",
+    "type": "object"
+  }
+}

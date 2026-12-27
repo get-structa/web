@@ -1,0 +1,156 @@
+{
+  "category": "file",
+  "description": "Install a plugin on this computer from a `.structaext` file, or from a folder with a\n`plugin.json` and a `plugin.wasm`. One with the same id is replaced. It cannot run until\nthe person has allowed it under Window > Plugins.",
+  "effects": [
+    "external"
+  ],
+  "name": "install_plugin",
+  "output_schema": {
+    "$defs": {
+      "ListedCommand": {
+        "description": "A command of an installed plugin.",
+        "properties": {
+          "command": {
+            "description": "The name `run_plugin` takes.",
+            "type": "string"
+          },
+          "description": {
+            "description": "More about it.",
+            "type": "string"
+          },
+          "parameters": {
+            "description": "The values it takes, each with its default.",
+            "items": {
+              "$ref": "#/$defs/ScriptParameter"
+            },
+            "type": "array"
+          },
+          "title": {
+            "description": "What it does.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "command",
+          "title",
+          "parameters"
+        ],
+        "type": "object"
+      },
+      "ListedPlugin": {
+        "description": "An installed plugin.",
+        "properties": {
+          "allowed": {
+            "description": "Whether the person has allowed it to run.",
+            "type": "boolean"
+          },
+          "author": {
+            "description": "Who says they wrote it; nothing checks it.",
+            "type": "string"
+          },
+          "commands": {
+            "description": "Its commands.",
+            "items": {
+              "$ref": "#/$defs/ListedCommand"
+            },
+            "type": "array"
+          },
+          "description": {
+            "description": "What it does.",
+            "type": "string"
+          },
+          "may_change": {
+            "description": "Whether it may create and change objects, or only reads the model.",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "Its name.",
+            "type": "string"
+          },
+          "plugin": {
+            "description": "Its id.",
+            "type": "string"
+          },
+          "problem": {
+            "description": "Why it cannot run, when its files are broken or made for another version of Structa.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "version": {
+            "description": "Its version.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "plugin",
+          "name",
+          "version",
+          "description",
+          "author",
+          "allowed",
+          "may_change",
+          "commands"
+        ],
+        "type": "object"
+      },
+      "ScriptParameter": {
+        "additionalProperties": false,
+        "description": "A value a run of a script may give.",
+        "properties": {
+          "default": {
+            "description": "The value of a run that gives none: a number, a text, or true or false. A run's own\nvalue is of the same kind."
+          },
+          "description": {
+            "description": "What it sets.",
+            "type": "string"
+          },
+          "name": {
+            "description": "The name the steps' expressions use it by: a lowercase letter, then lowercase letters,\ndigits or `_`. A length ends in `_mm`, an angle in `_deg`.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "default"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The plugins of this computer.",
+    "properties": {
+      "plugins": {
+        "description": "The plugins, by id.",
+        "items": {
+          "$ref": "#/$defs/ListedPlugin"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "plugins"
+    ],
+    "title": "PluginsOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Install a plugin on this computer from a `.structaext` file, or from a folder with a\n`plugin.json` and a `plugin.wasm`. One with the same id is replaced. It cannot run until\nthe person has allowed it under Window > Plugins.",
+    "properties": {
+      "path": {
+        "description": "The absolute path of the file or folder.",
+        "maxLength": 4096,
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "path"
+    ],
+    "title": "InstallPluginParams",
+    "type": "object"
+  }
+}

@@ -1,0 +1,118 @@
+{
+  "category": "architecture",
+  "description": "Add a flat ceiling on a level: the outline is drawn at the ceiling's underside and the\nceiling extends up from it by its thickness.",
+  "effects": [
+    "modify"
+  ],
+  "limits": [
+    "Ceilings are flat: sloped or stepped ceilings are not supported yet.",
+    "Stairs do not cut a ceiling yet, and it overlaps them; walls, columns and beams cut it where their heights pass it."
+  ],
+  "name": "create_ceiling",
+  "output_schema": {
+    "$defs": {
+      "ElementId": {
+        "description": "Id of a elem (`elem_` followed by 26 Crockford base32 characters).",
+        "pattern": "^elem_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of commands that create or change elements: a list even for one element, so\nevery element command answers alike (ADR 03-02 \"Change (2026-12-23)\").",
+    "properties": {
+      "elements": {
+        "description": "The elements created or changed, in the order of the request.",
+        "items": {
+          "$ref": "#/$defs/ElementId"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "elements"
+    ],
+    "title": "ElementsOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "ElementTypeId": {
+        "description": "A element type: its id (`etype_…`), its handle (`wall-type-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "LevelId": {
+        "description": "A level: its id (`level_…`), its handle (`level-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Add a flat ceiling on a level: the outline is drawn at the ceiling's underside and the\nceiling extends up from it by its thickness.",
+    "properties": {
+      "element_type": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/ElementTypeId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "The ceiling's type. Default the ceiling type with `thickness_mm`, which is made if\nthere is none."
+      },
+      "height_offset_mm": {
+        "description": "The underside's height above the level, in millimetres: the room's clear height.",
+        "maximum": 100000.0,
+        "minimum": -100000.0,
+        "type": "number"
+      },
+      "level": {
+        "$ref": "#/$defs/LevelId",
+        "description": "The level the ceiling belongs to."
+      },
+      "name": {
+        "default": null,
+        "description": "The name shown in the outliner. Default \"Ceiling\".",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "outline_mm": {
+        "description": "The outline on plan, in millimetres, without repeating the first point; for a room,\nthe inner faces of its walls.",
+        "items": {
+          "description": "A plan point [x, y] in millimetres.",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "maxItems": 1000,
+        "minItems": 3,
+        "type": "array"
+      },
+      "thickness_mm": {
+        "default": null,
+        "description": "The thickness in millimetres. Default the type's, or 20 without a type.",
+        "maximum": 5000.0,
+        "minimum": 10.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "level",
+      "outline_mm",
+      "height_offset_mm"
+    ],
+    "title": "CreateCeilingParams",
+    "type": "object"
+  }
+}

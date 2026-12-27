@@ -1,0 +1,115 @@
+{
+  "category": "geometry",
+  "description": "Draw a chain of edges again at a distance beside it, in its plane: every edge moves by\n`distance_mm` towards the side `side_mm` lies on, corners stay mitred, and an arc stays an\narc with the same centre and another radius. The edges must join end to end without a\nbranch and lie in one plane; the chain may be closed. The new lines divide the faces they\nrun across, so two sides of a box's top offset into it leave a border to push or pull. Use\n`offset_face` for the whole outline of a face.",
+  "effects": [
+    "modify"
+  ],
+  "limits": [
+    "An offset so far that an edge of the chain would vanish, or the copy would cross itself, is refused and not trimmed yet.",
+    "The copy of an open chain ends beside the chain's ends; it is not carried on to the edge of the face it lies on yet."
+  ],
+  "name": "offset_edges",
+  "output_schema": {
+    "$defs": {
+      "DefinitionId": {
+        "description": "Id of a def (`def_` followed by 26 Crockford base32 characters).",
+        "pattern": "^def_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "InstanceId": {
+        "description": "Id of a inst (`inst_` followed by 26 Crockford base32 characters).",
+        "pattern": "^inst_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of commands that change an instance's geometry.",
+    "properties": {
+      "definition": {
+        "$ref": "#/$defs/DefinitionId",
+        "description": "Its definition; every instance of it shows the change."
+      },
+      "faces": {
+        "description": "The definition's face count after the change.",
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "instance": {
+        "$ref": "#/$defs/InstanceId",
+        "description": "The instance whose geometry changed (a new group when `draw_face` or `draw_line` made\none)."
+      }
+    },
+    "required": [
+      "instance",
+      "definition",
+      "faces"
+    ],
+    "title": "GeometryOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "InstanceId": {
+        "description": "A instance: its id (`inst_…`), its handle (`instance-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Draw a chain of edges again at a distance beside it, in its plane: every edge moves by\n`distance_mm` towards the side `side_mm` lies on, corners stay mitred, and an arc stays an\narc with the same centre and another radius. The edges must join end to end without a\nbranch and lie in one plane; the chain may be closed. The new lines divide the faces they\nrun across, so two sides of a box's top offset into it leave a border to push or pull. Use\n`offset_face` for the whole outline of a face.",
+    "properties": {
+      "distance_mm": {
+        "description": "How far to move each edge, in millimetres.",
+        "maximum": 100000.0,
+        "minimum": 0.0,
+        "type": "number"
+      },
+      "instance": {
+        "$ref": "#/$defs/InstanceId",
+        "description": "The instance whose edges to offset."
+      },
+      "points_mm": {
+        "description": "A point on each edge of the chain, away from its ends (its middle, say), in model\ncoordinates and in any order. An arc or circle is given edge by edge.",
+        "items": {
+          "description": "A point [x, y, z] in millimetres; z is up.",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "maxItems": 1000,
+        "minItems": 1,
+        "type": "array"
+      },
+      "side_mm": {
+        "description": "A point on the side of the chain the copy goes to, in model coordinates. One straight\nedge, or several in a line, are offset in the plane through them and this point.",
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 3,
+        "minItems": 3,
+        "type": "array"
+      },
+      "within": {
+        "description": "The instances it sits inside, outermost first, when it is nested in a group or\ncomponent; empty for a top-level instance. Points stay in model coordinates.",
+        "items": {
+          "$ref": "#/$defs/InstanceId"
+        },
+        "maxItems": 64,
+        "type": "array"
+      }
+    },
+    "required": [
+      "instance",
+      "points_mm",
+      "distance_mm",
+      "side_mm"
+    ],
+    "title": "OffsetEdgesParams",
+    "type": "object"
+  }
+}

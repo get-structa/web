@@ -1,0 +1,64 @@
+{
+  "category": "view",
+  "description": "Move a room label on paper.",
+  "effects": [
+    "modify"
+  ],
+  "name": "update_room_label",
+  "output_schema": {
+    "$defs": {
+      "RoomLabelId": {
+        "description": "Id of a rlb (`rlb_` followed by 26 Crockford base32 characters).",
+        "pattern": "^rlb_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "A room label a command made or changed.",
+    "properties": {
+      "room_label": {
+        "$ref": "#/$defs/RoomLabelId",
+        "description": "The room label."
+      }
+    },
+    "required": [
+      "room_label"
+    ],
+    "title": "RoomLabelOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "RoomLabelId": {
+        "description": "A room label: its id (`rlb_…`), its handle (`room-label-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Move a room label on paper.",
+    "properties": {
+      "offset_mm": {
+        "description": "How far it is moved from inside its room's outline on paper, in millimetres, x right\nand y up; `[0, 0]` lets it place itself clear of other text again.",
+        "items": {
+          "format": "double",
+          "type": "number"
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": "array"
+      },
+      "room_label": {
+        "$ref": "#/$defs/RoomLabelId",
+        "description": "The room label."
+      }
+    },
+    "required": [
+      "room_label",
+      "offset_mm"
+    ],
+    "title": "UpdateRoomLabelParams",
+    "type": "object"
+  }
+}

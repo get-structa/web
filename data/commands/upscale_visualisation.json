@@ -1,0 +1,194 @@
+{
+  "category": "render",
+  "description": "Make a larger version of a picture in the project for its final use, in the background,\nand return the job's id at once. The provider's upscale model decides the factor\n(Stability AI: 4 times; a ComfyUI server: its `upscaler` model's). The job writes\n`variant-1.png` and `visualisation.json` into `out_dir`; `save_visualisation` keeps it\nas a version of the picture. Edit first and upscale last: an upscaled picture is not\nedited further.",
+  "effects": [
+    "read",
+    "expensive",
+    "external"
+  ],
+  "limits": [
+    "Stability AI's fast upscaler takes pictures of up to about one megapixel; larger ones are not tiled yet.",
+    "The `openai` provider cannot upscale yet."
+  ],
+  "name": "upscale_visualisation",
+  "output_schema": {
+    "$defs": {
+      "JobId": {
+        "description": "Id of a job (`job_` followed by 26 Crockford base32 characters).",
+        "pattern": "^job_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The job that was started.",
+    "properties": {
+      "job": {
+        "$ref": "#/$defs/JobId",
+        "description": "The job; poll it with `get_job`."
+      }
+    },
+    "required": [
+      "job"
+    ],
+    "title": "GenerateVisualisationOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "ProviderSettings": {
+        "description": "Which image provider paints, and with which models.",
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "description": "A ComfyUI server, on this machine or another one on the network, started with\n`--listen`. It has no login: reach it over a private network, a VPN or an SSH tunnel.",
+            "properties": {
+              "checkpoint": {
+                "description": "The checkpoint file in its `models/checkpoints`, for example\n`sd_xl_base_1.0.safetensors`.",
+                "type": "string"
+              },
+              "controlnets": {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "description": "The ControlNet file in its `models/controlnet` for each guide used, for example\n`{\"depth\": \"controlnet-depth-sdxl-1.0.safetensors\"}`.",
+                "type": "object"
+              },
+              "kind": {
+                "const": "comfyui",
+                "type": "string"
+              },
+              "sampler": {
+                "default": "dpmpp_2m",
+                "description": "The sampler. Default `dpmpp_2m`.",
+                "type": "string"
+              },
+              "scheduler": {
+                "default": "karras",
+                "description": "The noise schedule. Default `karras`.",
+                "type": "string"
+              },
+              "upscaler": {
+                "description": "The upscale model file in its `models/upscale_models` that\n`upscale_visualisation` uses, for example `RealESRGAN_x4plus.pth`. Without one\nthe server cannot upscale.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "url": {
+                "description": "Its address, for example `http://192.168.1.40:8188`.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "url",
+              "checkpoint",
+              "controlnets"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Stability AI's image API, with the key stored on this machine (the credential store\nin the app, `STABILITY_API_KEY` for `structa-cli` and `structa-agentd`). It follows the\nstrongest guide only.",
+            "properties": {
+              "kind": {
+                "const": "stability",
+                "type": "string"
+              },
+              "url": {
+                "default": "https://api.stability.ai",
+                "description": "Its address. Default `https://api.stability.ai`.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "The Images API of OpenAI, or of a local or cloud server that speaks it, with the key\nstored on this machine (the credential store in the app, `OPENAI_API_KEY` for\n`structa-cli` and `structa-agentd`). It edits a picture from an instruction, a mask\nand reference pictures; it treats guide images as pictures to look at, not as exact\nconstraints, and takes no seed.",
+            "properties": {
+              "kind": {
+                "const": "openai",
+                "type": "string"
+              },
+              "model": {
+                "default": "gpt-image-2.6-flare",
+                "description": "The image model. Default `gpt-image-2.6-flare`.",
+                "type": "string"
+              },
+              "url": {
+                "default": "https://api.openai.com",
+                "description": "Its address. Default `https://api.openai.com`.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "One the person set up under a name on this machine, as `list_provider_presets` lists\nthem.",
+            "properties": {
+              "kind": {
+                "const": "preset",
+                "type": "string"
+              },
+              "name": {
+                "description": "Its name.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "name"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "VisualisationId": {
+        "description": "A visualisation: its id (`vis_…`), its handle (`visualisation-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Make a larger version of a picture in the project for its final use, in the background,\nand return the job's id at once. The provider's upscale model decides the factor\n(Stability AI: 4 times; a ComfyUI server: its `upscaler` model's). The job writes\n`variant-1.png` and `visualisation.json` into `out_dir`; `save_visualisation` keeps it\nas a version of the picture. Edit first and upscale last: an upscaled picture is not\nedited further.",
+    "properties": {
+      "out_dir": {
+        "description": "The folder the picture and the settings are written to, on the machine running\nStructa; created if missing. Any new folder will do, such as one under\nthe system's temporary folder.",
+        "maxLength": 4096,
+        "minLength": 1,
+        "type": "string"
+      },
+      "provider": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/ProviderSettings"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "Which provider upscales. Default: the one the picture was painted with."
+      },
+      "visualisation": {
+        "$ref": "#/$defs/VisualisationId",
+        "description": "The picture, as `list_visualisations` returns it."
+      }
+    },
+    "required": [
+      "visualisation",
+      "out_dir"
+    ],
+    "title": "UpscaleVisualisationParams",
+    "type": "object"
+  }
+}

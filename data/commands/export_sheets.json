@@ -1,0 +1,90 @@
+{
+  "category": "render",
+  "description": "Export drawing sheets (`create_sheet`) as a set: a PDF with a page per sheet at its paper\nsize; a `.dwg` or `.dxf` with a paper-space layout per sheet, its border and title block on\n`S-FRAME` and each view a viewport at its scale onto the view at full size in model space,\nwith the layers `export_drawing` writes; or for `.svg` and `.png` a file per sheet, named\nafter the path with each sheet's number added (`set-A-101.png`) when there is more than one.\nThe format follows the path's extension.",
+  "effects": [
+    "expensive",
+    "external"
+  ],
+  "name": "export_sheets",
+  "output_schema": {
+    "$defs": {
+      "SheetId": {
+        "description": "Id of a sht (`sht_` followed by 26 Crockford base32 characters).",
+        "pattern": "^sht_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "What a sheet export wrote.",
+    "properties": {
+      "bytes": {
+        "description": "The bytes written in all.",
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "files": {
+        "description": "The files written, in order.",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "sheets": {
+        "description": "The sheets written, in order.",
+        "items": {
+          "$ref": "#/$defs/SheetId"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "files",
+      "sheets",
+      "bytes"
+    ],
+    "title": "ExportSheetsOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "SheetId": {
+        "description": "A sheet: its id (`sht_…`), its handle (`sheet-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Export drawing sheets (`create_sheet`) as a set: a PDF with a page per sheet at its paper\nsize; a `.dwg` or `.dxf` with a paper-space layout per sheet, its border and title block on\n`S-FRAME` and each view a viewport at its scale onto the view at full size in model space,\nwith the layers `export_drawing` writes; or for `.svg` and `.png` a file per sheet, named\nafter the path with each sheet's number added (`set-A-101.png`) when there is more than one.\nThe format follows the path's extension.",
+    "properties": {
+      "dpi": {
+        "default": 300,
+        "description": "A PNG's resolution in dots per inch, 72 to 1200. Default 300; other formats ignore it.",
+        "format": "uint32",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "path": {
+        "description": "Where to write, on the machine running Structa; it must end in `.pdf`, `.svg`,\n`.png`, `.dwg` or `.dxf`. Existing files are replaced.",
+        "format": "structa-output-file",
+        "maxLength": 4096,
+        "minLength": 1,
+        "type": "string"
+      },
+      "sheets": {
+        "default": [],
+        "description": "The sheets, in the order to write them; empty or omitted, every sheet in the order of\ntheir numbers.",
+        "items": {
+          "$ref": "#/$defs/SheetId"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "path"
+    ],
+    "title": "ExportSheetsParams",
+    "type": "object"
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "category": "view",
+  "description": "Turn a section plane on, turning any other off, or turn the cut off with `null`.",
+  "effects": [
+    "modify"
+  ],
+  "name": "set_active_section_plane",
+  "output_schema": {
+    "$defs": {
+      "SectionId": {
+        "description": "Id of a sec (`sec_` followed by 26 Crockford base32 characters).",
+        "pattern": "^sec_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "Which section plane cuts the view now.",
+    "properties": {
+      "section_plane": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/SectionId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "The active section plane, or none."
+      }
+    },
+    "required": [
+      "section_plane"
+    ],
+    "title": "ActiveSectionOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "SectionId": {
+        "description": "A section: its id (`sec_…`), its handle (`section-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Turn a section plane on, turning any other off, or turn the cut off with `null`.",
+    "properties": {
+      "section_plane": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/SectionId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "The section plane that cuts the view, or `null` for none."
+      }
+    },
+    "title": "SetActiveSectionPlaneParams",
+    "type": "object"
+  }
+}

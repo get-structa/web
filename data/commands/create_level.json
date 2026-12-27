@@ -1,0 +1,62 @@
+{
+  "category": "architecture",
+  "description": "Create a building level (storey) at an elevation.",
+  "effects": [
+    "modify"
+  ],
+  "name": "create_level",
+  "output_schema": {
+    "$defs": {
+      "LevelId": {
+        "description": "Id of a level (`level_` followed by 26 Crockford base32 characters).",
+        "pattern": "^level_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of commands that create or change one level.",
+    "properties": {
+      "level": {
+        "$ref": "#/$defs/LevelId",
+        "description": "The level created or changed."
+      }
+    },
+    "required": [
+      "level"
+    ],
+    "title": "LevelOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Create a building level (storey) at an elevation.",
+    "properties": {
+      "elevation_mm": {
+        "description": "Elevation of the level's floor above the project origin, in millimetres.",
+        "maximum": 1000000.0,
+        "minimum": -100000.0,
+        "type": "number"
+      },
+      "height_mm": {
+        "default": 3000.0,
+        "description": "Nominal storey height in millimetres; walls drawn on the level default to it.\nDefault 3000.",
+        "maximum": 100000.0,
+        "minimum": 100.0,
+        "type": "number"
+      },
+      "name": {
+        "description": "The level's name, unique in the project, for example \"First floor\".",
+        "maxLength": 100,
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "name",
+      "elevation_mm"
+    ],
+    "title": "CreateLevelParams",
+    "type": "object"
+  }
+}

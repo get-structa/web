@@ -1,0 +1,227 @@
+{
+  "category": "architecture",
+  "description": "Change a shaft or chimney. Omitted fields stay as they are. Its top follows the same rules\nas a column's: `height_mm` frees it, `top_level` ties it.",
+  "effects": [
+    "modify"
+  ],
+  "name": "update_shaft",
+  "output_schema": {
+    "$defs": {
+      "ElementId": {
+        "description": "Id of a elem (`elem_` followed by 26 Crockford base32 characters).",
+        "pattern": "^elem_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of commands that create or change elements: a list even for one element, so\nevery element command answers alike (ADR 03-02 \"Change (2026-12-23)\").",
+    "properties": {
+      "elements": {
+        "description": "The elements created or changed, in the order of the request.",
+        "items": {
+          "$ref": "#/$defs/ElementId"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "elements"
+    ],
+    "title": "ElementsOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "ElementId": {
+        "anyOf": [
+          {
+            "minLength": 1,
+            "type": "string"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "description": "A filter as query_entities takes it: `from`, `where`, `related`, `near`, `within_box`.",
+                "type": "object"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "An element: its id (`elem_…`), its handle (`wall-1`), its name, or `{\"query\": <filter>}` with the filter of query_entities selecting exactly one."
+      },
+      "LevelId": {
+        "description": "A level: its id (`level_…`), its handle (`level-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "ShaftPurpose": {
+        "description": "What a [`Shaft`] is.",
+        "oneOf": [
+          {
+            "const": "shaft",
+            "description": "A shaft for pipes, ducts or a lift.",
+            "type": "string"
+          },
+          {
+            "const": "chimney",
+            "description": "A chimney, its ducts the flues.",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Change a shaft or chimney. Omitted fields stay as they are. Its top follows the same rules\nas a column's: `height_mm` frees it, `top_level` ties it.",
+    "properties": {
+      "base_offset_mm": {
+        "default": null,
+        "description": "New base offset above the level, in millimetres; a tied top stays where it is.",
+        "maximum": 100000.0,
+        "minimum": -100000.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "depth_mm": {
+        "default": null,
+        "description": "New outer depth, in millimetres.",
+        "maximum": 100000.0,
+        "minimum": 10.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "ducts": {
+        "default": null,
+        "description": "New number of ducts side by side.",
+        "format": "uint8",
+        "maximum": 20,
+        "minimum": 1,
+        "type": [
+          "integer",
+          "null"
+        ]
+      },
+      "element": {
+        "$ref": "#/$defs/ElementId",
+        "description": "The shaft or chimney to change."
+      },
+      "height_mm": {
+        "default": null,
+        "description": "New height in millimetres; it frees a tied top, so it cannot be given with\n`top_level` or `top_offset_mm`.",
+        "maximum": 1000000.0,
+        "minimum": 10.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "name": {
+        "default": null,
+        "description": "New name.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "position_mm": {
+        "default": null,
+        "description": "New position on plan, in millimetres.",
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "purpose": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/ShaftPurpose"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "What it is: `shaft` or `chimney`."
+      },
+      "rotation_deg": {
+        "default": null,
+        "description": "New turn about the vertical, in degrees.",
+        "maximum": 360.0,
+        "minimum": -360.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "round": {
+        "default": null,
+        "description": "Whether the ducts are round.",
+        "type": [
+          "boolean",
+          "null"
+        ]
+      },
+      "top_level": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/LevelId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "The level to tie the top to."
+      },
+      "top_offset_mm": {
+        "default": null,
+        "description": "The top's new height above its level, in millimetres; only for a tied top or with\n`top_level`.",
+        "maximum": 100000.0,
+        "minimum": -100000.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "wall_mm": {
+        "default": null,
+        "description": "New thickness of the walls and between ducts, in millimetres; 0 for an opening alone.",
+        "maximum": 10000.0,
+        "minimum": 0.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "width_mm": {
+        "default": null,
+        "description": "New outer width, in millimetres.",
+        "maximum": 100000.0,
+        "minimum": 10.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "element"
+    ],
+    "title": "UpdateShaftParams",
+    "type": "object"
+  }
+}

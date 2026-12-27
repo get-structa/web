@@ -1,0 +1,147 @@
+{
+  "category": "architecture",
+  "description": "Place a copy of a starter casework component: x is its width from its left side, y its\ndepth from its back to its front, z its height from its bottom. The component is made the\nfirst time, with the category `casework`, `width`, `depth` and `height` parameters, a count of `doors`\nor `drawers` that share its front equally (`set_count`, `set_instance_count`), and the\nmaterials \"Carcass\", \"Front\" and \"Worktop\" as slots; later copies share it. Its doors\nand drawers are parts that open (`open_part`): doors turn a quarter outwards in pairs,\nthe first on its left edge and the next on its right, drawers slide out most of the unit's depth. With `host` the copy sticks to\nthat wall or floor and follows it.",
+  "effects": [
+    "modify"
+  ],
+  "name": "place_casework",
+  "output_schema": {
+    "$defs": {
+      "DefinitionId": {
+        "description": "Id of a def (`def_` followed by 26 Crockford base32 characters).",
+        "pattern": "^def_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "InstanceId": {
+        "description": "Id of a inst (`inst_` followed by 26 Crockford base32 characters).",
+        "pattern": "^inst_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The copy placed.",
+    "properties": {
+      "definition": {
+        "$ref": "#/$defs/DefinitionId",
+        "description": "The starter component it places."
+      },
+      "instance": {
+        "$ref": "#/$defs/InstanceId",
+        "description": "The new instance."
+      }
+    },
+    "required": [
+      "instance",
+      "definition"
+    ],
+    "title": "PlaceCaseworkOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "CaseworkUnit": {
+        "description": "A starter casework unit.",
+        "oneOf": [
+          {
+            "const": "base_unit",
+            "description": "A floor unit 800 × 560 × 870 mm on a recessed plinth, with two doors.",
+            "type": "string"
+          },
+          {
+            "const": "wall_unit",
+            "description": "A unit hung on a wall, 800 × 330 × 720 mm, with two doors.",
+            "type": "string"
+          },
+          {
+            "const": "tall_unit",
+            "description": "A floor-to-head unit 600 × 560 × 2100 mm on a recessed plinth, with one door.",
+            "type": "string"
+          },
+          {
+            "const": "drawer_unit",
+            "description": "A floor unit 600 × 560 × 870 mm on a recessed plinth, with three drawers.",
+            "type": "string"
+          },
+          {
+            "const": "worktop",
+            "description": "A worktop 2400 × 600 × 38 mm that sits on base units.",
+            "type": "string"
+          },
+          {
+            "const": "filler",
+            "description": "A strip 50 × 560 × 870 mm that closes the gap beside a floor unit: a board level with\nits doors over a recessed plinth.",
+            "type": "string"
+          },
+          {
+            "const": "wall_filler",
+            "description": "A strip 50 × 330 × 720 mm that closes the gap beside a wall unit.",
+            "type": "string"
+          }
+        ]
+      },
+      "ElementId": {
+        "anyOf": [
+          {
+            "minLength": 1,
+            "type": "string"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "description": "A filter as query_entities takes it: `from`, `where`, `related`, `near`, `within_box`.",
+                "type": "object"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "An element: its id (`elem_…`), its handle (`wall-1`), its name, or `{\"query\": <filter>}` with the filter of query_entities selecting exactly one."
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Place a copy of a starter casework component: x is its width from its left side, y its\ndepth from its back to its front, z its height from its bottom. The component is made the\nfirst time, with the category `casework`, `width`, `depth` and `height` parameters, a count of `doors`\nor `drawers` that share its front equally (`set_count`, `set_instance_count`), and the\nmaterials \"Carcass\", \"Front\" and \"Worktop\" as slots; later copies share it. Its doors\nand drawers are parts that open (`open_part`): doors turn a quarter outwards in pairs,\nthe first on its left edge and the next on its right, drawers slide out most of the unit's depth. With `host` the copy sticks to\nthat wall or floor and follows it.",
+    "properties": {
+      "host": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/ElementId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "A wall, slab or other element it sticks to (`set_host`). Default none."
+      },
+      "position_mm": {
+        "description": "Where its back left bottom corner goes, in millimetres.",
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 3,
+        "minItems": 3,
+        "type": "array"
+      },
+      "rotation_deg": {
+        "default": 0.0,
+        "description": "How far it turns about z, counter-clockwise in degrees. Default 0, front towards +y.",
+        "type": "number"
+      },
+      "unit": {
+        "$ref": "#/$defs/CaseworkUnit",
+        "description": "Which unit."
+      }
+    },
+    "required": [
+      "unit",
+      "position_mm"
+    ],
+    "title": "PlaceCaseworkParams",
+    "type": "object"
+  }
+}

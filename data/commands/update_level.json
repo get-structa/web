@@ -1,0 +1,89 @@
+{
+  "category": "architecture",
+  "description": "Change a level's name, elevation, storey height or visibility. Omitted fields stay as they are.",
+  "effects": [
+    "modify"
+  ],
+  "name": "update_level",
+  "output_schema": {
+    "$defs": {
+      "LevelId": {
+        "description": "Id of a level (`level_` followed by 26 Crockford base32 characters).",
+        "pattern": "^level_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of commands that create or change one level.",
+    "properties": {
+      "level": {
+        "$ref": "#/$defs/LevelId",
+        "description": "The level created or changed."
+      }
+    },
+    "required": [
+      "level"
+    ],
+    "title": "LevelOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "LevelId": {
+        "description": "A level: its id (`level_…`), its handle (`level-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Change a level's name, elevation, storey height or visibility. Omitted fields stay as they are.",
+    "properties": {
+      "elevation_mm": {
+        "default": null,
+        "description": "New elevation in millimetres.",
+        "maximum": 1000000.0,
+        "minimum": -100000.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "height_mm": {
+        "default": null,
+        "description": "New storey height in millimetres.",
+        "maximum": 100000.0,
+        "minimum": 100.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "level": {
+        "$ref": "#/$defs/LevelId",
+        "description": "The level to change."
+      },
+      "name": {
+        "default": null,
+        "description": "New name, unique in the project.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "visible": {
+        "default": null,
+        "description": "Whether the level is shown in the viewport.",
+        "type": [
+          "boolean",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "level"
+    ],
+    "title": "UpdateLevelParams",
+    "type": "object"
+  }
+}

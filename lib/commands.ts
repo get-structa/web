@@ -1,8 +1,8 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
-/* Reads the generated command schemas of the repository (docs/api/commands/<name>.json),
-   so the reference on the site is always the registry's own description. */
+/* Reads the command schemas in data/commands/<name>.json, a copy of docs/api/commands/ in the
+   app's repository (scripts/sync-commands.mjs), so the reference is the registry's own description. */
 
 export type Param = { name: string; type: string; required: boolean; description: string };
 export type Command = { name: string; category: string; effects: string[]; description: string; params: Param[] };
@@ -47,7 +47,7 @@ let cache: Command[] | null = null;
 /** Every registered command, sorted by name. */
 export function commands(): Command[] {
   if (cache) return cache;
-  const dir = path.join(process.cwd(), "..", "docs", "api", "commands");
+  const dir = path.join(process.cwd(), "data", "commands");
   const raw = readdirSync(dir)
     .filter((f) => f.endsWith(".json"))
     .map(

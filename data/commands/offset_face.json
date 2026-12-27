@@ -1,0 +1,98 @@
+{
+  "category": "geometry",
+  "description": "Draw a face's outline offset in its plane: every edge moved by `distance_mm`, outwards\nwhen positive and inwards when negative, with mitred corners, and its holes the other way.\nAn inset divides the face into a frame and the faces inside it; an outset adds a frame\naround it. An arc or circle of the outline becomes one with the same centre.",
+  "effects": [
+    "modify"
+  ],
+  "limits": [
+    "Where an inset pinches a face into several pieces or loses one of its edges, its arcs do not stay arcs yet: they become straight edges there."
+  ],
+  "name": "offset_face",
+  "output_schema": {
+    "$defs": {
+      "DefinitionId": {
+        "description": "Id of a def (`def_` followed by 26 Crockford base32 characters).",
+        "pattern": "^def_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "InstanceId": {
+        "description": "Id of a inst (`inst_` followed by 26 Crockford base32 characters).",
+        "pattern": "^inst_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of commands that change an instance's geometry.",
+    "properties": {
+      "definition": {
+        "$ref": "#/$defs/DefinitionId",
+        "description": "Its definition; every instance of it shows the change."
+      },
+      "faces": {
+        "description": "The definition's face count after the change.",
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "instance": {
+        "$ref": "#/$defs/InstanceId",
+        "description": "The instance whose geometry changed (a new group when `draw_face` or `draw_line` made\none)."
+      }
+    },
+    "required": [
+      "instance",
+      "definition",
+      "faces"
+    ],
+    "title": "GeometryOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "InstanceId": {
+        "description": "A instance: its id (`inst_…`), its handle (`instance-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Draw a face's outline offset in its plane: every edge moved by `distance_mm`, outwards\nwhen positive and inwards when negative, with mitred corners, and its holes the other way.\nAn inset divides the face into a frame and the faces inside it; an outset adds a frame\naround it. An arc or circle of the outline becomes one with the same centre.",
+    "properties": {
+      "distance_mm": {
+        "description": "How far to move each edge, in millimetres in the face's plane; negative insets.",
+        "maximum": 100000.0,
+        "minimum": -100000.0,
+        "type": "number"
+      },
+      "instance": {
+        "$ref": "#/$defs/InstanceId",
+        "description": "The instance whose face to offset."
+      },
+      "point_mm": {
+        "description": "A point on the face, in model coordinates; `list_faces` gives one for each face.",
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 3,
+        "minItems": 3,
+        "type": "array"
+      },
+      "within": {
+        "description": "The instances it sits inside, outermost first, when it is nested in a group or\ncomponent; empty for a top-level instance. Points stay in model coordinates.",
+        "items": {
+          "$ref": "#/$defs/InstanceId"
+        },
+        "maxItems": 64,
+        "type": "array"
+      }
+    },
+    "required": [
+      "instance",
+      "point_mm",
+      "distance_mm"
+    ],
+    "title": "OffsetFaceParams",
+    "type": "object"
+  }
+}

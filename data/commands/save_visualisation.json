@@ -1,0 +1,92 @@
+{
+  "category": "render",
+  "description": "Save one picture a visualisation job painted into the project, with the settings that\npainted it (provider and models, prompt, seed, guide strengths, size, scene and camera),\nin one undoable step. Give the `visualisation.json` the job wrote and which picture. A\npicture `refine_visualisation`, `run_workflow` or `upscale_visualisation` made is kept as\na new version of the picture it started from; that one stays as it is.",
+  "effects": [
+    "modify",
+    "external"
+  ],
+  "limits": [
+    "Saved pictures cannot be renamed or deleted on their own yet; undo removes a save."
+  ],
+  "name": "save_visualisation",
+  "output_schema": {
+    "$defs": {
+      "VisualisationId": {
+        "description": "Id of a vis (`vis_` followed by 26 Crockford base32 characters).",
+        "pattern": "^vis_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "What a save stored.",
+    "properties": {
+      "bytes": {
+        "description": "Its size in bytes.",
+        "format": "uint64",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "name": {
+        "description": "Its name.",
+        "type": "string"
+      },
+      "size_px": {
+        "description": "Its width and height in pixels.",
+        "items": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": "array"
+      },
+      "visualisation": {
+        "$ref": "#/$defs/VisualisationId",
+        "description": "The saved picture."
+      }
+    },
+    "required": [
+      "visualisation",
+      "name",
+      "size_px",
+      "bytes"
+    ],
+    "title": "SaveVisualisationOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Save one picture a visualisation job painted into the project, with the settings that\npainted it (provider and models, prompt, seed, guide strengths, size, scene and camera),\nin one undoable step. Give the `visualisation.json` the job wrote and which picture. A\npicture `refine_visualisation`, `run_workflow` or `upscale_visualisation` made is kept as\na new version of the picture it started from; that one stays as it is.",
+    "properties": {
+      "name": {
+        "default": null,
+        "description": "Its name. Default `Visualisation` and the next free number, or for a version its\nparent's name and the next free number.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "settings": {
+        "description": "The `visualisation.json` in a picture job's `out_dir` (the job's result names it as\n`settings`), on the machine running Structa; its pictures are found beside it.",
+        "maxLength": 4096,
+        "minLength": 1,
+        "type": "string"
+      },
+      "variant": {
+        "default": 1,
+        "description": "Which picture, from 1, as `variant-1.png` is the first. Default 1.",
+        "format": "uint32",
+        "maximum": 8,
+        "minimum": 1,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "settings"
+    ],
+    "title": "SaveVisualisationParams",
+    "type": "object"
+  }
+}

@@ -1,0 +1,183 @@
+{
+  "category": "architecture",
+  "description": "Add a floor or flat roof slab on a level: the outline is drawn at the slab's top and the\nslab extends down from it by its thickness.",
+  "effects": [
+    "modify"
+  ],
+  "limits": [
+    "Slabs are flat: sloped slabs are not supported yet.",
+    "A wall whose top or base lies in a slab but that is partly outside its outline does not join it yet; the two overlap."
+  ],
+  "name": "create_slab",
+  "output_schema": {
+    "$defs": {
+      "ElementId": {
+        "description": "Id of a elem (`elem_` followed by 26 Crockford base32 characters).",
+        "pattern": "^elem_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of commands that create or change elements: a list even for one element, so\nevery element command answers alike (ADR 03-02 \"Change (2026-12-23)\").",
+    "properties": {
+      "elements": {
+        "description": "The elements created or changed, in the order of the request.",
+        "items": {
+          "$ref": "#/$defs/ElementId"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "elements"
+    ],
+    "title": "ElementsOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "ElementTypeId": {
+        "description": "A element type: its id (`etype_…`), its handle (`wall-type-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "LevelId": {
+        "description": "A level: its id (`level_…`), its handle (`level-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "SlabType": {
+        "description": "What a slab is for.",
+        "oneOf": [
+          {
+            "const": "floor",
+            "description": "A floor.",
+            "type": "string"
+          },
+          {
+            "const": "roof",
+            "description": "A flat roof.",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Add a floor or flat roof slab on a level: the outline is drawn at the slab's top and the\nslab extends down from it by its thickness.",
+    "properties": {
+      "building_mm": {
+        "default": null,
+        "description": "A point on plan, in millimetres, inside a building on the level: the slab takes the\nbuilding's footprint, the outer faces of the walls that close around the point with\nevery room inside, as a ground-floor slab under the walls. Like `inside_mm` it keeps\nthat outline when the walls later move. Default none.",
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "element_type": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/ElementTypeId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "The slab's type. Default the slab type with `thickness_mm`, which is made if there is\nnone."
+      },
+      "holes_mm": {
+        "default": [],
+        "description": "Holes through the slab on plan, in millimetres, each at least three points strictly\ninside the outline, apart from each other: a stairwell, a shaft or a void. With\n`inside_mm`, added to the holes around free-standing walls. Default none.",
+        "items": {
+          "items": {
+            "description": "A plan point [x, y] in millimetres.",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "maxItems": 1000,
+          "minItems": 3,
+          "type": "array"
+        },
+        "maxItems": 100,
+        "type": "array"
+      },
+      "inside_mm": {
+        "default": null,
+        "description": "A point on plan, in millimetres, inside walls of the level: the slab takes the\noutline the walls around it enclose, between their faces, as a room finds its\noutline, and keeps it when the walls later move. Default none.",
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "level": {
+        "$ref": "#/$defs/LevelId",
+        "description": "The level the slab belongs to."
+      },
+      "name": {
+        "default": null,
+        "description": "The name shown in the outliner. Default \"Floor slab\" or \"Roof slab\".",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "outline_mm": {
+        "default": [],
+        "description": "The outline on plan, in millimetres, without repeating the first point; for a floor\nunder walls, their outer corners. Give exactly one of `outline_mm`, `inside_mm` and\n`building_mm`.",
+        "items": {
+          "description": "A plan point [x, y] in millimetres.",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "maxItems": 1000,
+        "type": "array"
+      },
+      "slab_type": {
+        "$ref": "#/$defs/SlabType",
+        "default": "floor",
+        "description": "`floor` or `roof`. Default `floor`."
+      },
+      "thickness_mm": {
+        "default": null,
+        "description": "The thickness in millimetres. Default the type's, or 200 without a type.",
+        "maximum": 5000.0,
+        "minimum": 10.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "top_offset_mm": {
+        "default": 0.0,
+        "description": "The top's height above the level, in millimetres. Default 0, the level's floor; a roof\nover walls 2800 mm high with a 200 mm slab takes 3000.",
+        "maximum": 100000.0,
+        "minimum": -100000.0,
+        "type": "number"
+      }
+    },
+    "required": [
+      "level"
+    ],
+    "title": "CreateSlabParams",
+    "type": "object"
+  }
+}

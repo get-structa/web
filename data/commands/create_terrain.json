@@ -1,0 +1,240 @@
+{
+  "category": "architecture",
+  "description": "Add a terrain: the ground of a site, an outline on plan whose surface runs through spot\nheights, with a skin below it. The outline lies at `base_offset_mm` except at a corner a\nspot sits on; between them the surface is flat triangles. A 30 × 20 m garden with a\n1.2 m mound is `{\"level\": ..., \"outline_mm\": [[-15000, -10000], [15000, -10000],\n[15000, 10000], [-15000, 10000]], \"base_offset_mm\": -300, \"points_mm\": [[8000, 5000,\n900]]}`.",
+  "effects": [
+    "modify"
+  ],
+  "limits": [
+    "Levelled ground and holes stay where they are when the building moves: level the ground again. Following it is not supported yet.",
+    "Plans do not draw contour lines yet."
+  ],
+  "name": "create_terrain",
+  "output_schema": {
+    "$defs": {
+      "ElementId": {
+        "description": "Id of a elem (`elem_` followed by 26 Crockford base32 characters).",
+        "pattern": "^elem_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of commands that create or change elements: a list even for one element, so\nevery element command answers alike (ADR 03-02 \"Change (2026-12-23)\").",
+    "properties": {
+      "elements": {
+        "description": "The elements created or changed, in the order of the request.",
+        "items": {
+          "$ref": "#/$defs/ElementId"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "elements"
+    ],
+    "title": "ElementsOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "Contour": {
+        "additionalProperties": false,
+        "description": "A contour line of a terrain: a line on plan at one height.",
+        "properties": {
+          "height_mm": {
+            "description": "Its height above the terrain's level, in millimetres.",
+            "type": "number"
+          },
+          "line_mm": {
+            "description": "The line on plan, in millimetres; repeat the first point at the end to close it.",
+            "items": {
+              "description": "A plan point [x, y] in millimetres.",
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "height_mm",
+          "line_mm"
+        ],
+        "type": "object"
+      },
+      "LevelId": {
+        "description": "A level: its id (`level_…`), its handle (`level-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "Levelled": {
+        "additionalProperties": false,
+        "description": "Ground levelled at one height, as for a building or a terrace.",
+        "properties": {
+          "bank_mm": {
+            "description": "How far outside the outline the ground is back at its own height, in millimetres,\nat least 50.",
+            "type": "number"
+          },
+          "height_mm": {
+            "description": "Its height above the terrain's level, in millimetres.",
+            "type": "number"
+          },
+          "outline_mm": {
+            "description": "The levelled outline on plan, in millimetres, without repeating the first point.",
+            "items": {
+              "description": "A plan point [x, y] in millimetres.",
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "outline_mm",
+          "height_mm",
+          "bank_mm"
+        ],
+        "type": "object"
+      },
+      "MaterialId": {
+        "description": "A material: its id (`mat_…`), its handle (`material-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Add a terrain: the ground of a site, an outline on plan whose surface runs through spot\nheights, with a skin below it. The outline lies at `base_offset_mm` except at a corner a\nspot sits on; between them the surface is flat triangles. A 30 × 20 m garden with a\n1.2 m mound is `{\"level\": ..., \"outline_mm\": [[-15000, -10000], [15000, -10000],\n[15000, 10000], [-15000, 10000]], \"base_offset_mm\": -300, \"points_mm\": [[8000, 5000,\n900]]}`.",
+    "properties": {
+      "base_offset_mm": {
+        "default": 0.0,
+        "description": "The outline's height above the level, in millimetres, such as -300 for a lawn below\na finished floor at 0. Default 0.",
+        "maximum": 100000.0,
+        "minimum": -100000.0,
+        "type": "number"
+      },
+      "contours": {
+        "default": [],
+        "description": "Contour lines of a survey, each `{\"height_mm\": 500, \"line_mm\": [[x, y], ...]}`: the\nground keeps that height above the level along the whole line. Repeat the first point\nto close one. Lines may not cross. Default none.",
+        "items": {
+          "$ref": "#/$defs/Contour"
+        },
+        "maxItems": 1000,
+        "type": "array"
+      },
+      "holes_mm": {
+        "default": [],
+        "description": "Rings on plan cut out of the ground, in millimetres, as for a basement or a pool,\ninside the outline and clear of each other. Default none.",
+        "items": {
+          "items": {
+            "description": "A plan point [x, y] in millimetres.",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "maxItems": 1000,
+          "minItems": 3,
+          "type": "array"
+        },
+        "maxItems": 100,
+        "type": "array"
+      },
+      "level": {
+        "$ref": "#/$defs/LevelId",
+        "description": "The level whose elevation the heights are measured from."
+      },
+      "levelled": {
+        "default": [],
+        "description": "Ground levelled over the spots and contours, each `{\"outline_mm\": [...], \"height_mm\":\n-150, \"bank_mm\": 1000}`; `level_terrain` makes one from the slabs of a building.\nDefault none.",
+        "items": {
+          "$ref": "#/$defs/Levelled"
+        },
+        "maxItems": 100,
+        "type": "array"
+      },
+      "material": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/MaterialId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "The material its surface shows, such as grass. Default none: the default colour."
+      },
+      "name": {
+        "default": null,
+        "description": "The name shown in the outliner. Default \"Terrain\".",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "outline_mm": {
+        "description": "The outline on plan, in millimetres, at least 3 points, without repeating the first.",
+        "items": {
+          "description": "A plan point [x, y] in millimetres.",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "maxItems": 1000,
+        "minItems": 3,
+        "type": "array"
+      },
+      "points_mm": {
+        "default": [],
+        "description": "Spot heights on or inside the outline, each `[x, y, height]` in millimetres, the\nheight above the level. Default none: a flat terrain.",
+        "items": {
+          "description": "A point [x, y, z] in millimetres; z is up.",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "maxItems": 10000,
+        "type": "array"
+      },
+      "smoothing": {
+        "default": 0,
+        "description": "Rounds the ground between its spots: how many parts each edge between two of them is\ncurved in, up to 8, the ground still passing through every spot. 4 looks smooth.\nDefault 0: flat triangles.",
+        "format": "uint8",
+        "maximum": 8,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "thickness_mm": {
+        "default": null,
+        "description": "How deep the skin reaches below the surface, in millimetres. Default 500.",
+        "maximum": 100000.0,
+        "minimum": 10.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "level",
+      "outline_mm"
+    ],
+    "title": "CreateTerrainParams",
+    "type": "object"
+  }
+}
