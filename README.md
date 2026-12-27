@@ -55,9 +55,8 @@ optimiser and no server, so `next/image` runs unoptimised, a `src` under
 folder with an `index.html` (`trailingSlash`). To try the Pages build locally:
 
 ```
-PAGES_BASE_PATH=/web npm run build
-mkdir -p /tmp/pages && cp -r out /tmp/pages/web
-python3 -m http.server -d /tmp/pages 8000   # http://localhost:8000/web/
+npm run build
+python3 -m http.server -d out 8000   # http://localhost:8000/
 ```
 
 To serve it at a custom domain, add the domain in Settings > Pages; the base

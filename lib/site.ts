@@ -7,7 +7,7 @@ export const site = {
   /** The app's repository. The docs in `content/docs/` also link to it by its full address. */
   repo: "https://github.com/rafalfigura/archi-struct",
   /** The repository of this website. */
-  webRepo: "https://github.com/get-structa/web",
+  webRepo: "https://github.com/get-structa/get-structa.github.io",
   /** The licence of the app's LICENSE file, as people read it. */
   license: "the PolyForm Noncommercial License 1.0.0" as string | null,
   /** Set to true once a release has launcher assets. */
