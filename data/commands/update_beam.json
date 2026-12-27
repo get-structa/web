@@ -1,0 +1,373 @@
+{
+  "category": "architecture",
+  "description": "Change a beam's parameters. Omitted fields stay as they are. A profile given here is the\nbeam's own unless it is the type's, which makes the beam follow the type again. Its top\nties to `top_level`; `free_top` frees it where it is.",
+  "effects": [
+    "modify"
+  ],
+  "name": "update_beam",
+  "output_schema": {
+    "$defs": {
+      "ElementId": {
+        "description": "Id of a elem (`elem_` followed by 26 Crockford base32 characters).",
+        "pattern": "^elem_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of commands that create or change elements: a list even for one element, so\nevery element command answers alike (ADR 03-02 \"Change (2026-12-23)\").",
+    "properties": {
+      "elements": {
+        "description": "The elements created or changed, in the order of the request.",
+        "items": {
+          "$ref": "#/$defs/ElementId"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "elements"
+    ],
+    "title": "ElementsOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "ElementId": {
+        "anyOf": [
+          {
+            "minLength": 1,
+            "type": "string"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "description": "A filter as query_entities takes it: `from`, `where`, `related`, `near`, `within_box`.",
+                "type": "object"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "An element: its id (`elem_…`), its handle (`wall-1`), its name, or `{\"query\": <filter>}` with the filter of query_entities selecting exactly one."
+      },
+      "LevelId": {
+        "description": "A level: its id (`level_…`), its handle (`level-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "Profile": {
+        "description": "The cross-section of a column or a beam. For a column `width_mm` runs along its\nrotation and `depth_mm` across it; for a beam `width_mm` runs across its axis and\n`depth_mm` down from its top. A steel section's plates are `flange_mm` thick across the\ndepth and its web `web_mm` thick across the width.",
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "description": "A rectangle.",
+            "properties": {
+              "depth_mm": {
+                "description": "The depth in millimetres.",
+                "maximum": 5000.0,
+                "minimum": 10.0,
+                "type": "number"
+              },
+              "shape": {
+                "const": "rectangle",
+                "type": "string"
+              },
+              "width_mm": {
+                "description": "The width in millimetres.",
+                "maximum": 5000.0,
+                "minimum": 10.0,
+                "type": "number"
+              }
+            },
+            "required": [
+              "shape",
+              "width_mm",
+              "depth_mm"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "A circle.",
+            "properties": {
+              "diameter_mm": {
+                "description": "The diameter in millimetres.",
+                "maximum": 5000.0,
+                "minimum": 10.0,
+                "type": "number"
+              },
+              "shape": {
+                "const": "circle",
+                "type": "string"
+              }
+            },
+            "required": [
+              "shape",
+              "diameter_mm"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "An I or H section: a flange along each end of the depth, joined by a web across the\nmiddle, as a steel beam or column is rolled or welded from three plates.",
+            "properties": {
+              "depth_mm": {
+                "description": "The depth over both flanges in millimetres.",
+                "maximum": 5000.0,
+                "minimum": 10.0,
+                "type": "number"
+              },
+              "flange_mm": {
+                "description": "Each flange's thickness in millimetres.",
+                "maximum": 1000.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              "shape": {
+                "const": "i_section",
+                "type": "string"
+              },
+              "web_mm": {
+                "description": "The web's thickness in millimetres.",
+                "maximum": 1000.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              "width_mm": {
+                "description": "The flanges' width in millimetres.",
+                "maximum": 5000.0,
+                "minimum": 10.0,
+                "type": "number"
+              }
+            },
+            "required": [
+              "shape",
+              "width_mm",
+              "depth_mm",
+              "flange_mm",
+              "web_mm"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "A channel (C or U): a flange along each end of the depth, joined by a web along one\nside of the width.",
+            "properties": {
+              "depth_mm": {
+                "description": "The depth over both flanges in millimetres.",
+                "maximum": 5000.0,
+                "minimum": 10.0,
+                "type": "number"
+              },
+              "flange_mm": {
+                "description": "Each flange's thickness in millimetres.",
+                "maximum": 1000.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              "shape": {
+                "const": "channel",
+                "type": "string"
+              },
+              "web_mm": {
+                "description": "The web's thickness in millimetres.",
+                "maximum": 1000.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              "width_mm": {
+                "description": "The flanges' width, web included, in millimetres.",
+                "maximum": 5000.0,
+                "minimum": 10.0,
+                "type": "number"
+              }
+            },
+            "required": [
+              "shape",
+              "width_mm",
+              "depth_mm",
+              "flange_mm",
+              "web_mm"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "A tee: one flange along the top of the depth, its web down the middle.",
+            "properties": {
+              "depth_mm": {
+                "description": "The depth, flange included, in millimetres.",
+                "maximum": 5000.0,
+                "minimum": 10.0,
+                "type": "number"
+              },
+              "flange_mm": {
+                "description": "The flange's thickness in millimetres.",
+                "maximum": 1000.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              "shape": {
+                "const": "tee",
+                "type": "string"
+              },
+              "web_mm": {
+                "description": "The web's thickness in millimetres.",
+                "maximum": 1000.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              "width_mm": {
+                "description": "The flange's width in millimetres.",
+                "maximum": 5000.0,
+                "minimum": 10.0,
+                "type": "number"
+              }
+            },
+            "required": [
+              "shape",
+              "width_mm",
+              "depth_mm",
+              "flange_mm",
+              "web_mm"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "An angle (L): a flange along the bottom of the depth and a web up one side of the\nwidth.",
+            "properties": {
+              "depth_mm": {
+                "description": "The web's height, flange included, in millimetres.",
+                "maximum": 5000.0,
+                "minimum": 10.0,
+                "type": "number"
+              },
+              "flange_mm": {
+                "description": "The flange's thickness in millimetres.",
+                "maximum": 1000.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              "shape": {
+                "const": "angle",
+                "type": "string"
+              },
+              "web_mm": {
+                "description": "The web's thickness in millimetres.",
+                "maximum": 1000.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              "width_mm": {
+                "description": "The flange's width, web included, in millimetres.",
+                "maximum": 5000.0,
+                "minimum": 10.0,
+                "type": "number"
+              }
+            },
+            "required": [
+              "shape",
+              "width_mm",
+              "depth_mm",
+              "flange_mm",
+              "web_mm"
+            ],
+            "type": "object"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Change a beam's parameters. Omitted fields stay as they are. A profile given here is the\nbeam's own unless it is the type's, which makes the beam follow the type again. Its top\nties to `top_level`; `free_top` frees it where it is.",
+    "properties": {
+      "element": {
+        "$ref": "#/$defs/ElementId",
+        "description": "The beam to change."
+      },
+      "end_mm": {
+        "default": null,
+        "description": "New axis end on plan, in millimetres.",
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "free_top": {
+        "default": false,
+        "description": "Frees a tied top, keeping it where it is; `top_offset_mm` then counts from the beam's\nlevel. Cannot be given with `top_level`. Default false.",
+        "type": "boolean"
+      },
+      "name": {
+        "default": null,
+        "description": "New name.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "profile": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/Profile"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "New profile."
+      },
+      "start_mm": {
+        "default": null,
+        "description": "New axis start on plan, in millimetres.",
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "top_level": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/LevelId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "The level to tie the beam's top to."
+      },
+      "top_offset_mm": {
+        "default": null,
+        "description": "New height of the top above its tied level when it has one or `top_level` is given,\nelse above the beam's level, in millimetres.",
+        "maximum": 100000.0,
+        "minimum": -100000.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "element"
+    ],
+    "title": "UpdateBeamParams",
+    "type": "object"
+  }
+}

@@ -1,0 +1,131 @@
+{
+  "category": "architecture",
+  "description": "Add a skylight to a pitched roof: a window that lies in the roof's slope, cuts a shaft\nsquare to the slope through it, opens the ceilings and roof linings under it, and follows it when the roof changes. It is a window element hosted by\nthe roof, so window types, schedules and `update_opening` work on it.",
+  "effects": [
+    "modify"
+  ],
+  "limits": [
+    "It opens the ceilings and parallel roofs of the roof's own level under it; those of other levels, and slabs, are not cut yet."
+  ],
+  "name": "create_skylight",
+  "output_schema": {
+    "$defs": {
+      "ElementId": {
+        "description": "Id of a elem (`elem_` followed by 26 Crockford base32 characters).",
+        "pattern": "^elem_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of commands that create or change elements: a list even for one element, so\nevery element command answers alike (ADR 03-02 \"Change (2026-12-23)\").",
+    "properties": {
+      "elements": {
+        "description": "The elements created or changed, in the order of the request.",
+        "items": {
+          "$ref": "#/$defs/ElementId"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "elements"
+    ],
+    "title": "ElementsOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "ElementId": {
+        "anyOf": [
+          {
+            "minLength": 1,
+            "type": "string"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "description": "A filter as query_entities takes it: `from`, `where`, `related`, `near`, `within_box`.",
+                "type": "object"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "An element: its id (`elem_…`), its handle (`wall-1`), its name, or `{\"query\": <filter>}` with the filter of query_entities selecting exactly one."
+      },
+      "ElementTypeId": {
+        "description": "A element type: its id (`etype_…`), its handle (`wall-type-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Add a skylight to a pitched roof: a window that lies in the roof's slope, cuts a shaft\nsquare to the slope through it, opens the ceilings and roof linings under it, and follows it when the roof changes. It is a window element hosted by\nthe roof, so window types, schedules and `update_opening` work on it.",
+    "properties": {
+      "element_type": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/ElementTypeId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "The window type. Default the window type with `width_mm` and `length_mm`."
+      },
+      "length_mm": {
+        "default": null,
+        "description": "Its length up the slope, in millimetres: the window's height. Default the type's, or\n1400.",
+        "maximum": 100000.0,
+        "minimum": 100.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "name": {
+        "default": null,
+        "description": "The name shown in the outliner. Default \"Skylight\".",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "position_mm": {
+        "description": "Its centre on plan, in millimetres. It must lie wholly inside one plane of the roof,\nclear of the eaves, ridges and hips.",
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": "array"
+      },
+      "roof": {
+        "$ref": "#/$defs/ElementId",
+        "description": "The roof that hosts it."
+      },
+      "width_mm": {
+        "default": null,
+        "description": "Its width, level across the slope, in millimetres. Default the type's, or 780.",
+        "maximum": 100000.0,
+        "minimum": 100.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "roof",
+      "position_mm"
+    ],
+    "title": "CreateSkylightParams",
+    "type": "object"
+  }
+}

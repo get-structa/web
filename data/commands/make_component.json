@@ -1,0 +1,60 @@
+{
+  "category": "geometry",
+  "description": "Turn a group into a reusable component; copies of it then share its geometry.",
+  "effects": [
+    "modify"
+  ],
+  "name": "make_component",
+  "output_schema": {
+    "$defs": {
+      "DefinitionId": {
+        "description": "Id of a def (`def_` followed by 26 Crockford base32 characters).",
+        "pattern": "^def_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of `make_component`.",
+    "properties": {
+      "definition": {
+        "$ref": "#/$defs/DefinitionId",
+        "description": "The component definition, the group's former definition."
+      }
+    },
+    "required": [
+      "definition"
+    ],
+    "title": "MakeComponentOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "InstanceId": {
+        "description": "A instance: its id (`inst_…`), its handle (`instance-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Turn a group into a reusable component; copies of it then share its geometry.",
+    "properties": {
+      "instance": {
+        "$ref": "#/$defs/InstanceId",
+        "description": "The group's instance."
+      },
+      "name": {
+        "description": "The component's name, for example \"Window W1\".",
+        "maxLength": 200,
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "instance",
+      "name"
+    ],
+    "title": "MakeComponentParams",
+    "type": "object"
+  }
+}

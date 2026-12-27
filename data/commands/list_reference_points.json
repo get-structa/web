@@ -1,0 +1,91 @@
+{
+  "category": "query",
+  "description": "List the reference points of an element that a dimension can measure to: a wall's or a\nbeam's `start` and `end`, a wall's face ends `left_start`, `left_end`, `right_start` and\n`right_end`, an opening's jambs `left` and `right` and its `centre`, a column's `centre`,\nand each `corner_k` of a slab, a ceiling or a room.",
+  "effects": [
+    "read"
+  ],
+  "name": "list_reference_points",
+  "output_schema": {
+    "$defs": {
+      "ReferencePoint": {
+        "description": "One reference point.",
+        "properties": {
+          "name": {
+            "description": "Its name, for an anchor's `point`.",
+            "type": "string"
+          },
+          "point_mm": {
+            "description": "Where it is now, in model millimetres.",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "point_mm"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "An element's reference points.",
+    "properties": {
+      "points": {
+        "description": "The points, in the order the element's kind gives them.",
+        "items": {
+          "$ref": "#/$defs/ReferencePoint"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "points"
+    ],
+    "title": "ListReferencePointsOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "ElementId": {
+        "anyOf": [
+          {
+            "minLength": 1,
+            "type": "string"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "description": "A filter as query_entities takes it: `from`, `where`, `related`, `near`, `within_box`.",
+                "type": "object"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "An element: its id (`elem_…`), its handle (`wall-1`), its name, or `{\"query\": <filter>}` with the filter of query_entities selecting exactly one."
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "List the reference points of an element that a dimension can measure to: a wall's or a\nbeam's `start` and `end`, a wall's face ends `left_start`, `left_end`, `right_start` and\n`right_end`, an opening's jambs `left` and `right` and its `centre`, a column's `centre`,\nand each `corner_k` of a slab, a ceiling or a room.",
+    "properties": {
+      "element": {
+        "$ref": "#/$defs/ElementId",
+        "description": "The element."
+      }
+    },
+    "required": [
+      "element"
+    ],
+    "title": "ListReferencePointsParams",
+    "type": "object"
+  }
+}

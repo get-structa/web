@@ -1,0 +1,60 @@
+{
+  "category": "query",
+  "description": "Copy top-level instances as text for the clipboard: a component file whose first\ndefinition is an empty group holding them where they are, with what they hold, the\nmaterials their faces use and the imported assets inside them. Elements are copied as\nelements, with their types, levels and the doors and windows their walls host.\n`paste_selection` places the text in any project.",
+  "effects": [
+    "read"
+  ],
+  "limits": [
+    "A door or window type's component is not copied yet; a paste uses the type of the same name where the project has one, else a type that builds the plain frame."
+  ],
+  "name": "copy_selection",
+  "output_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The copied text.",
+    "properties": {
+      "data": {
+        "description": "The component file's JSON, for the clipboard.",
+        "type": "string"
+      },
+      "definitions": {
+        "description": "The definitions in it, its own group included.",
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "data",
+      "definitions"
+    ],
+    "title": "CopySelectionOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "InstanceId": {
+        "description": "A instance: its id (`inst_…`), its handle (`instance-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Copy top-level instances as text for the clipboard: a component file whose first\ndefinition is an empty group holding them where they are, with what they hold, the\nmaterials their faces use and the imported assets inside them. Elements are copied as\nelements, with their types, levels and the doors and windows their walls host.\n`paste_selection` places the text in any project.",
+    "properties": {
+      "instances": {
+        "description": "The instances, each at the top level of the model.",
+        "items": {
+          "$ref": "#/$defs/InstanceId"
+        },
+        "minItems": 1,
+        "type": "array"
+      }
+    },
+    "required": [
+      "instances"
+    ],
+    "title": "CopySelectionParams",
+    "type": "object"
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "category": "architecture",
+  "description": "Fill door and window types with the starter door or window, whose leaf or casement opens\n(`open_part`), keeping each type's name and size: every door or window of the types is\nrebuilt with it, on its own hinge and swing side. For types whose doors or windows have\nnothing that opens, as `check_model` finds. The project's starter component is used if it\nhas one that opens, else it is added.",
+  "effects": [
+    "modify"
+  ],
+  "name": "fill_with_starter",
+  "output_schema": {
+    "$defs": {
+      "DefinitionId": {
+        "description": "Id of a def (`def_` followed by 26 Crockford base32 characters).",
+        "pattern": "^def_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "ElementId": {
+        "description": "Id of a elem (`elem_` followed by 26 Crockford base32 characters).",
+        "pattern": "^elem_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "What `fill_with_starter` changed.",
+    "properties": {
+      "components": {
+        "description": "The component that fills each type now, in the order given.",
+        "items": {
+          "$ref": "#/$defs/DefinitionId"
+        },
+        "type": "array"
+      },
+      "elements": {
+        "description": "The doors and windows rebuilt.",
+        "items": {
+          "$ref": "#/$defs/ElementId"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "components",
+      "elements"
+    ],
+    "title": "FillWithStarterOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "ElementTypeId": {
+        "description": "A element type: its id (`etype_…`), its handle (`wall-type-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Fill door and window types with the starter door or window, whose leaf or casement opens\n(`open_part`), keeping each type's name and size: every door or window of the types is\nrebuilt with it, on its own hinge and swing side. For types whose doors or windows have\nnothing that opens, as `check_model` finds. The project's starter component is used if it\nhas one that opens, else it is added.",
+    "properties": {
+      "element_types": {
+        "description": "The door and window types.",
+        "items": {
+          "$ref": "#/$defs/ElementTypeId"
+        },
+        "maxItems": 1000,
+        "minItems": 1,
+        "type": "array"
+      }
+    },
+    "required": [
+      "element_types"
+    ],
+    "title": "FillWithStarterParams",
+    "type": "object"
+  }
+}

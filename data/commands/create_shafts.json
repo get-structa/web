@@ -1,0 +1,213 @@
+{
+  "category": "architecture",
+  "description": "Add service shafts or chimneys, one at each point: a rectangular block standing on its level\nwith ducts side by side through its whole height. It opens every slab, ceiling, roof and wall\nit passes through, beams stop at it, and rooms leave out the floor it takes. A chimney with\ntwo flues through the roof is\n`{\"level\": ..., \"purpose\": \"chimney\", \"positions_mm\": [[2000, 3000]], \"ducts\": 2}`.",
+  "effects": [
+    "modify"
+  ],
+  "limits": [
+    "A shaft is one material: a lining, a chimney cap and doors into it are not supported yet; model them as components.",
+    "Two shafts that overlap, and a shaft that overlaps a column, keep their overlap: joining them is not supported yet."
+  ],
+  "name": "create_shafts",
+  "output_schema": {
+    "$defs": {
+      "ElementId": {
+        "description": "Id of a elem (`elem_` followed by 26 Crockford base32 characters).",
+        "pattern": "^elem_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of commands that create or change elements: a list even for one element, so\nevery element command answers alike (ADR 03-02 \"Change (2026-12-23)\").",
+    "properties": {
+      "elements": {
+        "description": "The elements created or changed, in the order of the request.",
+        "items": {
+          "$ref": "#/$defs/ElementId"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "elements"
+    ],
+    "title": "ElementsOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "LevelId": {
+        "description": "A level: its id (`level_…`), its handle (`level-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "MaterialId": {
+        "description": "A material: its id (`mat_…`), its handle (`material-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "ShaftPurpose": {
+        "description": "What a [`Shaft`] is.",
+        "oneOf": [
+          {
+            "const": "shaft",
+            "description": "A shaft for pipes, ducts or a lift.",
+            "type": "string"
+          },
+          {
+            "const": "chimney",
+            "description": "A chimney, its ducts the flues.",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Add service shafts or chimneys, one at each point: a rectangular block standing on its level\nwith ducts side by side through its whole height. It opens every slab, ceiling, roof and wall\nit passes through, beams stop at it, and rooms leave out the floor it takes. A chimney with\ntwo flues through the roof is\n`{\"level\": ..., \"purpose\": \"chimney\", \"positions_mm\": [[2000, 3000]], \"ducts\": 2}`.",
+    "properties": {
+      "base_offset_mm": {
+        "default": 0.0,
+        "description": "The base's height above the level, in millimetres. Default 0.",
+        "maximum": 100000.0,
+        "minimum": -100000.0,
+        "type": "number"
+      },
+      "depth_mm": {
+        "default": null,
+        "description": "The outer depth, in millimetres. Default as for the width, for one duct.",
+        "maximum": 100000.0,
+        "minimum": 10.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "ducts": {
+        "default": 1,
+        "description": "How many ducts lie side by side. Default 1.",
+        "format": "uint8",
+        "maximum": 20,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "height_mm": {
+        "default": null,
+        "description": "The height in millimetres; it cannot be given with `top_level`. Default up to the top\nof the highest level's storey, and 3 m over it for a chimney.",
+        "maximum": 1000000.0,
+        "minimum": 10.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "level": {
+        "$ref": "#/$defs/LevelId",
+        "description": "The level they stand on."
+      },
+      "material": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/MaterialId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "The material they show, such as brick. Default none: the default colour."
+      },
+      "name": {
+        "default": null,
+        "description": "The name shown in the outliner. Default \"Shaft\" or \"Chimney\".",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "positions_mm": {
+        "description": "The point each is centred on, on plan, in millimetres.",
+        "items": {
+          "description": "A plan point [x, y] in millimetres.",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "maxItems": 1000,
+        "minItems": 1,
+        "type": "array"
+      },
+      "purpose": {
+        "$ref": "#/$defs/ShaftPurpose",
+        "default": "shaft",
+        "description": "`shaft` for pipes, ducts or a lift, or `chimney`, whose ducts are flues. Default\n`shaft`."
+      },
+      "rotation_deg": {
+        "default": 0.0,
+        "description": "The turn about the vertical, anticlockwise, in degrees. Default 0.",
+        "maximum": 360.0,
+        "minimum": -360.0,
+        "type": "number"
+      },
+      "round": {
+        "default": null,
+        "description": "Whether the ducts are round. Default true for a chimney, false for a shaft.",
+        "type": [
+          "boolean",
+          "null"
+        ]
+      },
+      "top_level": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/LevelId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "The level the tops are tied to, as for walls. Default none."
+      },
+      "top_offset_mm": {
+        "default": null,
+        "description": "The tops' height above `top_level`, in millimetres. Default 0. Only with `top_level`.",
+        "maximum": 100000.0,
+        "minimum": -100000.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "wall_mm": {
+        "default": null,
+        "description": "The thickness of the walls and of what stands between two ducts, in millimetres.\nDefault 100. With 0 it is an opening through the floors alone, as inside a core of\nwalls, drawn as its outline.",
+        "maximum": 10000.0,
+        "minimum": 0.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "width_mm": {
+        "default": null,
+        "description": "The outer width, across which the ducts lie side by side, in millimetres. Default what\nthe ducts need: 600 clear in a shaft and 200 in a flue.",
+        "maximum": 100000.0,
+        "minimum": 10.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "level",
+      "positions_mm"
+    ],
+    "title": "CreateShaftsParams",
+    "type": "object"
+  }
+}

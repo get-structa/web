@@ -1,0 +1,66 @@
+{
+  "category": "view",
+  "description": "Save a sheet's paper, border and title block as a template file, to use on the sheets of\nother projects with `apply_sheet_template`. Who drew and checked it is kept; the sheet's\nname, number, project, client, date, revisions and views are not.",
+  "effects": [
+    "external"
+  ],
+  "name": "save_sheet_template",
+  "output_schema": {
+    "$defs": {
+      "SheetId": {
+        "description": "Id of a sht (`sht_` followed by 26 Crockford base32 characters).",
+        "pattern": "^sht_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The template a command wrote or read.",
+    "properties": {
+      "path": {
+        "description": "The file.",
+        "type": "string"
+      },
+      "sheet": {
+        "$ref": "#/$defs/SheetId",
+        "description": "The sheet."
+      }
+    },
+    "required": [
+      "sheet",
+      "path"
+    ],
+    "title": "SheetTemplateOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "SheetId": {
+        "description": "A sheet: its id (`sht_…`), its handle (`sheet-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Save a sheet's paper, border and title block as a template file, to use on the sheets of\nother projects with `apply_sheet_template`. Who drew and checked it is kept; the sheet's\nname, number, project, client, date, revisions and views are not.",
+    "properties": {
+      "path": {
+        "description": "Where to write it, ending in `.json`. A file already there is replaced.",
+        "format": "structa-output-file",
+        "maxLength": 4096,
+        "minLength": 1,
+        "type": "string"
+      },
+      "sheet": {
+        "$ref": "#/$defs/SheetId",
+        "description": "The sheet."
+      }
+    },
+    "required": [
+      "sheet",
+      "path"
+    ],
+    "title": "SaveSheetTemplateParams",
+    "type": "object"
+  }
+}

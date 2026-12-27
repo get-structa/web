@@ -1,0 +1,356 @@
+{
+  "category": "architecture",
+  "description": "Change a stair's parameters. Omitted fields stay as they are. Its top follows the same\nrules as a wall's: `height_mm` frees it, `top_level` ties it. Its riser count stays\nunless `risers` is given, so a new rise changes each riser's height.",
+  "effects": [
+    "modify"
+  ],
+  "name": "update_stair",
+  "output_schema": {
+    "$defs": {
+      "ElementId": {
+        "description": "Id of a elem (`elem_` followed by 26 Crockford base32 characters).",
+        "pattern": "^elem_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of commands that create or change elements: a list even for one element, so\nevery element command answers alike (ADR 03-02 \"Change (2026-12-23)\").",
+    "properties": {
+      "elements": {
+        "description": "The elements created or changed, in the order of the request.",
+        "items": {
+          "$ref": "#/$defs/ElementId"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "elements"
+    ],
+    "title": "ElementsOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "ElementId": {
+        "anyOf": [
+          {
+            "minLength": 1,
+            "type": "string"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "description": "A filter as query_entities takes it: `from`, `where`, `related`, `near`, `within_box`.",
+                "type": "object"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "An element: its id (`elem_…`), its handle (`wall-1`), its name, or `{\"query\": <filter>}` with the filter of query_entities selecting exactly one."
+      },
+      "LevelId": {
+        "description": "A level: its id (`level_…`), its handle (`level-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "StairShape": {
+        "description": "How a stair's flights run.",
+        "oneOf": [
+          {
+            "const": "straight",
+            "description": "One flight.",
+            "type": "string"
+          },
+          {
+            "const": "l_shaped",
+            "description": "Two flights at right angles, a square landing between them.",
+            "type": "string"
+          },
+          {
+            "const": "u_shaped",
+            "description": "Two flights side by side, climbing opposite ways, a landing across both.",
+            "type": "string"
+          }
+        ]
+      },
+      "Steps": {
+        "additionalProperties": false,
+        "description": "How a stair's steps are built.",
+        "properties": {
+          "board_mm": {
+            "default": 40.0,
+            "description": "How thick the tread boards are, and the nosing of a filled step, in millimetres.\nDefault 40.",
+            "type": "number"
+          },
+          "nosing_mm": {
+            "default": 0.0,
+            "description": "How far each tread of a flight reaches out over the riser under it, in millimetres.\nDefault 0.",
+            "type": "number"
+          },
+          "stringers": {
+            "$ref": "#/$defs/Stringers",
+            "default": "none",
+            "description": "What carries the boards; only without filled steps. Default `none`."
+          },
+          "treads": {
+            "$ref": "#/$defs/Treads",
+            "default": "filled",
+            "description": "Filled steps, or boards with open or boarded risers. Default `filled`."
+          }
+        },
+        "type": "object"
+      },
+      "Stringers": {
+        "description": "What carries a stair's tread boards.",
+        "oneOf": [
+          {
+            "const": "none",
+            "description": "Nothing drawn: treads fixed in a wall.",
+            "type": "string"
+          },
+          {
+            "const": "sides",
+            "description": "A straight board along each side of each flight, with the treads between them.",
+            "type": "string"
+          },
+          {
+            "const": "middle",
+            "description": "One beam under the middle of each flight, cut to the steps.",
+            "type": "string"
+          }
+        ]
+      },
+      "Treads": {
+        "description": "What a stair's treads are.",
+        "oneOf": [
+          {
+            "const": "filled",
+            "description": "Steps filled down to the stair's base, or to its waist.",
+            "type": "string"
+          },
+          {
+            "const": "open",
+            "description": "Boards with open risers between them.",
+            "type": "string"
+          },
+          {
+            "const": "boarded",
+            "description": "Boards with a riser board under the front of each.",
+            "type": "string"
+          }
+        ]
+      },
+      "Turn": {
+        "description": "A side to turn to.",
+        "oneOf": [
+          {
+            "const": "left",
+            "description": "Anticlockwise, seen from above.",
+            "type": "string"
+          },
+          {
+            "const": "right",
+            "description": "Clockwise, seen from above.",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Change a stair's parameters. Omitted fields stay as they are. Its top follows the same\nrules as a wall's: `height_mm` frees it, `top_level` ties it. Its riser count stays\nunless `risers` is given, so a new rise changes each riser's height.",
+    "properties": {
+      "base_offset_mm": {
+        "default": null,
+        "description": "New base offset above the level, in millimetres; a tied top stays where it is.",
+        "maximum": 100000.0,
+        "minimum": -100000.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "cuts_slabs": {
+        "default": null,
+        "description": "Whether it cuts the slabs above it.",
+        "type": [
+          "boolean",
+          "null"
+        ]
+      },
+      "element": {
+        "$ref": "#/$defs/ElementId",
+        "description": "The stair to change."
+      },
+      "headroom_mm": {
+        "default": null,
+        "description": "New headroom kept above each tread where it cuts slabs, in millimetres.",
+        "maximum": 10000.0,
+        "minimum": 1000.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "height_mm": {
+        "default": null,
+        "description": "New total rise in millimetres; it frees a tied top, so it cannot be given with\n`top_level` or `top_offset_mm`.",
+        "maximum": 100000.0,
+        "minimum": 10.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "name": {
+        "default": null,
+        "description": "New name.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "risers": {
+        "default": null,
+        "description": "New riser count.",
+        "format": "uint32",
+        "maximum": 500,
+        "minimum": 2,
+        "type": [
+          "integer",
+          "null"
+        ]
+      },
+      "rotation_deg": {
+        "default": null,
+        "description": "New direction of the first flight, in degrees.",
+        "maximum": 360.0,
+        "minimum": -360.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "shape": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/StairShape"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "New shape."
+      },
+      "start_mm": {
+        "default": null,
+        "description": "New start of the first riser's foot on plan, in millimetres.",
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "steps": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/Steps"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "How the steps are built, as for `create_stair`, in place of all it had; `{}` is plain\nfilled steps."
+      },
+      "top_level": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/LevelId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "The level to tie the stair's top to."
+      },
+      "top_offset_mm": {
+        "default": null,
+        "description": "The top's new height above its level, in millimetres; only for a tied top or with\n`top_level`.",
+        "maximum": 100000.0,
+        "minimum": -100000.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "tread_mm": {
+        "default": null,
+        "description": "New going of each tread in millimetres.",
+        "maximum": 1000.0,
+        "minimum": 100.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "turn": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/Turn"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "New side for the landing to turn to."
+      },
+      "waist_mm": {
+        "default": null,
+        "description": "New waist in millimetres; `null` makes the stair solid down to its base again.",
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "width_mm": {
+        "default": null,
+        "description": "New width in millimetres.",
+        "maximum": 10000.0,
+        "minimum": 300.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "winders": {
+        "default": null,
+        "description": "New winder count, 2 to 8; `null` turns at a landing again.",
+        "format": "uint32",
+        "minimum": 0,
+        "type": [
+          "integer",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "element"
+    ],
+    "title": "UpdateStairParams",
+    "type": "object"
+  }
+}

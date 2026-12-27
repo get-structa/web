@@ -1,0 +1,154 @@
+{
+  "category": "material",
+  "description": "Paint faces with a material on one or both sides, or take it off so the side shows the\ndefault face colour again.",
+  "effects": [
+    "modify"
+  ],
+  "name": "paint_faces",
+  "output_schema": {
+    "$defs": {
+      "DefinitionId": {
+        "description": "Id of a def (`def_` followed by 26 Crockford base32 characters).",
+        "pattern": "^def_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "InstanceId": {
+        "description": "Id of a inst (`inst_` followed by 26 Crockford base32 characters).",
+        "pattern": "^inst_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of the paint commands.",
+    "properties": {
+      "definition": {
+        "$ref": "#/$defs/DefinitionId",
+        "description": "Its definition; every instance of it shows the paint."
+      },
+      "faces": {
+        "description": "How many faces were painted; two points on one face count once.",
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "instance": {
+        "$ref": "#/$defs/InstanceId",
+        "description": "The instance whose faces were painted."
+      },
+      "pieces": {
+        "description": "How many connected pieces the faces were unwrapped in, when they were; between two\npieces the texture does not run on.",
+        "format": "uint",
+        "minimum": 0,
+        "type": [
+          "integer",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "instance",
+      "definition",
+      "faces"
+    ],
+    "title": "PaintOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "InstanceId": {
+        "description": "A instance: its id (`inst_…`), its handle (`instance-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "MaterialId": {
+        "description": "A material: its id (`mat_…`), its handle (`material-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "Side": {
+        "description": "Which side of a face to paint.",
+        "oneOf": [
+          {
+            "const": "front",
+            "description": "The front, the side `list_faces`' normal points to.",
+            "type": "string"
+          },
+          {
+            "const": "back",
+            "description": "The back.",
+            "type": "string"
+          },
+          {
+            "const": "both",
+            "description": "Both sides.",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Paint faces with a material on one or both sides, or take it off so the side shows the\ndefault face colour again.",
+    "properties": {
+      "all_faces": {
+        "default": false,
+        "description": "Paint every face of the instance's geometry. Default false.",
+        "type": "boolean"
+      },
+      "instance": {
+        "$ref": "#/$defs/InstanceId",
+        "description": "The instance whose faces to paint."
+      },
+      "material": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/MaterialId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "The material. Omit it, or pass null, to take the material off."
+      },
+      "points_mm": {
+        "default": [],
+        "description": "A point on each face to paint, in model coordinates; `list_faces` gives one per face.\nGive exactly one of `points_mm` and `all_faces`.",
+        "items": {
+          "description": "A point [x, y, z] in millimetres; z is up.",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "maxItems": 10000,
+        "type": "array"
+      },
+      "side": {
+        "$ref": "#/$defs/Side",
+        "default": "front",
+        "description": "Which side to paint. Default the front."
+      },
+      "unwrap": {
+        "default": false,
+        "description": "Let the material's maps run on from face to face, as `unwrap_texture` does. Default\nfalse: each face shows them flat from its nearest axis.",
+        "type": "boolean"
+      },
+      "within": {
+        "description": "The instances it sits inside, outermost first, when it is nested in a group or\ncomponent; empty for a top-level instance. Points stay in model coordinates.",
+        "items": {
+          "$ref": "#/$defs/InstanceId"
+        },
+        "maxItems": 64,
+        "type": "array"
+      }
+    },
+    "required": [
+      "instance"
+    ],
+    "title": "PaintFacesParams",
+    "type": "object"
+  }
+}

@@ -1,0 +1,485 @@
+{
+  "category": "query",
+  "description": "Draw a sheet (`create_sheet`): its border and title block, and each placed view's\ndrawing at its scale with its title, in millimetres from the paper's bottom left corner.\n`views` says where each view went and whether it `overflows`, finding no free place inside\nthe border. The model is not changed.",
+  "effects": [
+    "read"
+  ],
+  "name": "get_sheet_drawing",
+  "output_schema": {
+    "$defs": {
+      "CutPattern": {
+        "description": "How a section fills the cut face of a building material. A field the pattern lacks is\nrefused, not ignored.",
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "description": "No fill, only the outline.",
+            "properties": {
+              "pattern": {
+                "const": "empty",
+                "type": "string"
+              }
+            },
+            "required": [
+              "pattern"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "A solid fill, as for concrete in a small-scale plan.",
+            "properties": {
+              "pattern": {
+                "const": "solid",
+                "type": "string"
+              }
+            },
+            "required": [
+              "pattern"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Parallel lines, as for brick or masonry.",
+            "properties": {
+              "angle_deg": {
+                "description": "The lines' angle from the section's horizontal, in degrees.",
+                "type": "number"
+              },
+              "pattern": {
+                "const": "hatch",
+                "type": "string"
+              },
+              "spacing_mm": {
+                "description": "The distance between lines on paper, in millimetres.",
+                "type": "number"
+              }
+            },
+            "required": [
+              "pattern",
+              "angle_deg",
+              "spacing_mm"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Two sets of parallel lines at right angles, as for concrete or steel.",
+            "properties": {
+              "angle_deg": {
+                "description": "The first set's angle from the section's horizontal, in degrees.",
+                "type": "number"
+              },
+              "pattern": {
+                "const": "cross_hatch",
+                "type": "string"
+              },
+              "spacing_mm": {
+                "description": "The distance between lines on paper, in millimetres.",
+                "type": "number"
+              }
+            },
+            "required": [
+              "pattern",
+              "angle_deg",
+              "spacing_mm"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "The wavy line that marks soft insulation, sized to the layer's thickness.",
+            "properties": {
+              "pattern": {
+                "const": "insulation",
+                "type": "string"
+              }
+            },
+            "required": [
+              "pattern"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "Drawing": {
+        "description": "The line drawing of a view, in paper millimetres: x to the right, y up, the origin where\nthe view's camera aims.",
+        "properties": {
+          "fills": {
+            "description": "The cuts' fills.",
+            "items": {
+              "$ref": "#/$defs/Fill"
+            },
+            "type": "array"
+          },
+          "lines": {
+            "description": "The lines: the cut lines, as segments, then the rest in the model's order.",
+            "items": {
+              "$ref": "#/$defs/Line"
+            },
+            "type": "array"
+          },
+          "scale": {
+            "description": "The scale's denominator the drawing is at.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "texts": {
+            "description": "The text: dimension values and room labels (ADR 04-12 §3).",
+            "items": {
+              "$ref": "#/$defs/Text"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "scale",
+          "lines",
+          "fills",
+          "texts"
+        ],
+        "type": "object"
+      },
+      "Fill": {
+        "description": "A cut's fill: the region a building material is cut in, with its pattern.",
+        "properties": {
+          "pattern": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/CutPattern"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The building material's cut pattern; none for a solid that names no building\nmaterial."
+          },
+          "rings": {
+            "description": "The loops of the region, outlines and holes alike, in paper millimetres; a point\ninside an odd number of them is filled.",
+            "items": {
+              "items": {
+                "items": {
+                  "format": "double",
+                  "type": "number"
+                },
+                "maxItems": 2,
+                "minItems": 2,
+                "type": "array"
+              },
+              "type": "array"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "rings",
+          "pattern"
+        ],
+        "type": "object"
+      },
+      "LevelId": {
+        "description": "Id of a level (`level_` followed by 26 Crockford base32 characters).",
+        "pattern": "^level_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "Line": {
+        "description": "A polyline on paper.",
+        "properties": {
+          "points": {
+            "description": "Its points in paper millimetres.",
+            "items": {
+              "items": {
+                "format": "double",
+                "type": "number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "role": {
+            "$ref": "#/$defs/LineRole",
+            "description": "What it draws, which sets its weight."
+          },
+          "warning": {
+            "description": "Whether it is drawn in the warning colour: a dimension whose anchor is gone.",
+            "type": "boolean"
+          },
+          "weight_mm": {
+            "description": "Its weight on paper, in millimetres.",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "points",
+          "role",
+          "weight_mm"
+        ],
+        "type": "object"
+      },
+      "LineRole": {
+        "description": "What a line draws.",
+        "oneOf": [
+          {
+            "const": "cut",
+            "description": "Where the cut passes through a solid.",
+            "type": "string"
+          },
+          {
+            "const": "beyond",
+            "description": "An edge beyond the cut, or in an uncut view.",
+            "type": "string"
+          },
+          {
+            "const": "surface",
+            "description": "An edge on a surface seen face-on, such as a joint in a floor.",
+            "type": "string"
+          },
+          {
+            "const": "dimension",
+            "description": "A dimension's line, extension lines and ticks.",
+            "type": "string"
+          },
+          {
+            "const": "symbol",
+            "description": "A plan symbol: the arc a door's leaf sweeps.",
+            "type": "string"
+          },
+          {
+            "const": "frame",
+            "description": "A sheet's border and its title block's lines.",
+            "type": "string"
+          }
+        ]
+      },
+      "PlacedSchedule": {
+        "description": "Where a schedule's table went on its sheet.",
+        "properties": {
+          "box_mm": {
+            "description": "The box its table and title take, in millimetres from the paper's bottom left corner:\nits lowest and highest corners.",
+            "items": {
+              "items": {
+                "format": "double",
+                "type": "number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/LevelId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The level it lists; none for every level."
+          },
+          "overflows": {
+            "description": "Whether it found no free place inside the border and overlaps something or runs off.",
+            "type": "boolean"
+          },
+          "schedule": {
+            "$ref": "#/$defs/ScheduleKind",
+            "description": "What it lists."
+          }
+        },
+        "required": [
+          "schedule",
+          "level",
+          "box_mm",
+          "overflows"
+        ],
+        "type": "object"
+      },
+      "PlacedView": {
+        "description": "Where a view went on its sheet.",
+        "properties": {
+          "box_mm": {
+            "description": "The box its drawing and title take, in millimetres from the paper's bottom left\ncorner: its lowest and highest corners.",
+            "items": {
+              "items": {
+                "format": "double",
+                "type": "number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "origin_mm": {
+            "description": "Where the origin of the view's own drawing (`get_view_drawing`) lies on the paper.",
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "overflows": {
+            "description": "Whether it found no free place inside the border and overlaps something or runs off.",
+            "type": "boolean"
+          },
+          "scale": {
+            "description": "The scale's denominator it is drawn at.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "scene": {
+            "$ref": "#/$defs/SceneId",
+            "description": "The drawing view."
+          }
+        },
+        "required": [
+          "scene",
+          "scale",
+          "box_mm",
+          "origin_mm",
+          "overflows"
+        ],
+        "type": "object"
+      },
+      "SceneId": {
+        "description": "Id of a scene (`scene_` followed by 26 Crockford base32 characters).",
+        "pattern": "^scene_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "ScheduleKind": {
+        "description": "What a schedule lists.",
+        "oneOf": [
+          {
+            "const": "rooms",
+            "description": "The rooms, with their areas and finishes.",
+            "type": "string"
+          },
+          {
+            "const": "doors",
+            "description": "The doors, with their sizes and the way they open.",
+            "type": "string"
+          },
+          {
+            "const": "windows",
+            "description": "The windows, skylights included, with their sizes.",
+            "type": "string"
+          }
+        ]
+      },
+      "Text": {
+        "description": "A line of text on paper.",
+        "properties": {
+          "angle_deg": {
+            "description": "Its baseline's turn from paper x, anticlockwise, in degrees; always readable, between\n-90 and 90.",
+            "format": "double",
+            "type": "number"
+          },
+          "at": {
+            "description": "The middle of its baseline, in paper millimetres.",
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "height_mm": {
+            "description": "The height of its capitals, in paper millimetres.",
+            "format": "double",
+            "type": "number"
+          },
+          "text": {
+            "description": "What it says.",
+            "type": "string"
+          },
+          "warning": {
+            "description": "Whether it is drawn in the warning colour: a dimension whose anchor is gone.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "at",
+          "text",
+          "height_mm",
+          "angle_deg"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "A sheet drawn: what is on its paper, and where each view went.",
+    "properties": {
+      "drawing": {
+        "$ref": "#/$defs/Drawing",
+        "description": "Everything on the paper, in millimetres from its bottom left corner, at scale 1."
+      },
+      "schedules": {
+        "description": "The schedules placed, in the sheet's order.",
+        "items": {
+          "$ref": "#/$defs/PlacedSchedule"
+        },
+        "type": "array"
+      },
+      "size_mm": {
+        "description": "The paper's width and height in millimetres.",
+        "items": {
+          "format": "double",
+          "type": "number"
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": "array"
+      },
+      "views": {
+        "description": "The views placed, in the sheet's order.",
+        "items": {
+          "$ref": "#/$defs/PlacedView"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "size_mm",
+      "drawing",
+      "views"
+    ],
+    "title": "SheetDrawing",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "SheetId": {
+        "description": "A sheet: its id (`sht_…`), its handle (`sheet-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Draw a sheet (`create_sheet`): its border and title block, and each placed view's\ndrawing at its scale with its title, in millimetres from the paper's bottom left corner.\n`views` says where each view went and whether it `overflows`, finding no free place inside\nthe border. The model is not changed.",
+    "properties": {
+      "sheet": {
+        "$ref": "#/$defs/SheetId",
+        "description": "The sheet."
+      }
+    },
+    "required": [
+      "sheet"
+    ],
+    "title": "GetSheetDrawingParams",
+    "type": "object"
+  }
+}

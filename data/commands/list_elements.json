@@ -1,0 +1,2307 @@
+{
+  "category": "query",
+  "description": "List elements with their parameters and quantities, optionally on one level or of one\nkind.",
+  "effects": [
+    "read"
+  ],
+  "name": "list_elements",
+  "output_schema": {
+    "$defs": {
+      "Beam": {
+        "description": "A straight horizontal beam along an axis, its profile hanging below its top.",
+        "properties": {
+          "end_mm": {
+            "description": "Where the axis ends, on plan, in millimetres.",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Profile"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The profile, where it differs from its type's."
+          },
+          "start_mm": {
+            "description": "Where the axis starts, on plan, in millimetres.",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "top": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/TopConstraint"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The level the top is tied to, if any: it then follows that level's elevation."
+          },
+          "top_offset_mm": {
+            "description": "The top's height above the level's elevation, in millimetres; with a tied top, the\nheight it had when last written, which the tied level overrides.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "start_mm",
+          "end_mm",
+          "top_offset_mm"
+        ],
+        "type": "object"
+      },
+      "BuildingMaterialId": {
+        "description": "Id of a bmat (`bmat_` followed by 26 Crockford base32 characters).",
+        "pattern": "^bmat_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "Ceiling": {
+        "description": "A flat ceiling (`IfcCovering` CEILING): its outline on plan at its underside, built up\nfrom there by its thickness.",
+        "properties": {
+          "height_offset_mm": {
+            "description": "The underside's height above the level's elevation, in millimetres.",
+            "type": "number"
+          },
+          "outline_mm": {
+            "description": "The outline on plan, in millimetres, without repeating the first point.",
+            "items": {
+              "description": "A plan point [x, y] in millimetres.",
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "thickness_mm": {
+            "description": "The ceiling's thickness, above its underside, in millimetres, where it differs from\nits type's.",
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "outline_mm",
+          "height_offset_mm"
+        ],
+        "type": "object"
+      },
+      "Cladding": {
+        "additionalProperties": false,
+        "description": "A layer over part of a wall's side, such as a stone plinth or boards to the sill: it lies\noutside the wall's thickness, and the wall's openings and joins cut it as they cut the wall.",
+        "properties": {
+          "bottom_mm": {
+            "description": "Its bottom above the wall's base, in millimetres. Default the wall's bottom.",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "building_material": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/BuildingMaterialId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What it is made of; none shows the wall's material."
+          },
+          "end_mm": {
+            "description": "Where it ends along the wall from the wall's start, in millimetres. Default the wall's\nend, with its join.",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "side": {
+            "$ref": "#/$defs/WallSide",
+            "description": "The side it lies on."
+          },
+          "start_mm": {
+            "description": "Where it starts along the wall from the wall's start, in millimetres. Default the\nwall's start, with its join.",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "thickness_mm": {
+            "description": "How thick it is, out from the wall's side, in millimetres.",
+            "type": "number"
+          },
+          "top_mm": {
+            "description": "Its top above the wall's base, in millimetres. Default the wall's top.",
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "side",
+          "thickness_mm"
+        ],
+        "type": "object"
+      },
+      "Column": {
+        "description": "A vertical column standing on its level, its profile centred on a point.",
+        "properties": {
+          "base_offset_mm": {
+            "description": "The base's height above the level's elevation, in millimetres.",
+            "type": "number"
+          },
+          "height_mm": {
+            "description": "The column's height above its base, in millimetres; with a `top`, the height it had\nwhen its top was last set, as for a wall.",
+            "type": "number"
+          },
+          "position_mm": {
+            "description": "Where the profile's centre stands, on plan, in millimetres.",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Profile"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The profile, where it differs from its type's."
+          },
+          "rotation_deg": {
+            "default": 0.0,
+            "description": "The profile's turn about the vertical, anticlockwise from the x axis, in degrees.",
+            "type": "number"
+          },
+          "top": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/TopConstraint"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The level its top is tied to, if any, as for a wall."
+          }
+        },
+        "required": [
+          "position_mm",
+          "rotation_deg",
+          "height_mm",
+          "base_offset_mm"
+        ],
+        "type": "object"
+      },
+      "Contour": {
+        "additionalProperties": false,
+        "description": "A contour line of a terrain: a line on plan at one height.",
+        "properties": {
+          "height_mm": {
+            "description": "Its height above the terrain's level, in millimetres.",
+            "type": "number"
+          },
+          "line_mm": {
+            "description": "The line on plan, in millimetres; repeat the first point at the end to close it.",
+            "items": {
+              "description": "A plan point [x, y] in millimetres.",
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "height_mm",
+          "line_mm"
+        ],
+        "type": "object"
+      },
+      "DepthFrom": {
+        "description": "What the place of a door or window in its wall's thickness is measured from, looking from\nthe wall's start to its end.",
+        "oneOf": [
+          {
+            "const": "left",
+            "description": "The wall's left face.",
+            "type": "string"
+          },
+          {
+            "const": "middle",
+            "description": "The middle of its thickness.",
+            "type": "string"
+          },
+          {
+            "const": "right",
+            "description": "The wall's right face.",
+            "type": "string"
+          }
+        ]
+      },
+      "ElementId": {
+        "description": "Id of a elem (`elem_` followed by 26 Crockford base32 characters).",
+        "pattern": "^elem_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "ElementKind": {
+        "description": "The kinds of element, with their parameters.",
+        "oneOf": [
+          {
+            "$ref": "#/$defs/Wall",
+            "description": "A straight wall.",
+            "properties": {
+              "type": {
+                "const": "wall",
+                "type": "string"
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "type": "object"
+          },
+          {
+            "$ref": "#/$defs/Opening",
+            "description": "A door or window hosted in a wall.",
+            "properties": {
+              "type": {
+                "const": "opening",
+                "type": "string"
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "type": "object"
+          },
+          {
+            "$ref": "#/$defs/Slab",
+            "description": "A floor or roof slab.",
+            "properties": {
+              "type": {
+                "const": "slab",
+                "type": "string"
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "type": "object"
+          },
+          {
+            "$ref": "#/$defs/Room",
+            "description": "A room, bounded by the walls around a point.",
+            "properties": {
+              "type": {
+                "const": "room",
+                "type": "string"
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "type": "object"
+          },
+          {
+            "$ref": "#/$defs/Column",
+            "description": "A vertical column.",
+            "properties": {
+              "type": {
+                "const": "column",
+                "type": "string"
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "type": "object"
+          },
+          {
+            "$ref": "#/$defs/Beam",
+            "description": "A horizontal beam.",
+            "properties": {
+              "type": {
+                "const": "beam",
+                "type": "string"
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "type": "object"
+          },
+          {
+            "$ref": "#/$defs/Ceiling",
+            "description": "A flat ceiling hung below the floor above.",
+            "properties": {
+              "type": {
+                "const": "ceiling",
+                "type": "string"
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "type": "object"
+          },
+          {
+            "$ref": "#/$defs/Roof",
+            "description": "A pitched roof.",
+            "properties": {
+              "type": {
+                "const": "roof",
+                "type": "string"
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "type": "object"
+          },
+          {
+            "$ref": "#/$defs/Stair",
+            "description": "A stair of one or two flights.",
+            "properties": {
+              "type": {
+                "const": "stair",
+                "type": "string"
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "type": "object"
+          },
+          {
+            "$ref": "#/$defs/Railing",
+            "description": "A railing along a path on plan or up a stair.",
+            "properties": {
+              "type": {
+                "const": "railing",
+                "type": "string"
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "type": "object"
+          },
+          {
+            "$ref": "#/$defs/Terrain",
+            "description": "The ground of a site, shaped by spot heights.",
+            "properties": {
+              "type": {
+                "const": "terrain",
+                "type": "string"
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "type": "object"
+          },
+          {
+            "$ref": "#/$defs/SeparationLine",
+            "description": "A line on plan that divides a space into rooms where no wall stands.",
+            "properties": {
+              "type": {
+                "const": "separation_line",
+                "type": "string"
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "type": "object"
+          },
+          {
+            "$ref": "#/$defs/Footing",
+            "description": "A strip or pad footing.",
+            "properties": {
+              "type": {
+                "const": "footing",
+                "type": "string"
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "type": "object"
+          },
+          {
+            "$ref": "#/$defs/Shaft",
+            "description": "A service shaft or a chimney.",
+            "properties": {
+              "type": {
+                "const": "shaft",
+                "type": "string"
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "ElementSummary": {
+        "description": "One element in a listing.",
+        "properties": {
+          "element": {
+            "$ref": "#/$defs/ElementId",
+            "description": "The element's id."
+          },
+          "element_type": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ElementTypeId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its type, which holds the parameters it shares with the other elements of the type\n([`crate::element_type`]). Every wall, door, window and slab has one; a room has none."
+          },
+          "generator_version": {
+            "description": "The version of the generator that last built its body (ADR 02-06, generators are\nversioned).",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "handle": {
+            "description": "Its handle (`wall-7`), which commands accept in place of the id; none until the draft\nthat created it commits.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ifc_class": {
+            "description": "Its IFC class, such as `IfcWall`.",
+            "type": "string"
+          },
+          "instance": {
+            "$ref": "#/$defs/InstanceId",
+            "description": "The instance that places its body, for selecting it."
+          },
+          "kind": {
+            "$ref": "#/$defs/ElementKind",
+            "description": "What it is, with its parameters."
+          },
+          "level": {
+            "$ref": "#/$defs/LevelId",
+            "description": "The level (storey) that contains it."
+          },
+          "material": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/MaterialId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The material its body shows; none shows the default colour."
+          },
+          "more_tags": {
+            "description": "The tags it carries besides `tag`; absent when none.",
+            "items": {
+              "$ref": "#/$defs/TagId"
+            },
+            "type": "array"
+          },
+          "name": {
+            "description": "The name shown in the outliner, for example \"Wall\".",
+            "type": "string"
+          },
+          "overrides": {
+            "description": "The parameters it sets itself where its type says otherwise, such as\n`thickness_mm`; empty when it follows its type.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "properties": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "$ref": "#/$defs/PropertyValue"
+              },
+              "type": "object"
+            },
+            "description": "Values it carries besides its parameters, such as a fire rating, by property set\n(ADR 02-07 \"Property sets\").",
+            "type": "object"
+          },
+          "quantities": {
+            "$ref": "#/$defs/Quantities",
+            "description": "Its derived quantities."
+          },
+          "representation": {
+            "$ref": "#/$defs/InstanceId",
+            "description": "The instance that places its generated body."
+          },
+          "tag": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/TagId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The tag it carries, on its representation, its first; absent when untagged."
+          }
+        },
+        "required": [
+          "element",
+          "ifc_class",
+          "instance",
+          "quantities",
+          "overrides",
+          "name",
+          "level",
+          "kind",
+          "representation",
+          "generator_version"
+        ],
+        "type": "object"
+      },
+      "ElementTypeId": {
+        "description": "Id of a etype (`etype_` followed by 26 Crockford base32 characters).",
+        "pattern": "^etype_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "Finishes": {
+        "additionalProperties": false,
+        "description": "The building materials a room's surfaces are finished with; a surface without one is\nleft as built. The floor and ceiling finishes show in the room alone, in their building\nmaterial's surface material, whatever slab or ceiling they lie on.",
+        "properties": {
+          "ceiling": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/BuildingMaterialId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The ceiling's finish, shown just under the lowest slab or ceiling over the room."
+          },
+          "floor": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/BuildingMaterialId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The floor's finish, shown on the room's floor."
+          },
+          "wall": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/BuildingMaterialId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The walls' finish."
+          }
+        },
+        "type": "object"
+      },
+      "Footing": {
+        "description": "A footing (`IfcFooting`): a strip or a pad, flat, built down from its top by its\nthickness.",
+        "properties": {
+          "building_material": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/BuildingMaterialId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What it is made of, which a section fills its cut with."
+          },
+          "place": {
+            "$ref": "#/$defs/FootingPlace",
+            "description": "Where it lies on plan."
+          },
+          "thickness_mm": {
+            "description": "Its thickness, below its top, in millimetres.",
+            "type": "number"
+          },
+          "top_offset_mm": {
+            "default": 0.0,
+            "description": "The height of its top in millimetres: above the level for a footing with a place of\nits own, or above the underside of what it carries, so 0 touches it.",
+            "type": "number"
+          },
+          "width_mm": {
+            "description": "Its width in millimetres: across a strip's run, or along a pad's rotation.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "place",
+          "width_mm",
+          "thickness_mm",
+          "top_offset_mm"
+        ],
+        "type": "object"
+      },
+      "FootingPlace": {
+        "description": "Where a footing lies on plan: a place of its own, or under the wall or column it carries,\nwhich it follows.",
+        "oneOf": [
+          {
+            "description": "A strip centred on a path; one whose last point is its first closes into a ring.",
+            "properties": {
+              "path_mm": {
+                "description": "The points it runs through on plan, in millimetres, at least two.",
+                "items": {
+                  "description": "A plan point [x, y] in millimetres.",
+                  "items": {
+                    "type": "number"
+                  },
+                  "maxItems": 2,
+                  "minItems": 2,
+                  "type": "array"
+                },
+                "type": "array"
+              },
+              "shape": {
+                "const": "strip",
+                "type": "string"
+              }
+            },
+            "required": [
+              "shape",
+              "path_mm"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "A rectangular pad.",
+            "properties": {
+              "length_mm": {
+                "description": "Its length across its width, in millimetres.",
+                "type": "number"
+              },
+              "position_mm": {
+                "description": "Its centre on plan, in millimetres.",
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 2,
+                "minItems": 2,
+                "type": "array"
+              },
+              "rotation_deg": {
+                "default": 0.0,
+                "description": "Its turn about the vertical, anticlockwise from the x axis, in degrees.",
+                "type": "number"
+              },
+              "shape": {
+                "const": "pad",
+                "type": "string"
+              }
+            },
+            "required": [
+              "shape",
+              "position_mm",
+              "rotation_deg",
+              "length_mm"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "A strip along the axis of a wall, reaching past the wall's faces and free ends alike.",
+            "properties": {
+              "shape": {
+                "const": "under_wall",
+                "type": "string"
+              },
+              "wall": {
+                "$ref": "#/$defs/ElementId",
+                "description": "The wall."
+              }
+            },
+            "required": [
+              "shape",
+              "wall"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "A pad centred under a column and turned with it.",
+            "properties": {
+              "column": {
+                "$ref": "#/$defs/ElementId",
+                "description": "The column."
+              },
+              "length_mm": {
+                "description": "Its length across its width, in millimetres.",
+                "type": "number"
+              },
+              "shape": {
+                "const": "under_column",
+                "type": "string"
+              }
+            },
+            "required": [
+              "shape",
+              "column",
+              "length_mm"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "HingeSide": {
+        "description": "The jamb a door's or a casement's leaf hangs on (`IfcDoor.OperationType` together with\n[`SwingSide`]), seen along the host wall from its start.",
+        "oneOf": [
+          {
+            "const": "start",
+            "description": "The jamb nearer the wall's start.",
+            "type": "string"
+          },
+          {
+            "const": "end",
+            "description": "The jamb nearer the wall's end.",
+            "type": "string"
+          }
+        ]
+      },
+      "InstanceId": {
+        "description": "Id of a inst (`inst_` followed by 26 Crockford base32 characters).",
+        "pattern": "^inst_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "LevelId": {
+        "description": "Id of a level (`level_` followed by 26 Crockford base32 characters).",
+        "pattern": "^level_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "Levelled": {
+        "additionalProperties": false,
+        "description": "Ground levelled at one height, as for a building or a terrace.",
+        "properties": {
+          "bank_mm": {
+            "description": "How far outside the outline the ground is back at its own height, in millimetres,\nat least 50.",
+            "type": "number"
+          },
+          "height_mm": {
+            "description": "Its height above the terrain's level, in millimetres.",
+            "type": "number"
+          },
+          "outline_mm": {
+            "description": "The levelled outline on plan, in millimetres, without repeating the first point.",
+            "items": {
+              "description": "A plan point [x, y] in millimetres.",
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "outline_mm",
+          "height_mm",
+          "bank_mm"
+        ],
+        "type": "object"
+      },
+      "MaterialId": {
+        "description": "Id of a mat (`mat_` followed by 26 Crockford base32 characters).",
+        "pattern": "^mat_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "Opening": {
+        "description": "A door or a window, placed along its host wall's axis.",
+        "properties": {
+          "depth": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/OpeningDepth"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where it sits in its wall's thickness. None is where its type puts it, else the middle."
+          },
+          "height_mm": {
+            "description": "The opening's height, in millimetres, where it differs from its type's.",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "hinge": {
+            "$ref": "#/$defs/HingeSide",
+            "description": "The jamb its leaf hangs on, seen along the host wall from its start. Default start."
+          },
+          "host": {
+            "$ref": "#/$defs/ElementId",
+            "description": "The wall that hosts it (`Hosts`, exported as `IfcRelVoidsElement` and\n`IfcRelFillsElement`)."
+          },
+          "kind": {
+            "$ref": "#/$defs/OpeningKind",
+            "description": "Door or window."
+          },
+          "offset_mm": {
+            "description": "The distance from the host's start to the opening's centre, along the axis, in\nmillimetres.",
+            "type": "number"
+          },
+          "opened": {
+            "description": "How far it stands open, 0 closed to 1 fully open: a door's leaf, or every part that\nopens in the component that fills it. None leaves the leaf closed and each part of the\ncomponent as far open as the component shows it.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "outline_mm": {
+            "description": "A window's outline in the wall's plane, in millimetres, when it is not a rectangle: x\nalong the wall from its jamb nearer the wall's start, y up from its sill, so the\nlowest point is at y 0 and the point nearest the start at x 0. Its extent is the\nwindow's width and height.",
+            "items": {
+              "description": "A plan point [x, y] in millimetres.",
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "position_mm": {
+            "description": "For a skylight, a window hosted by a roof: its centre on plan, in millimetres; its\nwidth then runs level across the roof's slope and its height up the slope, and its\noffset and sill are unused. None for a door or window in a wall.",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "sill_mm": {
+            "description": "The height of its bottom above the wall's base, in millimetres; 0 for a door.",
+            "type": "number"
+          },
+          "swing": {
+            "$ref": "#/$defs/SwingSide",
+            "description": "The side of the host wall its leaf opens to, seen from the wall's start. Default\nleft."
+          },
+          "width_mm": {
+            "description": "The opening's width, in millimetres, where it differs from its type's.",
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "host",
+          "kind",
+          "offset_mm",
+          "sill_mm"
+        ],
+        "type": "object"
+      },
+      "OpeningDepth": {
+        "additionalProperties": false,
+        "description": "Where a door or window sits in the thickness of its wall. The distance from its face stays\nwhen the wall's thickness changes.",
+        "properties": {
+          "by_type": {
+            "description": "Whether it is the place its type gives, so it follows the type.",
+            "type": "boolean"
+          },
+          "distance_mm": {
+            "default": 0.0,
+            "description": "From that face in to the nearer side of the frame, in millimetres: 0 is flush with the\nface, and a negative distance stands out of it. 0 for the middle.",
+            "type": "number"
+          },
+          "from": {
+            "$ref": "#/$defs/DepthFrom",
+            "description": "What it is measured from."
+          }
+        },
+        "required": [
+          "from",
+          "distance_mm"
+        ],
+        "type": "object"
+      },
+      "OpeningKind": {
+        "description": "What fills an opening.",
+        "oneOf": [
+          {
+            "const": "door",
+            "description": "A door.",
+            "type": "string"
+          },
+          {
+            "const": "window",
+            "description": "A window.",
+            "type": "string"
+          }
+        ]
+      },
+      "Profile": {
+        "description": "The cross-section of a column or a beam. For a column `width_mm` runs along its\nrotation and `depth_mm` across it; for a beam `width_mm` runs across its axis and\n`depth_mm` down from its top. A steel section's plates are `flange_mm` thick across the\ndepth and its web `web_mm` thick across the width.",
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "description": "A rectangle.",
+            "properties": {
+              "depth_mm": {
+                "description": "The depth in millimetres.",
+                "maximum": 5000.0,
+                "minimum": 10.0,
+                "type": "number"
+              },
+              "shape": {
+                "const": "rectangle",
+                "type": "string"
+              },
+              "width_mm": {
+                "description": "The width in millimetres.",
+                "maximum": 5000.0,
+                "minimum": 10.0,
+                "type": "number"
+              }
+            },
+            "required": [
+              "shape",
+              "width_mm",
+              "depth_mm"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "A circle.",
+            "properties": {
+              "diameter_mm": {
+                "description": "The diameter in millimetres.",
+                "maximum": 5000.0,
+                "minimum": 10.0,
+                "type": "number"
+              },
+              "shape": {
+                "const": "circle",
+                "type": "string"
+              }
+            },
+            "required": [
+              "shape",
+              "diameter_mm"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "An I or H section: a flange along each end of the depth, joined by a web across the\nmiddle, as a steel beam or column is rolled or welded from three plates.",
+            "properties": {
+              "depth_mm": {
+                "description": "The depth over both flanges in millimetres.",
+                "maximum": 5000.0,
+                "minimum": 10.0,
+                "type": "number"
+              },
+              "flange_mm": {
+                "description": "Each flange's thickness in millimetres.",
+                "maximum": 1000.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              "shape": {
+                "const": "i_section",
+                "type": "string"
+              },
+              "web_mm": {
+                "description": "The web's thickness in millimetres.",
+                "maximum": 1000.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              "width_mm": {
+                "description": "The flanges' width in millimetres.",
+                "maximum": 5000.0,
+                "minimum": 10.0,
+                "type": "number"
+              }
+            },
+            "required": [
+              "shape",
+              "width_mm",
+              "depth_mm",
+              "flange_mm",
+              "web_mm"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "A channel (C or U): a flange along each end of the depth, joined by a web along one\nside of the width.",
+            "properties": {
+              "depth_mm": {
+                "description": "The depth over both flanges in millimetres.",
+                "maximum": 5000.0,
+                "minimum": 10.0,
+                "type": "number"
+              },
+              "flange_mm": {
+                "description": "Each flange's thickness in millimetres.",
+                "maximum": 1000.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              "shape": {
+                "const": "channel",
+                "type": "string"
+              },
+              "web_mm": {
+                "description": "The web's thickness in millimetres.",
+                "maximum": 1000.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              "width_mm": {
+                "description": "The flanges' width, web included, in millimetres.",
+                "maximum": 5000.0,
+                "minimum": 10.0,
+                "type": "number"
+              }
+            },
+            "required": [
+              "shape",
+              "width_mm",
+              "depth_mm",
+              "flange_mm",
+              "web_mm"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "A tee: one flange along the top of the depth, its web down the middle.",
+            "properties": {
+              "depth_mm": {
+                "description": "The depth, flange included, in millimetres.",
+                "maximum": 5000.0,
+                "minimum": 10.0,
+                "type": "number"
+              },
+              "flange_mm": {
+                "description": "The flange's thickness in millimetres.",
+                "maximum": 1000.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              "shape": {
+                "const": "tee",
+                "type": "string"
+              },
+              "web_mm": {
+                "description": "The web's thickness in millimetres.",
+                "maximum": 1000.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              "width_mm": {
+                "description": "The flange's width in millimetres.",
+                "maximum": 5000.0,
+                "minimum": 10.0,
+                "type": "number"
+              }
+            },
+            "required": [
+              "shape",
+              "width_mm",
+              "depth_mm",
+              "flange_mm",
+              "web_mm"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "An angle (L): a flange along the bottom of the depth and a web up one side of the\nwidth.",
+            "properties": {
+              "depth_mm": {
+                "description": "The web's height, flange included, in millimetres.",
+                "maximum": 5000.0,
+                "minimum": 10.0,
+                "type": "number"
+              },
+              "flange_mm": {
+                "description": "The flange's thickness in millimetres.",
+                "maximum": 1000.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              "shape": {
+                "const": "angle",
+                "type": "string"
+              },
+              "web_mm": {
+                "description": "The web's thickness in millimetres.",
+                "maximum": 1000.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              "width_mm": {
+                "description": "The flange's width, web included, in millimetres.",
+                "maximum": 5000.0,
+                "minimum": 10.0,
+                "type": "number"
+              }
+            },
+            "required": [
+              "shape",
+              "width_mm",
+              "depth_mm",
+              "flange_mm",
+              "web_mm"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "PropertyValue": {
+        "anyOf": [
+          {
+            "description": "Yes or no, such as whether a wall is load-bearing.",
+            "type": "boolean"
+          },
+          {
+            "description": "A whole number, such as a count.",
+            "format": "int64",
+            "type": "integer"
+          },
+          {
+            "description": "A number, such as a thermal transmittance.",
+            "format": "double",
+            "type": "number"
+          },
+          {
+            "description": "A text, such as a fire rating.",
+            "type": "string"
+          }
+        ],
+        "description": "The value of one property: `true`, a whole number, a number or a text."
+      },
+      "Quantities": {
+        "description": "The derived quantities of an element (ADR 02-07: quantities are derived, never stored).",
+        "properties": {
+          "area_m2": {
+            "description": "A wall's side area, with the height the slabs it meets leave it, net of openings, an\nopening's area, a column's or beam's profile area, or the ground a footing takes, in\nsquare metres.",
+            "format": "double",
+            "type": "number"
+          },
+          "length_mm": {
+            "description": "A wall's or beam's axis length, an opening's width, a column's height, or a stair's\ngoing (its treads' total depth), or a strip footing's run or a pad's length, in\nmillimetres.",
+            "format": "double",
+            "type": "number"
+          },
+          "volume_m3": {
+            "description": "The volume of its generated body, or for a room its area times its level's storey\nheight, in cubic metres.",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "length_mm",
+          "area_m2",
+          "volume_m3"
+        ],
+        "type": "object"
+      },
+      "Railing": {
+        "description": "A railing (`IfcRailing`): a top rail `height_mm` above what it guards, on posts, with\nbalusters between them. It runs either along `path_mm` on plan, `base_offset_mm` above\nits level, or up the flights of `stair` on its `side`, around the landing on the outer\nside and across it on the inner.",
+        "properties": {
+          "baluster_gap_mm": {
+            "description": "The clear gap between balusters, in millimetres; `None` for posts and rail alone.",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "base_offset_mm": {
+            "default": 0.0,
+            "description": "The height of its path above the level, in millimetres; unused along a stair.",
+            "type": "number"
+          },
+          "height_mm": {
+            "description": "The top of the rail above the floor or the treads' nosings, in millimetres.",
+            "type": "number"
+          },
+          "infill": {
+            "$ref": "#/$defs/RailingInfill",
+            "description": "What is between its posts."
+          },
+          "on_wall": {
+            "description": "Whether it is a handrail on brackets from a wall 50 mm to its `side`, with no posts\nand nothing under it.",
+            "type": "boolean"
+          },
+          "path_mm": {
+            "description": "The points it runs through on plan, in millimetres; empty for one along a stair.",
+            "items": {
+              "description": "A plan point [x, y] in millimetres.",
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "rail": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Profile"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The handrail's profile, its depth upright; `None` for a square of 50 mm."
+          },
+          "side": {
+            "$ref": "#/$defs/RailingSide",
+            "default": "left",
+            "description": "The side of each flight it runs along, looking up the flight; along a path, the side\nthe wall of a handrail on a wall is on."
+          },
+          "stair": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ElementId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The stair it runs up, if any."
+          }
+        },
+        "required": [
+          "base_offset_mm",
+          "side",
+          "height_mm"
+        ],
+        "type": "object"
+      },
+      "RailingInfill": {
+        "description": "What fills a railing between its posts.",
+        "oneOf": [
+          {
+            "const": "balusters",
+            "description": "Balusters, or nothing with a `null` gap.",
+            "type": "string"
+          },
+          {
+            "const": "glass",
+            "description": "Panes of the project's glazing between the posts.",
+            "type": "string"
+          }
+        ]
+      },
+      "RailingSide": {
+        "description": "The side of a stair's flights a railing runs along, looking up each flight. On a stair\nthat turns, the side it turns to is the inner one.",
+        "oneOf": [
+          {
+            "const": "left",
+            "description": "The left side.",
+            "type": "string"
+          },
+          {
+            "const": "right",
+            "description": "The right side.",
+            "type": "string"
+          }
+        ]
+      },
+      "Roof": {
+        "description": "A pitched roof (`IfcRoof`): its eaves outline on plan, its underside at the eaves at its\nbase offset, rising at its pitch. Flat roofs are slabs.",
+        "properties": {
+          "base_offset_mm": {
+            "description": "The underside's height at the eaves above the level's elevation, in millimetres.",
+            "type": "number"
+          },
+          "eave": {
+            "description": "The outline's edge, from point `eave` to the next, that is an eave: a mono-pitch roof\nrises away from it, a gable roof's ridge runs parallel to it; a hip roof has eaves all\nround.",
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "finishes": {
+            "$ref": "#/$defs/RoofFinishes",
+            "description": "The finishes painted on its underside and its edges, over its own material."
+          },
+          "outline_mm": {
+            "description": "The eaves outline on plan, in millimetres, without repeating the first point.",
+            "items": {
+              "description": "A plan point [x, y] in millimetres.",
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "pitch_deg": {
+            "description": "The slope, from the horizontal, in degrees.",
+            "type": "number"
+          },
+          "shape": {
+            "$ref": "#/$defs/RoofShape",
+            "description": "How the roof rises."
+          },
+          "thickness_mm": {
+            "description": "The roof's thickness, measured plumb, in millimetres, where it differs from its type's.",
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "outline_mm",
+          "shape",
+          "eave",
+          "pitch_deg",
+          "base_offset_mm"
+        ],
+        "type": "object"
+      },
+      "RoofFinishes": {
+        "additionalProperties": false,
+        "description": "The materials painted on a roof's underside, with the linings of its skylights' shafts,\nand on its edges, the plumb faces along its outline; a surface without one shows the\nroof's material, so a vaulted room can show plaster under tiles.",
+        "properties": {
+          "edges": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/MaterialId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The edges' finish."
+          },
+          "underside": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/MaterialId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The underside's finish."
+          }
+        },
+        "type": "object"
+      },
+      "RoofShape": {
+        "description": "How a pitched roof rises.",
+        "oneOf": [
+          {
+            "const": "mono_pitch",
+            "description": "One plane rising from the eave.",
+            "type": "string"
+          },
+          {
+            "const": "gable",
+            "description": "On a rectangle, two planes rising from two opposite eaves to a ridge halfway between\nthem. On any other outline, such as an L, a T or a U, the hip roof's planes and\nvalleys with a gable at the end of each wing that ends square, but for an end that\nis the roof's eave.",
+            "type": "string"
+          },
+          {
+            "const": "hip",
+            "description": "A plane rising from every edge of the outline at the same pitch, meeting at hips,\nridges and, at inward corners, valleys (the outline's straight skeleton); the eave\ndoes not change it.",
+            "type": "string"
+          }
+        ]
+      },
+      "Room": {
+        "description": "A room (`IfcSpace`): the area enclosed by the walls of its level around a point. Its\noutline is derived from the walls' plan footprints, never stored (ADR 02-06, rooms are\nderived).",
+        "properties": {
+          "finishes": {
+            "$ref": "#/$defs/Finishes",
+            "description": "What its floor, walls and ceiling are finished with (ADR 02-06 \"Room finishes\")."
+          },
+          "seed_mm": {
+            "description": "A point inside the room, on plan, in millimetres.",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          }
+        },
+        "required": [
+          "seed_mm"
+        ],
+        "type": "object"
+      },
+      "SeparationLine": {
+        "description": "A room separation line (`IfcVirtualElement`, ADR 02-06 \"Room separation lines\"): a line\non plan with no thickness that bounds rooms as a wall does, where an open plan has no wall\nbetween them, such as between a corridor and a kitchen. It bounds rooms alone: a slab made\ninside walls and a building's outline pass across it.",
+        "properties": {
+          "path_mm": {
+            "description": "The points it runs through on plan, in millimetres, at least two.",
+            "items": {
+              "description": "A plan point [x, y] in millimetres.",
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "path_mm"
+        ],
+        "type": "object"
+      },
+      "Shaft": {
+        "description": "A service shaft or a chimney: a rectangular block standing on its level with one or more\nducts through its whole height, side by side along its width, which opens every slab,\nceiling, roof and wall it passes through.",
+        "properties": {
+          "base_offset_mm": {
+            "default": 0.0,
+            "description": "Its base's height above the level.",
+            "type": "number"
+          },
+          "depth_mm": {
+            "description": "Its outer depth.",
+            "type": "number"
+          },
+          "ducts": {
+            "description": "How many ducts it has.",
+            "format": "uint8",
+            "maximum": 255,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "height_mm": {
+            "description": "Its height above its base.",
+            "type": "number"
+          },
+          "position_mm": {
+            "description": "The point on plan it is centred on.",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "purpose": {
+            "$ref": "#/$defs/ShaftPurpose",
+            "description": "What it is."
+          },
+          "rotation_deg": {
+            "default": 0.0,
+            "description": "Its turn about the vertical, anticlockwise.",
+            "type": "number"
+          },
+          "round": {
+            "default": false,
+            "description": "Whether its ducts are round, as flue pipes are, instead of filling their share of it.",
+            "type": "boolean"
+          },
+          "top": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/TopConstraint"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The level its top is tied to, which `height_mm` follows."
+          },
+          "wall_mm": {
+            "description": "How thick its walls are and what stands between two ducts; 0 for an opening through\nthe floors alone, drawn as its outline.",
+            "type": "number"
+          },
+          "width_mm": {
+            "description": "Its outer width, across which its ducts lie side by side.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "purpose",
+          "position_mm",
+          "rotation_deg",
+          "width_mm",
+          "depth_mm",
+          "wall_mm",
+          "ducts",
+          "round",
+          "height_mm",
+          "base_offset_mm"
+        ],
+        "type": "object"
+      },
+      "ShaftPurpose": {
+        "description": "What a [`Shaft`] is.",
+        "oneOf": [
+          {
+            "const": "shaft",
+            "description": "A shaft for pipes, ducts or a lift.",
+            "type": "string"
+          },
+          {
+            "const": "chimney",
+            "description": "A chimney, its ducts the flues.",
+            "type": "string"
+          }
+        ]
+      },
+      "Slab": {
+        "description": "A flat slab: an outline on plan, extruded down from its top by its thickness.",
+        "properties": {
+          "holes_mm": {
+            "description": "Holes through the slab on plan, each an outline inside `outline_mm`, in millimetres:\na stairwell, a shaft, a void over a double-height room.",
+            "items": {
+              "items": {
+                "description": "A plan point [x, y] in millimetres.",
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 2,
+                "minItems": 2,
+                "type": "array"
+              },
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "outline_mm": {
+            "description": "The outline on plan, in millimetres, without repeating the first point.",
+            "items": {
+              "description": "A plan point [x, y] in millimetres.",
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "slab_type": {
+            "$ref": "#/$defs/SlabType",
+            "description": "Floor or roof (`IfcSlab.PredefinedType`)."
+          },
+          "thickness_mm": {
+            "description": "The slab's thickness, below its top, in millimetres, where it differs from its type's.",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "top_offset_mm": {
+            "description": "The top's height above the level's elevation, in millimetres.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "outline_mm",
+          "top_offset_mm",
+          "slab_type"
+        ],
+        "type": "object"
+      },
+      "SlabType": {
+        "description": "What a slab is for.",
+        "oneOf": [
+          {
+            "const": "floor",
+            "description": "A floor.",
+            "type": "string"
+          },
+          {
+            "const": "roof",
+            "description": "A flat roof.",
+            "type": "string"
+          }
+        ]
+      },
+      "Stair": {
+        "description": "A solid stair (`IfcStair`) of one straight flight, or two flights at a landing that turns\na quarter (`l_shaped`) or a half (`u_shaped`); its steps fill down to its base.",
+        "properties": {
+          "base_offset_mm": {
+            "description": "The base's height above the level's elevation, in millimetres.",
+            "type": "number"
+          },
+          "cuts_slabs": {
+            "description": "Whether it cuts a hole in each slab above it, over the treads and landing with less\nthan `headroom_mm` to the slab's underside, so the hole follows the stair.",
+            "type": "boolean"
+          },
+          "headroom_mm": {
+            "default": 2000.0,
+            "description": "The clear height kept above each tread and the landing where it cuts slabs, in\nmillimetres.",
+            "type": "number"
+          },
+          "height_mm": {
+            "description": "Its total rise above its base, in millimetres; with a `top`, the rise it had when its\ntop was last set, as for a wall.",
+            "type": "number"
+          },
+          "risers": {
+            "description": "How many risers it climbs: the flights share them, the first taking half, rounded\ndown; the last riser rises to the floor above.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "rotation_deg": {
+            "default": 0.0,
+            "description": "The direction the first flight climbs, anticlockwise from the x axis, in degrees.",
+            "type": "number"
+          },
+          "shape": {
+            "$ref": "#/$defs/StairShape",
+            "description": "How its flights run."
+          },
+          "start_mm": {
+            "description": "The middle of the first riser's foot, on plan, in millimetres.",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "steps": {
+            "$ref": "#/$defs/Steps",
+            "description": "How its steps are built."
+          },
+          "top": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/TopConstraint"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The level its top is tied to, if any, as for a wall."
+          },
+          "tread_mm": {
+            "description": "Each tread's going, from riser to riser, in millimetres, where it differs from its\ntype's.",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "turn": {
+            "$ref": "#/$defs/Turn",
+            "default": "left",
+            "description": "The side the landing turns to, looking up the first flight."
+          },
+          "waist_mm": {
+            "description": "The thickness of the slab its flights and landing are, measured square to each\nflight's pitch and down from a landing's top, in millimetres, with free space below;\n`None` for a stair solid down to its base.",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "width_mm": {
+            "description": "The flights' width, in millimetres, where it differs from its type's.",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "winders": {
+            "description": "How many winders turn an L- or U-shaped stair in place of its landing, each a step\nfanning out from the middle of the first flight's top riser; `None` for a landing.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "shape",
+          "start_mm",
+          "rotation_deg",
+          "turn",
+          "risers",
+          "height_mm",
+          "base_offset_mm",
+          "headroom_mm"
+        ],
+        "type": "object"
+      },
+      "StairShape": {
+        "description": "How a stair's flights run.",
+        "oneOf": [
+          {
+            "const": "straight",
+            "description": "One flight.",
+            "type": "string"
+          },
+          {
+            "const": "l_shaped",
+            "description": "Two flights at right angles, a square landing between them.",
+            "type": "string"
+          },
+          {
+            "const": "u_shaped",
+            "description": "Two flights side by side, climbing opposite ways, a landing across both.",
+            "type": "string"
+          }
+        ]
+      },
+      "Steps": {
+        "additionalProperties": false,
+        "description": "How a stair's steps are built.",
+        "properties": {
+          "board_mm": {
+            "default": 40.0,
+            "description": "How thick the tread boards are, and the nosing of a filled step, in millimetres.\nDefault 40.",
+            "type": "number"
+          },
+          "nosing_mm": {
+            "default": 0.0,
+            "description": "How far each tread of a flight reaches out over the riser under it, in millimetres.\nDefault 0.",
+            "type": "number"
+          },
+          "stringers": {
+            "$ref": "#/$defs/Stringers",
+            "default": "none",
+            "description": "What carries the boards; only without filled steps. Default `none`."
+          },
+          "treads": {
+            "$ref": "#/$defs/Treads",
+            "default": "filled",
+            "description": "Filled steps, or boards with open or boarded risers. Default `filled`."
+          }
+        },
+        "required": [
+          "treads",
+          "nosing_mm",
+          "board_mm",
+          "stringers"
+        ],
+        "type": "object"
+      },
+      "Stringers": {
+        "description": "What carries a stair's tread boards.",
+        "oneOf": [
+          {
+            "const": "none",
+            "description": "Nothing drawn: treads fixed in a wall.",
+            "type": "string"
+          },
+          {
+            "const": "sides",
+            "description": "A straight board along each side of each flight, with the treads between them.",
+            "type": "string"
+          },
+          {
+            "const": "middle",
+            "description": "One beam under the middle of each flight, cut to the steps.",
+            "type": "string"
+          }
+        ]
+      },
+      "SwingSide": {
+        "description": "The side of its host wall a leaf opens to, seen looking from the wall's start to its end.",
+        "oneOf": [
+          {
+            "const": "left",
+            "description": "Into the space on the left.",
+            "type": "string"
+          },
+          {
+            "const": "right",
+            "description": "Into the space on the right.",
+            "type": "string"
+          }
+        ]
+      },
+      "TagId": {
+        "description": "Id of a tag (`tag_` followed by 26 Crockford base32 characters).",
+        "pattern": "^tag_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "Terrain": {
+        "description": "The ground of a site (`IfcGeographicElement` TERRAIN): an outline on plan whose surface\nruns through spot heights and contour lines, a skin `thickness_mm` deep below it. The\noutline lies at `base_offset_mm` above its level, except at a corner a spot height sits on;\nbetween them the surface is the triangles of their Delaunay triangulation, flat or rounded.",
+        "properties": {
+          "base_offset_mm": {
+            "default": 0.0,
+            "description": "The outline's height above the level, in millimetres.",
+            "type": "number"
+          },
+          "contours": {
+            "description": "Lines the ground keeps one height along, as on a survey.",
+            "items": {
+              "$ref": "#/$defs/Contour"
+            },
+            "type": "array"
+          },
+          "holes_mm": {
+            "description": "Rings on plan cut out of the ground, in millimetres, as for a basement or a pool.",
+            "items": {
+              "items": {
+                "description": "A plan point [x, y] in millimetres.",
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 2,
+                "minItems": 2,
+                "type": "array"
+              },
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "levelled": {
+            "description": "Ground levelled over what the spots and contours make, as under a building.",
+            "items": {
+              "$ref": "#/$defs/Levelled"
+            },
+            "type": "array"
+          },
+          "outline_mm": {
+            "description": "The outline on plan, in millimetres, without repeating the first point.",
+            "items": {
+              "description": "A plan point [x, y] in millimetres.",
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "points_mm": {
+            "description": "Spot heights on or inside the outline: a point on plan and its height above the\nlevel, in millimetres, as `[x, y, height]`.",
+            "items": {
+              "description": "A point [x, y, z] in millimetres; z is up.",
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 3,
+              "minItems": 3,
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "smoothing": {
+            "description": "How many parts each edge between two spots is rounded in; 0 keeps flat triangles.",
+            "format": "uint8",
+            "maximum": 255,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "thickness_mm": {
+            "description": "How deep the skin reaches below the surface, in millimetres.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "outline_mm",
+          "base_offset_mm",
+          "thickness_mm"
+        ],
+        "type": "object"
+      },
+      "TopConstraint": {
+        "description": "An element's top tied to a level (ADR 02-06, \"Top constraints\").",
+        "properties": {
+          "level": {
+            "$ref": "#/$defs/LevelId",
+            "description": "The level whose elevation the top follows."
+          },
+          "offset_mm": {
+            "description": "The top's height above that level's elevation, in millimetres; negative below it.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "level",
+          "offset_mm"
+        ],
+        "type": "object"
+      },
+      "Treads": {
+        "description": "What a stair's treads are.",
+        "oneOf": [
+          {
+            "const": "filled",
+            "description": "Steps filled down to the stair's base, or to its waist.",
+            "type": "string"
+          },
+          {
+            "const": "open",
+            "description": "Boards with open risers between them.",
+            "type": "string"
+          },
+          {
+            "const": "boarded",
+            "description": "Boards with a riser board under the front of each.",
+            "type": "string"
+          }
+        ]
+      },
+      "Turn": {
+        "description": "A side to turn to.",
+        "oneOf": [
+          {
+            "const": "left",
+            "description": "Anticlockwise, seen from above.",
+            "type": "string"
+          },
+          {
+            "const": "right",
+            "description": "Clockwise, seen from above.",
+            "type": "string"
+          }
+        ]
+      },
+      "Wall": {
+        "description": "A wall along an axis, centred on it, standing on its level: straight and upright, unless it\nhas a bend or a lean.",
+        "properties": {
+          "base_offset_mm": {
+            "description": "The base's height above the level's elevation, in millimetres.",
+            "type": "number"
+          },
+          "bend_mm": {
+            "description": "How far the middle of the axis lies to the left of the straight line from its start to\nits end, in millimetres, on an arc of a circle through all three; negative to the right,\n0 for a straight wall. At most half the distance between the ends, a half circle.",
+            "type": "number"
+          },
+          "claddings": {
+            "description": "What covers parts of its sides, outside its thickness.",
+            "items": {
+              "$ref": "#/$defs/Cladding"
+            },
+            "type": "array"
+          },
+          "end_mm": {
+            "description": "Where the axis ends, on plan, in millimetres.",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "finishes": {
+            "$ref": "#/$defs/WallFinishes",
+            "description": "The finishes painted on its two faces, over its own material; a face without one has\nits type's."
+          },
+          "height_mm": {
+            "description": "The wall's height above its base, in millimetres. A wall with a `top` stands as high\nas its top: [`crate::ModelRoot::resolved_kind`] gives that height, and this is the\nheight it had when its top was last set.",
+            "type": "number"
+          },
+          "is_external": {
+            "description": "Whether the wall is part of the building envelope (`Pset_WallCommon.IsExternal`),\nwhere it differs from its type's.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "lean_deg": {
+            "description": "How far the wall leans off upright, in degrees, its top to its left; negative to its\nright. The axis is where its base stands, and its thickness is measured level.",
+            "type": "number"
+          },
+          "more_roofs": {
+            "description": "The roofs besides `roof` whose undersides its top follows, for a wall under several,\nsuch as a gable wall under two planes that meet in a valley: over each stretch the\nlowest underside wins (test report 2026-12-13, issue 3). Empty unless `roof` is set;\nolder files load with none.",
+            "items": {
+              "$ref": "#/$defs/ElementId"
+            },
+            "type": "array"
+          },
+          "no_join_end": {
+            "description": "The same for its end.",
+            "type": "boolean"
+          },
+          "no_join_start": {
+            "description": "Whether its start joins nothing: it ends square, and walls meeting it there end square\ntoo. Default false.",
+            "type": "boolean"
+          },
+          "roof": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ElementId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The roof whose underside its top follows, where the roof covers it (ADR 02-06,\n\"Walls under roofs\"); none for a level top."
+          },
+          "start_mm": {
+            "description": "Where the axis starts, on plan, in millimetres.",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "thickness_mm": {
+            "description": "The wall's thickness, centred on the axis, in millimetres, where it differs from its\ntype's.",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "top": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/TopConstraint"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The level its top is tied to, if any; then the top follows that level when it moves."
+          }
+        },
+        "required": [
+          "start_mm",
+          "end_mm",
+          "height_mm",
+          "base_offset_mm"
+        ],
+        "type": "object"
+      },
+      "WallFinishes": {
+        "additionalProperties": false,
+        "description": "The materials painted on a wall's two faces, left and right looking from its start to\nits end; a side without one shows the wall's material, or its layer's surface.",
+        "properties": {
+          "left": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/MaterialId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The left face's finish."
+          },
+          "reveals": {
+            "description": "Whether each finish runs on into the openings' reveals, up to the frame. Default false:\nthe reveals show the wall's own material.",
+            "type": "boolean"
+          },
+          "right": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/MaterialId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The right face's finish."
+          }
+        },
+        "type": "object"
+      },
+      "WallSide": {
+        "description": "A side of a wall, looking from its start to its end.",
+        "oneOf": [
+          {
+            "const": "left",
+            "description": "The left side.",
+            "type": "string"
+          },
+          {
+            "const": "right",
+            "description": "The right side.",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The listed elements.",
+    "properties": {
+      "elements": {
+        "description": "Elements by id.",
+        "items": {
+          "$ref": "#/$defs/ElementSummary"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "elements"
+    ],
+    "title": "ListElementsOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "KindFilter": {
+        "description": "An element kind to filter by.",
+        "oneOf": [
+          {
+            "const": "wall",
+            "description": "Walls.",
+            "type": "string"
+          },
+          {
+            "const": "door",
+            "description": "Doors.",
+            "type": "string"
+          },
+          {
+            "const": "window",
+            "description": "Windows.",
+            "type": "string"
+          },
+          {
+            "const": "slab",
+            "description": "Floor and roof slabs.",
+            "type": "string"
+          },
+          {
+            "const": "room",
+            "description": "Rooms.",
+            "type": "string"
+          },
+          {
+            "const": "column",
+            "description": "Columns.",
+            "type": "string"
+          },
+          {
+            "const": "beam",
+            "description": "Beams.",
+            "type": "string"
+          },
+          {
+            "const": "ceiling",
+            "description": "Ceilings.",
+            "type": "string"
+          },
+          {
+            "const": "roof",
+            "description": "Pitched roofs.",
+            "type": "string"
+          },
+          {
+            "const": "stair",
+            "description": "Stairs.",
+            "type": "string"
+          },
+          {
+            "const": "railing",
+            "description": "Railings.",
+            "type": "string"
+          },
+          {
+            "const": "terrain",
+            "description": "Terrain.",
+            "type": "string"
+          },
+          {
+            "const": "separation_line",
+            "description": "Room separation lines.",
+            "type": "string"
+          },
+          {
+            "const": "footing",
+            "description": "Strip and pad footings.",
+            "type": "string"
+          },
+          {
+            "const": "shaft",
+            "description": "Service shafts.",
+            "type": "string"
+          },
+          {
+            "const": "chimney",
+            "description": "Chimneys.",
+            "type": "string"
+          }
+        ]
+      },
+      "LevelId": {
+        "description": "A level: its id (`level_…`), its handle (`level-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "List elements with their parameters and quantities, optionally on one level or of one\nkind.",
+    "properties": {
+      "kind": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/KindFilter"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "Only elements of this kind: `wall`, `door`, `window`, `slab`, `room`, `column`, `beam`,\n`ceiling`, `roof`, `stair`, `railing`, `terrain`, `separation_line` or\n`footing`."
+      },
+      "level": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/LevelId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "Only elements on this level."
+      }
+    },
+    "title": "ListElementsParams",
+    "type": "object"
+  }
+}

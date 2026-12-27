@@ -1,0 +1,220 @@
+{
+  "category": "render",
+  "description": "Build the prompt an image-generation model paints a view of the model from: whether the\nview is outside or inside, the elements and materials it shows, most of the image first,\nand the light of its sun, then `notes`. Read-only and quick: it traces a small image of\nthe view. `generate_visualisation` builds the same prompt when it is given none; call\nthis to read or edit it first.",
+  "effects": [
+    "read",
+    "expensive"
+  ],
+  "limits": [
+    "Materials are named as the project names them, with their colour; their textures are not described yet."
+  ],
+  "name": "build_visualisation_prompt",
+  "output_schema": {
+    "$defs": {
+      "MaskColour": {
+        "description": "One colour of a mask, and what it stands for.",
+        "properties": {
+          "colour": {
+            "description": "The colour, `#rrggbb`.",
+            "type": "string"
+          },
+          "coverage": {
+            "description": "The share of the image's pixels it covers, 0 to 1.",
+            "format": "double",
+            "type": "number"
+          },
+          "label": {
+            "description": "What it stands for: an ADE20K class such as `wall`, a material's name, or an\nobject's id.",
+            "type": "string"
+          },
+          "material": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/MaterialId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The material, in the `material` mask; none for the sky, the ground and surfaces\nwithout a material."
+          }
+        },
+        "required": [
+          "colour",
+          "label",
+          "coverage"
+        ],
+        "type": "object"
+      },
+      "MaterialId": {
+        "description": "Id of a mat (`mat_` followed by 26 Crockford base32 characters).",
+        "pattern": "^mat_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "ViewKind": {
+        "description": "Whether a view looks at the building from outside or at a space from inside.",
+        "oneOf": [
+          {
+            "const": "exterior",
+            "description": "Sky or ground is in view.",
+            "type": "string"
+          },
+          {
+            "const": "interior",
+            "description": "Neither sky nor ground is in view.",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "A prompt and what it was built from.",
+    "properties": {
+      "elements": {
+        "description": "The elements in view, most of the image first, as the `semantic` guide colours them.",
+        "items": {
+          "$ref": "#/$defs/MaskColour"
+        },
+        "type": "array"
+      },
+      "light": {
+        "description": "The light, in words, from the view's sun.",
+        "type": "string"
+      },
+      "materials": {
+        "description": "The materials in view, most of the image first, as the `material` guide colours them.",
+        "items": {
+          "$ref": "#/$defs/MaskColour"
+        },
+        "type": "array"
+      },
+      "negative_prompt": {
+        "description": "What it must not show.",
+        "type": "string"
+      },
+      "prompt": {
+        "description": "What the picture shows.",
+        "type": "string"
+      },
+      "view": {
+        "$ref": "#/$defs/ViewKind",
+        "description": "Outside or inside."
+      }
+    },
+    "required": [
+      "prompt",
+      "negative_prompt",
+      "view",
+      "light",
+      "elements",
+      "materials"
+    ],
+    "title": "VisualisationPrompt",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "SceneCamera": {
+        "description": "A scene's camera.",
+        "properties": {
+          "eye_mm": {
+            "description": "The eye, in millimetres.",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "f_number": {
+            "description": "The lens's f-number, for depth of field: things nearer or farther than `focus_mm`\nblur, the more the lower the number, as on a full-frame camera with the lens that\ngives `fov_y_deg`. Absent, every distance is sharp. A perspective view only. Older\nfiles load with none.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "focus_mm": {
+            "description": "How far ahead of the eye the plane in focus lies, in millimetres. Absent, the target\nis in focus. Read only with `f_number`.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "fov_y_deg": {
+            "description": "The vertical field of view in degrees.",
+            "format": "double",
+            "type": "number"
+          },
+          "parallel": {
+            "description": "Parallel projection rather than perspective.",
+            "type": "boolean"
+          },
+          "target_mm": {
+            "description": "The point looked at, in millimetres; in parallel projection the view is as tall as a\nperspective view is at this distance.",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "upright": {
+            "description": "Vertical correction, as an architect's shifted lens gives it: the camera is held\nlevel, so walls stay vertical, and its lens is shifted to frame the target as the\ntilted camera would. A perspective view looking at most 60° up or down only. Older\nfiles load without it.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "eye_mm",
+          "target_mm",
+          "fov_y_deg",
+          "parallel"
+        ],
+        "type": "object"
+      },
+      "SceneId": {
+        "description": "A scene: its id (`scene_…`), its handle (`scene-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Build the prompt an image-generation model paints a view of the model from: whether the\nview is outside or inside, the elements and materials it shows, most of the image first,\nand the light of its sun, then `notes`. Read-only and quick: it traces a small image of\nthe view. `generate_visualisation` builds the same prompt when it is given none; call\nthis to read or edit it first.",
+    "properties": {
+      "camera": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/SceneCamera"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "A camera to look through. Give this or `scene`."
+      },
+      "notes": {
+        "default": "",
+        "description": "The person's own words, added at the end: a style, a season, people, planting.",
+        "maxLength": 2000,
+        "type": "string"
+      },
+      "scene": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/SceneId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "A saved scene to look through, lit by its own sun. Give this or `camera`."
+      }
+    },
+    "title": "BuildVisualisationPromptParams",
+    "type": "object"
+  }
+}

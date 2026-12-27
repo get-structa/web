@@ -1,0 +1,151 @@
+{
+  "category": "architecture",
+  "description": "Move a room's point, rename it or change its finishes. Omitted fields stay as they are.",
+  "effects": [
+    "modify"
+  ],
+  "name": "update_room",
+  "output_schema": {
+    "$defs": {
+      "ElementId": {
+        "description": "Id of a elem (`elem_` followed by 26 Crockford base32 characters).",
+        "pattern": "^elem_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of commands that create or change elements: a list even for one element, so\nevery element command answers alike (ADR 03-02 \"Change (2026-12-23)\").",
+    "properties": {
+      "elements": {
+        "description": "The elements created or changed, in the order of the request.",
+        "items": {
+          "$ref": "#/$defs/ElementId"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "elements"
+    ],
+    "title": "ElementsOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "BuildingMaterialId": {
+        "description": "A building material: its id (`bmat_…`), its handle (`building-material-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "ElementId": {
+        "anyOf": [
+          {
+            "minLength": 1,
+            "type": "string"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "description": "A filter as query_entities takes it: `from`, `where`, `related`, `near`, `within_box`.",
+                "type": "object"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "An element: its id (`elem_…`), its handle (`wall-1`), its name, or `{\"query\": <filter>}` with the filter of query_entities selecting exactly one."
+      },
+      "Finishes": {
+        "additionalProperties": false,
+        "description": "The building materials a room's surfaces are finished with; a surface without one is\nleft as built. The floor and ceiling finishes show in the room alone, in their building\nmaterial's surface material, whatever slab or ceiling they lie on.",
+        "properties": {
+          "ceiling": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/BuildingMaterialId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The ceiling's finish, shown just under the lowest slab or ceiling over the room."
+          },
+          "floor": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/BuildingMaterialId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The floor's finish, shown on the room's floor."
+          },
+          "wall": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/BuildingMaterialId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The walls' finish."
+          }
+        },
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Move a room's point, rename it or change its finishes. Omitted fields stay as they are.",
+    "properties": {
+      "element": {
+        "$ref": "#/$defs/ElementId",
+        "description": "The room to change."
+      },
+      "finishes": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/Finishes"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "New finishes, all three at once: a surface left out has none."
+      },
+      "name": {
+        "default": null,
+        "description": "New name.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "point_mm": {
+        "default": null,
+        "description": "A new point inside the room, on plan, in millimetres.",
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": [
+          "array",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "element"
+    ],
+    "title": "UpdateRoomParams",
+    "type": "object"
+  }
+}

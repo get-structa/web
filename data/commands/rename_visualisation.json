@@ -1,0 +1,65 @@
+{
+  "category": "render",
+  "description": "Give a saved picture another name.",
+  "effects": [
+    "modify"
+  ],
+  "name": "rename_visualisation",
+  "output_schema": {
+    "$defs": {
+      "VisualisationId": {
+        "description": "Id of a vis (`vis_` followed by 26 Crockford base32 characters).",
+        "pattern": "^vis_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The picture renamed.",
+    "properties": {
+      "name": {
+        "description": "Its name now.",
+        "type": "string"
+      },
+      "visualisation": {
+        "$ref": "#/$defs/VisualisationId",
+        "description": "The picture."
+      }
+    },
+    "required": [
+      "visualisation",
+      "name"
+    ],
+    "title": "RenameVisualisationOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "VisualisationId": {
+        "description": "A visualisation: its id (`vis_…`), its handle (`visualisation-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Give a saved picture another name.",
+    "properties": {
+      "name": {
+        "description": "Its new name.",
+        "maxLength": 200,
+        "minLength": 1,
+        "type": "string"
+      },
+      "visualisation": {
+        "$ref": "#/$defs/VisualisationId",
+        "description": "The picture, as `list_visualisations` returns it."
+      }
+    },
+    "required": [
+      "visualisation",
+      "name"
+    ],
+    "title": "RenameVisualisationParams",
+    "type": "object"
+  }
+}

@@ -1,0 +1,81 @@
+{
+  "category": "file",
+  "description": "Read a linked component's file again: every copy shows what the file holds now and keeps\nits place, its own values and its materials. The new contents replace the old ones, with\nthe nested components, imported assets and materials only they used.",
+  "effects": [
+    "modify",
+    "external"
+  ],
+  "limits": [
+    "A door or drawer that stood open in a copy closes, since the file's parts are new ones; an update does not match them to the old ones yet."
+  ],
+  "name": "refresh_component",
+  "output_schema": {
+    "$defs": {
+      "DefinitionId": {
+        "description": "Id of a def (`def_` followed by 26 Crockford base32 characters).",
+        "pattern": "^def_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of commands on a linked component.",
+    "properties": {
+      "changed": {
+        "description": "Whether anything changed: false when the file is the one it already shows.",
+        "type": "boolean"
+      },
+      "component": {
+        "$ref": "#/$defs/DefinitionId",
+        "description": "The component."
+      }
+    },
+    "required": [
+      "component",
+      "changed"
+    ],
+    "title": "LinkedComponentOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "DefinitionId": {
+        "description": "A group or component definition: its id (`def_…`), its handle (`component-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Read a linked component's file again: every copy shows what the file holds now and keeps\nits place, its own values and its materials. The new contents replace the old ones, with\nthe nested components, imported assets and materials only they used.",
+    "properties": {
+      "component": {
+        "$ref": "#/$defs/DefinitionId",
+        "description": "The linked component, as `list_linked_files` gives it."
+      },
+      "file_hash": {
+        "description": "The hash the file must have, as a `start_refresh_component` job names the file it\nread; a file changed since is refused. Default none, which takes any.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "path": {
+        "description": "Another file to follow from now on, for one that was moved or renamed. Default the\nfile it follows.",
+        "format": "structa-input-file",
+        "maxLength": 4096,
+        "minLength": 1,
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "component"
+    ],
+    "title": "RefreshComponentParams",
+    "type": "object"
+  },
+  "pinned_by": "file_hash",
+  "reads_files": true
+}

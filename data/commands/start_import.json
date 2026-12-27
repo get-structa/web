@@ -1,0 +1,292 @@
+{
+  "category": "file",
+  "commits_later": true,
+  "description": "Import a glTF (`.glb`, or `.gltf` with its buffers and images), OBJ (with its `.mtl` files\nand images), FBX (with its images), STL or SketchUp (`.skp`, 2013 or later) file as an asset placed once. The asset\nkeeps the file's hierarchy: each node with children becomes a group, each mesh drawn by\nseveral nodes a shared component, and each primitive a part with a material made from\nthe file's, with its texture maps. The file and the files it names are kept unchanged in\nthe project; the viewport shows the representation chosen here, and final rendering and\nexport use the original. Run `estimate_import_cost` first and pick one of its remedies\nfor a heavy file.",
+  "effects": [
+    "read",
+    "expensive",
+    "external"
+  ],
+  "name": "start_import",
+  "output_schema": {
+    "$defs": {
+      "JobId": {
+        "description": "Id of a job (`job_` followed by 26 Crockford base32 characters).",
+        "pattern": "^job_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The job that was started.",
+    "properties": {
+      "job": {
+        "$ref": "#/$defs/JobId",
+        "description": "The job; poll it with `get_job`."
+      }
+    },
+    "required": [
+      "job"
+    ],
+    "title": "StartImportOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "LevelId": {
+        "description": "A level: its id (`level_…`), its handle (`level-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "MaterialId": {
+        "description": "A material: its id (`mat_…`), its handle (`material-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "Representation": {
+        "description": "Which representation of an asset the viewport shows (ADR 05-08 §3). The final render and\nexport use the original whatever is chosen here.",
+        "oneOf": [
+          {
+            "description": "Every triangle of the original.",
+            "properties": {
+              "kind": {
+                "const": "original",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "A simplified copy with about `target_ratio` of the original's triangles (ADR 05-05).",
+            "properties": {
+              "kind": {
+                "const": "decimated",
+                "type": "string"
+              },
+              "target_ratio": {
+                "description": "The share of triangles kept, above 0 and below 1.",
+                "format": "double",
+                "type": "number"
+              }
+            },
+            "required": [
+              "kind",
+              "target_ratio"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "The original's bounding box (ADR 05-07).",
+            "properties": {
+              "kind": {
+                "const": "proxy",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "The original's triangles and a chain of coarser levels over the same vertices, with\nabout half, a quarter and a tenth of them (ADR 05-05 decision 2). The viewport draws\neach placement at the coarsest level whose geometric error covers under a pixel.",
+            "properties": {
+              "kind": {
+                "const": "levels",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Three upright cards crossing at the asset's centre, each showing the asset seen\nside-on, for vegetation and people at a distance (ADR 05-07 \"What A3.5b builds\").",
+            "properties": {
+              "kind": {
+                "const": "impostor",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "SourceFrame": {
+        "additionalProperties": false,
+        "description": "How a file's numbers are read: the length of its unit and which of its axes points up.",
+        "properties": {
+          "unit": {
+            "$ref": "#/$defs/SourceUnit",
+            "default": "metre",
+            "description": "The length of one unit. Default `metre`."
+          },
+          "up": {
+            "$ref": "#/$defs/UpAxis",
+            "default": "y",
+            "description": "The axis that points up. Default `y`."
+          }
+        },
+        "type": "object"
+      },
+      "SourceUnit": {
+        "description": "The length one unit of a file's numbers stands for.",
+        "oneOf": [
+          {
+            "const": "millimetre",
+            "description": "Millimetres.",
+            "type": "string"
+          },
+          {
+            "const": "centimetre",
+            "description": "Centimetres.",
+            "type": "string"
+          },
+          {
+            "const": "metre",
+            "description": "Metres.",
+            "type": "string"
+          },
+          {
+            "const": "inch",
+            "description": "Inches of 25.4 mm.",
+            "type": "string"
+          },
+          {
+            "const": "foot",
+            "description": "Feet of 304.8 mm.",
+            "type": "string"
+          }
+        ]
+      },
+      "UpAxis": {
+        "description": "The axis that points up in a file.",
+        "oneOf": [
+          {
+            "const": "y",
+            "description": "The y axis, as glTF and most OBJ exporters write.",
+            "type": "string"
+          },
+          {
+            "const": "z",
+            "description": "The z axis, as Structa and most CAD programs use.",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Import a glTF (`.glb`, or `.gltf` with its buffers and images), OBJ (with its `.mtl` files\nand images), FBX (with its images), STL or SketchUp (`.skp`, 2013 or later) file as an asset placed once. The asset\nkeeps the file's hierarchy: each node with children becomes a group, each mesh drawn by\nseveral nodes a shared component, and each primitive a part with a material made from\nthe file's, with its texture maps. The file and the files it names are kept unchanged in\nthe project; the viewport shows the representation chosen here, and final rendering and\nexport use the original. Run `estimate_import_cost` first and pick one of its remedies\nfor a heavy file.",
+    "properties": {
+      "level": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/LevelId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "The level whose floor the asset stands on. Default the model's origin height."
+      },
+      "materials": {
+        "additionalProperties": {
+          "$ref": "#/$defs/MaterialId"
+        },
+        "description": "Project materials to use in place of the file's, keyed by the file material's name:\n`{\"krem\": \"Cream lacquer\"}` shows the project's \"Cream lacquer\" (an id, handle or\nname) on every part the file paints `krem`, so a second import reuses the first one's\nmaterial instead of making another `krem`. Default: every file material is made anew.",
+        "type": "object"
+      },
+      "max_texture_px": {
+        "description": "The longest side in pixels the viewport draws the file's texture maps with, 16 to\n2048, to spare graphics memory: the texture remedy of `estimate_import_cost`. The maps\nare kept whole for final renders and exports, and `update_material` with\n`viewport_texture_px` changes it later. Default: the viewport's own limit, 2048.",
+        "format": "uint32",
+        "maximum": 2048,
+        "minimum": 16,
+        "type": [
+          "integer",
+          "null"
+        ]
+      },
+      "name": {
+        "default": null,
+        "description": "The asset's name. Default the file's name without its extension.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "original_hash": {
+        "description": "The BLAKE3 hash the main file must have, as 64 lowercase hex digits: the import is\nrefused if its hash differs. Files it names are not checked. Default: absent, the\nfile is taken as it is. `start_import` sets it on the call that commits its job. A call\nthat gives it may run inside an open transaction, which replays it from the same bytes.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "path": {
+        "description": "The `.glb`, `.gltf`, `.obj`, `.fbx`, `.stl` or `.skp` file: a path on the machine running Structa, or\nin a shared project a blob.",
+        "format": "structa-input-file",
+        "maxLength": 4096,
+        "minLength": 1,
+        "type": "string"
+      },
+      "position_mm": {
+        "default": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "description": "Where the file's origin goes, in millimetres; on a level, `z` is above its floor.\nDefault `[0, 0, 0]`.",
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 3,
+        "minItems": 3,
+        "type": "array"
+      },
+      "representation": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/Representation"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "What the viewport shows. Default levels of detail for an object of more than a\nmillion triangles, else the original."
+      },
+      "rotation_deg": {
+        "description": "Turns the placed copy about the vertical axis through `position_mm`, in degrees,\ncounter-clockwise seen from above: many downloaded models face −y, so `180` turns\nthem to face +y. Default 0.",
+        "format": "double",
+        "type": "number"
+      },
+      "source": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/SourceFrame"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "The units and up axis to read an OBJ or STL file in, such as\n`{\"unit\": \"millimetre\", \"up\": \"z\"}`, since these files do not say them. Default for\nOBJ: the unit the file's first comments name, else metres, with y up; for STL:\nmillimetres with z up. `estimate_import_cost`\nanswers the size it gives as `scan.bounds_mm`; `set_asset_source` changes it later.\nOther formats give their own, and refuse it."
+      },
+      "variants": {
+        "description": "Also make each top-level object of the file its own component, its origin at the\ncentre of its base, returned in `variants`: plant, rock and prop files often lay\nseveral versions side by side, such as twelve grass clumps, and each can then be\nplaced or scattered alone. Default false.",
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "path"
+    ],
+    "title": "ImportAssetParams",
+    "type": "object"
+  }
+}

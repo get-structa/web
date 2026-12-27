@@ -1,0 +1,54 @@
+{
+  "category": "material",
+  "description": "Delete a building material that no type is made of, by a layer or as a column's or beam's.",
+  "effects": [
+    "modify",
+    "destructive"
+  ],
+  "name": "delete_building_material",
+  "output_schema": {
+    "$defs": {
+      "BuildingMaterialId": {
+        "description": "Id of a bmat (`bmat_` followed by 26 Crockford base32 characters).",
+        "pattern": "^bmat_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of commands that create or change one building material.",
+    "properties": {
+      "building_material": {
+        "$ref": "#/$defs/BuildingMaterialId",
+        "description": "The building material created or changed."
+      }
+    },
+    "required": [
+      "building_material"
+    ],
+    "title": "BuildingMaterialOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "BuildingMaterialId": {
+        "description": "A building material: its id (`bmat_…`), its handle (`building-material-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Delete a building material that no type is made of, by a layer or as a column's or beam's.",
+    "properties": {
+      "building_material": {
+        "$ref": "#/$defs/BuildingMaterialId",
+        "description": "The building material to delete."
+      }
+    },
+    "required": [
+      "building_material"
+    ],
+    "title": "DeleteBuildingMaterialParams",
+    "type": "object"
+  }
+}

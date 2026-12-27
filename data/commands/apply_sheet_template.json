@@ -1,0 +1,68 @@
+{
+  "category": "view",
+  "description": "Give a sheet the paper, border and title block of a template file `save_sheet_template`\nwrote. Title block fields the sheet has already stay; its views, schedules and revisions do\ntoo.",
+  "effects": [
+    "modify",
+    "external"
+  ],
+  "name": "apply_sheet_template",
+  "output_schema": {
+    "$defs": {
+      "SheetId": {
+        "description": "Id of a sht (`sht_` followed by 26 Crockford base32 characters).",
+        "pattern": "^sht_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The template a command wrote or read.",
+    "properties": {
+      "path": {
+        "description": "The file.",
+        "type": "string"
+      },
+      "sheet": {
+        "$ref": "#/$defs/SheetId",
+        "description": "The sheet."
+      }
+    },
+    "required": [
+      "sheet",
+      "path"
+    ],
+    "title": "SheetTemplateOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "SheetId": {
+        "description": "A sheet: its id (`sht_…`), its handle (`sheet-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Give a sheet the paper, border and title block of a template file `save_sheet_template`\nwrote. Title block fields the sheet has already stay; its views, schedules and revisions do\ntoo.",
+    "properties": {
+      "path": {
+        "description": "The template's file: a path on the machine running Structa, or in a shared project a\nblob.",
+        "format": "structa-input-file",
+        "maxLength": 4096,
+        "minLength": 1,
+        "type": "string"
+      },
+      "sheet": {
+        "$ref": "#/$defs/SheetId",
+        "description": "The sheet."
+      }
+    },
+    "required": [
+      "sheet",
+      "path"
+    ],
+    "title": "ApplySheetTemplateParams",
+    "type": "object"
+  },
+  "reads_files": true
+}

@@ -1,0 +1,60 @@
+{
+  "category": "geometry",
+  "description": "Rename a group or a component; a component's new name shows on every copy.",
+  "effects": [
+    "modify"
+  ],
+  "name": "rename_definition",
+  "output_schema": {
+    "$defs": {
+      "DefinitionId": {
+        "description": "Id of a def (`def_` followed by 26 Crockford base32 characters).",
+        "pattern": "^def_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of `rename_definition`.",
+    "properties": {
+      "definition": {
+        "$ref": "#/$defs/DefinitionId",
+        "description": "The definition renamed."
+      }
+    },
+    "required": [
+      "definition"
+    ],
+    "title": "DefinitionOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "DefinitionId": {
+        "description": "A group or component definition: its id (`def_…`), its handle (`component-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Rename a group or a component; a component's new name shows on every copy.",
+    "properties": {
+      "definition": {
+        "$ref": "#/$defs/DefinitionId",
+        "description": "The definition, as `list_instances` gives it."
+      },
+      "name": {
+        "description": "The new name, for example \"Window W1\".",
+        "maxLength": 200,
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "definition",
+      "name"
+    ],
+    "title": "RenameDefinitionParams",
+    "type": "object"
+  }
+}

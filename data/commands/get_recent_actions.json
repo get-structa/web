@@ -1,0 +1,524 @@
+{
+  "category": "history",
+  "description": "Return the most recent entries of the action log, committed or not, newest last.",
+  "effects": [
+    "read"
+  ],
+  "name": "get_recent_actions",
+  "output_schema": {
+    "$defs": {
+      "ActionEntry": {
+        "description": "One action-log entry (ADR 03-05 §7).",
+        "properties": {
+          "actor": {
+            "$ref": "#/$defs/Actor",
+            "description": "Who submitted it."
+          },
+          "base_revision": {
+            "description": "The revision it started from.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "children": {
+            "description": "Nested commands it ran, by name.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "command": {
+            "description": "The command name.",
+            "type": "string"
+          },
+          "duration_ms": {
+            "description": "How long it took, in milliseconds.",
+            "format": "double",
+            "type": "number"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/CommandError"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The error, when it failed."
+          },
+          "id": {
+            "$ref": "#/$defs/ActionId",
+            "description": "The entry's id; committed revisions in the working copy refer to it."
+          },
+          "outcome": {
+            "$ref": "#/$defs/Outcome",
+            "description": "How it ended."
+          },
+          "output": {
+            "description": "The output, when it succeeded."
+          },
+          "params": {
+            "description": "The parameters as submitted."
+          },
+          "permission": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Permission"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The permission decision, on an entry that records one rather than a run."
+          },
+          "result_revision": {
+            "description": "The revision it published, if it committed one.",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "ts_ms": {
+            "description": "When the command finished, in milliseconds since the Unix epoch.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "txn": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/TxnId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The open transaction it ran in, if any."
+          },
+          "warnings": {
+            "description": "Warnings the command raised.",
+            "items": {
+              "$ref": "#/$defs/Warning"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "ts_ms",
+          "actor",
+          "command",
+          "params",
+          "outcome",
+          "warnings",
+          "children",
+          "base_revision",
+          "duration_ms"
+        ],
+        "type": "object"
+      },
+      "ActionId": {
+        "description": "Id of a act (`act_` followed by 26 Crockford base32 characters).",
+        "pattern": "^act_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "Actor": {
+        "description": "Who is acting: a person, a script, an external MCP client, the built-in assistant or a\nplugin (ADR 03-07 §3).",
+        "properties": {
+          "id": {
+            "description": "A name for the log, for example the MCP client's name.",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/$defs/ActorKind",
+            "description": "The kind of actor, which selects the permission policy."
+          }
+        },
+        "required": [
+          "kind",
+          "id"
+        ],
+        "type": "object"
+      },
+      "ActorKind": {
+        "description": "The kinds of actor.",
+        "oneOf": [
+          {
+            "const": "person",
+            "description": "A person using the desktop UI.",
+            "type": "string"
+          },
+          {
+            "const": "script",
+            "description": "A command script run by `structa-cli` or a test.",
+            "type": "string"
+          },
+          {
+            "const": "mcp_client",
+            "description": "An external MCP client.",
+            "type": "string"
+          },
+          {
+            "const": "agent",
+            "description": "The built-in assistant (ADR 03-09).",
+            "type": "string"
+          }
+        ]
+      },
+      "CommandError": {
+        "description": "A structured command error: a code, a message for people, the JSON Pointer of the offending\nparameter, a hint written for a model to act on, the entities involved, and fixes.",
+        "properties": {
+          "code": {
+            "$ref": "#/$defs/ErrorCode",
+            "description": "The stable error class."
+          },
+          "entities": {
+            "description": "The entities the failure is about. Boxed slices keep the error small, since every\ncommand returns it.",
+            "items": {
+              "$ref": "#/$defs/EntityRef"
+            },
+            "type": "array"
+          },
+          "fixes": {
+            "description": "Commands that would resolve it, best first.",
+            "items": {
+              "$ref": "#/$defs/Fix"
+            },
+            "type": "array"
+          },
+          "hint": {
+            "description": "What to do about it, for example \"the wall is 1200 mm long; the window needs at least\n1300 mm\".",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "description": "What went wrong, in one sentence.",
+            "type": "string"
+          },
+          "pointer": {
+            "description": "JSON Pointer to the parameter at fault, for example `/thickness_mm`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object"
+      },
+      "Decider": {
+        "description": "Who made a permission decision.",
+        "oneOf": [
+          {
+            "const": "policy",
+            "description": "The actor's policy, without asking anyone.",
+            "type": "string"
+          },
+          {
+            "const": "person",
+            "description": "The person, answering an approval request.",
+            "type": "string"
+          }
+        ]
+      },
+      "EntityRef": {
+        "description": "One entity as results describe it: what commands accept to name it, and what it is.",
+        "properties": {
+          "handle": {
+            "description": "Its handle (`wall-7`), if it has one: the project and the definitions and instances\nthat only show an element or an asset have none.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "Its typed id (`elem_01J…`).",
+            "type": "string"
+          },
+          "kind": {
+            "description": "What it is: `wall`, `door`, `window`, `slab` or `room` for an element, otherwise its\nkind (`level`, `element_type`, …).",
+            "type": "string"
+          },
+          "name": {
+            "description": "Its name, if its kind has names and it is not empty.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "kind"
+        ],
+        "type": "object"
+      },
+      "ErrorCode": {
+        "description": "The stable, machine-readable class of a command error. These names are API.",
+        "oneOf": [
+          {
+            "const": "unknown_command",
+            "description": "No command with this name is registered.",
+            "type": "string"
+          },
+          {
+            "const": "invalid_params",
+            "description": "The parameters do not match the schema or are out of range.",
+            "type": "string"
+          },
+          {
+            "const": "not_found",
+            "description": "A referenced entity does not exist.",
+            "type": "string"
+          },
+          {
+            "const": "rejected",
+            "description": "The parameters are well formed but the document does not allow the operation.",
+            "type": "string"
+          },
+          {
+            "const": "invariant_violated",
+            "description": "The draft would break a document invariant.",
+            "type": "string"
+          },
+          {
+            "const": "conflict",
+            "description": "The transaction's base moved and its changes could not be reapplied.",
+            "type": "string"
+          },
+          {
+            "const": "permission_denied",
+            "description": "The actor may not run this command.",
+            "type": "string"
+          },
+          {
+            "const": "cancelled",
+            "description": "The operation was cancelled.",
+            "type": "string"
+          },
+          {
+            "const": "no_such_transaction",
+            "description": "The transaction id is unknown, finished, or belongs to another actor.",
+            "type": "string"
+          },
+          {
+            "const": "nothing_to_undo",
+            "description": "There is no step to undo.",
+            "type": "string"
+          },
+          {
+            "const": "nothing_to_redo",
+            "description": "There is no undone step to redo.",
+            "type": "string"
+          },
+          {
+            "const": "storage_unavailable",
+            "description": "Storage cannot record commits; nothing is committed until it recovers (ADR 03-10).",
+            "type": "string"
+          },
+          {
+            "const": "internal",
+            "description": "A bug: the command panicked or broke an internal assumption. The draft was dropped.",
+            "type": "string"
+          }
+        ]
+      },
+      "Fix": {
+        "description": "A command that resolves a failure or a warning, ready to run as it is: the UI shows it as a\nbutton, and an agent calls it like any other command.",
+        "properties": {
+          "command": {
+            "description": "The command to run.",
+            "type": "string"
+          },
+          "label": {
+            "description": "What running it does, as a button says it (\"Delete its 3 elements, then the level\").",
+            "type": "string"
+          },
+          "params": {
+            "description": "Its parameters."
+          }
+        },
+        "required": [
+          "label",
+          "command",
+          "params"
+        ],
+        "type": "object"
+      },
+      "Outcome": {
+        "description": "How a logged invocation ended.",
+        "oneOf": [
+          {
+            "const": "ok",
+            "description": "It succeeded (and committed, unless it ran inside an open transaction).",
+            "type": "string"
+          },
+          {
+            "const": "error",
+            "description": "It failed; the draft was dropped.",
+            "type": "string"
+          },
+          {
+            "const": "rolled_back",
+            "description": "A transaction was rolled back or abandoned.",
+            "type": "string"
+          },
+          {
+            "const": "allowed",
+            "description": "A permission decision let it run; the command's own entry follows (ADR 03-07 §8).",
+            "type": "string"
+          },
+          {
+            "const": "denied",
+            "description": "A permission decision refused it, and it did not run (ADR 03-07 §8).",
+            "type": "string"
+          },
+          {
+            "const": "noted",
+            "description": "Nothing ran: the app noted something, such as frames that stayed slow (ADR 05-02).",
+            "type": "string"
+          }
+        ]
+      },
+      "Permission": {
+        "description": "A permission decision and the rule that produced it (ADR 03-07 §8).",
+        "properties": {
+          "by": {
+            "$ref": "#/$defs/Decider",
+            "description": "Who decided."
+          },
+          "rule": {
+            "description": "The rule that produced the decision, in words.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "by",
+          "rule"
+        ],
+        "type": "object"
+      },
+      "TxnId": {
+        "description": "Id of a txn (`txn_` followed by 26 Crockford base32 characters).",
+        "pattern": "^txn_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "Warning": {
+        "description": "Something a command that succeeded wants the caller to know: a code, a sentence, the\nentities involved, and fixes. It reaches the caller only if the transaction commits (rule\nX15), or in a dry run's output.",
+        "properties": {
+          "code": {
+            "$ref": "#/$defs/WarningCode",
+            "description": "The stable warning class."
+          },
+          "entities": {
+            "description": "The entities it is about.",
+            "items": {
+              "$ref": "#/$defs/EntityRef"
+            },
+            "type": "array"
+          },
+          "fixes": {
+            "description": "Commands that would resolve it, best first.",
+            "items": {
+              "$ref": "#/$defs/Fix"
+            },
+            "type": "array"
+          },
+          "message": {
+            "description": "What happened, in one sentence.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object"
+      },
+      "WarningCode": {
+        "description": "The stable, machine-readable class of a warning. These names are API.",
+        "oneOf": [
+          {
+            "const": "also_affected",
+            "description": "The command also changed or removed entities it was not given, such as the doors and\nwindows of a deleted wall.",
+            "type": "string"
+          },
+          {
+            "const": "rooms_overlap",
+            "description": "Two rooms cover the same floor area, so their areas count it twice.",
+            "type": "string"
+          },
+          {
+            "const": "walls_overlap",
+            "description": "Two walls run into each other without joining, so their bodies count twice there.",
+            "type": "string"
+          },
+          {
+            "const": "walls_parted",
+            "description": "A wall that was turned no longer joins one it joined, so the corner between them is open.",
+            "type": "string"
+          },
+          {
+            "const": "nested_instance_skipped",
+            "description": "An instance was given with a group or component it sits inside: it went with that\none, and was not moved, turned or scaled a second time.",
+            "type": "string"
+          },
+          {
+            "const": "opacity_ignored",
+            "description": "A material's opacity is below 1 but its alpha mode is opaque, so nothing shows through.",
+            "type": "string"
+          },
+          {
+            "const": "not_drawn",
+            "description": "Something the view shows was left out of the drawing, such as an imported asset, which\ndrawings do not draw yet.",
+            "type": "string"
+          },
+          {
+            "const": "moved_less",
+            "description": "Something moved less far than asked, or not at all, such as a window that is flush with\nits wall's face already.",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "Recent action-log entries.",
+    "properties": {
+      "actions": {
+        "description": "The entries, newest last.",
+        "items": {
+          "$ref": "#/$defs/ActionEntry"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "actions"
+    ],
+    "title": "RecentActionsOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Return the most recent entries of the action log, committed or not, newest last.",
+    "properties": {
+      "limit": {
+        "default": 20,
+        "description": "How many entries to return. Default 20.",
+        "format": "uint32",
+        "maximum": 500,
+        "minimum": 1,
+        "type": "integer"
+      }
+    },
+    "title": "RecentActionsParams",
+    "type": "object"
+  }
+}

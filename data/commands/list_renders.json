@@ -1,0 +1,137 @@
+{
+  "category": "render",
+  "description": "List the project's render history, newest first: each finished final render with its\nsettings, the samples and time it took, the device and the image file it wrote.",
+  "effects": [
+    "read"
+  ],
+  "name": "list_renders",
+  "output_schema": {
+    "$defs": {
+      "RenderEntry": {
+        "description": "One render of the history.",
+        "properties": {
+          "denoised": {
+            "description": "Whether the image was denoised.",
+            "type": "boolean"
+          },
+          "device": {
+            "description": "The device it rendered on, for example `cpu`.",
+            "type": "string"
+          },
+          "duration_ms": {
+            "description": "How long it took from start to the written file, in milliseconds, as measured.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "height_px": {
+            "description": "The image's height in pixels.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "name": {
+            "description": "Its name, for example \"Render 3\".",
+            "type": "string"
+          },
+          "noise": {
+            "description": "The noise left when it stopped, if it was estimated.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "path": {
+            "description": "The image file it wrote.",
+            "type": "string"
+          },
+          "quality": {
+            "description": "The quality preset: `draft`, `presentation` or `final`.",
+            "type": "string"
+          },
+          "render": {
+            "$ref": "#/$defs/RenderId",
+            "description": "Its id."
+          },
+          "samples": {
+            "description": "The samples per pixel it took.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "scene": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/SceneId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The saved scene it rendered, or none for a camera given with the call."
+          },
+          "warning": {
+            "description": "Why the scene's own environment image did not light it, which the sun and sky lit\ninstead. Older records have none.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "width_px": {
+            "description": "The image's width in pixels.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "render",
+          "name",
+          "path",
+          "quality",
+          "width_px",
+          "height_px",
+          "samples",
+          "denoised",
+          "device",
+          "duration_ms"
+        ],
+        "type": "object"
+      },
+      "RenderId": {
+        "description": "Id of a rnd (`rnd_` followed by 26 Crockford base32 characters).",
+        "pattern": "^rnd_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "SceneId": {
+        "description": "Id of a scene (`scene_` followed by 26 Crockford base32 characters).",
+        "pattern": "^scene_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The render history.",
+    "properties": {
+      "renders": {
+        "description": "The renders, newest first.",
+        "items": {
+          "$ref": "#/$defs/RenderEntry"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "renders"
+    ],
+    "title": "ListRendersOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "List the project's render history, newest first: each finished final render with its\nsettings, the samples and time it took, the device and the image file it wrote.",
+    "title": "ListRendersParams",
+    "type": "object"
+  }
+}

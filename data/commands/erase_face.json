@@ -1,0 +1,89 @@
+{
+  "category": "geometry",
+  "description": "Erase a face; its edges stay where other faces use them.",
+  "effects": [
+    "modify",
+    "destructive"
+  ],
+  "name": "erase_face",
+  "output_schema": {
+    "$defs": {
+      "DefinitionId": {
+        "description": "Id of a def (`def_` followed by 26 Crockford base32 characters).",
+        "pattern": "^def_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "InstanceId": {
+        "description": "Id of a inst (`inst_` followed by 26 Crockford base32 characters).",
+        "pattern": "^inst_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of commands that change an instance's geometry.",
+    "properties": {
+      "definition": {
+        "$ref": "#/$defs/DefinitionId",
+        "description": "Its definition; every instance of it shows the change."
+      },
+      "faces": {
+        "description": "The definition's face count after the change.",
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "instance": {
+        "$ref": "#/$defs/InstanceId",
+        "description": "The instance whose geometry changed (a new group when `draw_face` or `draw_line` made\none)."
+      }
+    },
+    "required": [
+      "instance",
+      "definition",
+      "faces"
+    ],
+    "title": "GeometryOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "InstanceId": {
+        "description": "A instance: its id (`inst_…`), its handle (`instance-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Erase a face; its edges stay where other faces use them.",
+    "properties": {
+      "instance": {
+        "$ref": "#/$defs/InstanceId",
+        "description": "The instance whose face to erase."
+      },
+      "point_mm": {
+        "description": "A point on the face, in model coordinates.",
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 3,
+        "minItems": 3,
+        "type": "array"
+      },
+      "within": {
+        "description": "The instances it sits inside, outermost first, when it is nested in a group or\ncomponent; empty for a top-level instance. Points stay in model coordinates.",
+        "items": {
+          "$ref": "#/$defs/InstanceId"
+        },
+        "maxItems": 64,
+        "type": "array"
+      }
+    },
+    "required": [
+      "instance",
+      "point_mm"
+    ],
+    "title": "EraseFaceParams",
+    "type": "object"
+  }
+}

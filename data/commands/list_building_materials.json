@@ -1,0 +1,187 @@
+{
+  "category": "query",
+  "description": "List the building materials.",
+  "effects": [
+    "read"
+  ],
+  "name": "list_building_materials",
+  "output_schema": {
+    "$defs": {
+      "BuildingMaterialId": {
+        "description": "Id of a bmat (`bmat_` followed by 26 Crockford base32 characters).",
+        "pattern": "^bmat_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "BuildingMaterialSummary": {
+        "description": "One building material in a listing.",
+        "properties": {
+          "building_material": {
+            "$ref": "#/$defs/BuildingMaterialId",
+            "description": "Its id."
+          },
+          "core": {
+            "description": "Whether it is a structural material, so that a layer of it is a build-up's core.",
+            "type": "boolean"
+          },
+          "cut_pattern": {
+            "$ref": "#/$defs/CutPattern",
+            "description": "How a section plane fills its cut."
+          },
+          "name": {
+            "description": "The name shown in lists, for example \"Brick, common\".",
+            "type": "string"
+          },
+          "priority": {
+            "description": "Which material wins where two meet at a join: the higher priority runs through and the\nlower one stops at it. Equal priorities meet at the joint.",
+            "format": "uint16",
+            "maximum": 65535,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "surface": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/MaterialId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The material its faces show. None shows the default colour."
+          }
+        },
+        "required": [
+          "building_material",
+          "name",
+          "cut_pattern",
+          "priority",
+          "core"
+        ],
+        "type": "object"
+      },
+      "CutPattern": {
+        "description": "How a section fills the cut face of a building material. A field the pattern lacks is\nrefused, not ignored.",
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "description": "No fill, only the outline.",
+            "properties": {
+              "pattern": {
+                "const": "empty",
+                "type": "string"
+              }
+            },
+            "required": [
+              "pattern"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "A solid fill, as for concrete in a small-scale plan.",
+            "properties": {
+              "pattern": {
+                "const": "solid",
+                "type": "string"
+              }
+            },
+            "required": [
+              "pattern"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Parallel lines, as for brick or masonry.",
+            "properties": {
+              "angle_deg": {
+                "description": "The lines' angle from the section's horizontal, in degrees.",
+                "type": "number"
+              },
+              "pattern": {
+                "const": "hatch",
+                "type": "string"
+              },
+              "spacing_mm": {
+                "description": "The distance between lines on paper, in millimetres.",
+                "type": "number"
+              }
+            },
+            "required": [
+              "pattern",
+              "angle_deg",
+              "spacing_mm"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Two sets of parallel lines at right angles, as for concrete or steel.",
+            "properties": {
+              "angle_deg": {
+                "description": "The first set's angle from the section's horizontal, in degrees.",
+                "type": "number"
+              },
+              "pattern": {
+                "const": "cross_hatch",
+                "type": "string"
+              },
+              "spacing_mm": {
+                "description": "The distance between lines on paper, in millimetres.",
+                "type": "number"
+              }
+            },
+            "required": [
+              "pattern",
+              "angle_deg",
+              "spacing_mm"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "The wavy line that marks soft insulation, sized to the layer's thickness.",
+            "properties": {
+              "pattern": {
+                "const": "insulation",
+                "type": "string"
+              }
+            },
+            "required": [
+              "pattern"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "MaterialId": {
+        "description": "Id of a mat (`mat_` followed by 26 Crockford base32 characters).",
+        "pattern": "^mat_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The listed building materials.",
+    "properties": {
+      "building_materials": {
+        "description": "Building materials by id.",
+        "items": {
+          "$ref": "#/$defs/BuildingMaterialSummary"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "building_materials"
+    ],
+    "title": "ListBuildingMaterialsOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "List the building materials.",
+    "title": "ListBuildingMaterialsParams",
+    "type": "object"
+  }
+}

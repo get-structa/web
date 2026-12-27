@@ -1,0 +1,73 @@
+{
+  "category": "view",
+  "description": "Take a drawing view off a sheet. The view itself stays.",
+  "effects": [
+    "modify"
+  ],
+  "name": "remove_view",
+  "output_schema": {
+    "$defs": {
+      "SceneId": {
+        "description": "Id of a scene (`scene_` followed by 26 Crockford base32 characters).",
+        "pattern": "^scene_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "SheetId": {
+        "description": "Id of a sht (`sht_` followed by 26 Crockford base32 characters).",
+        "pattern": "^sht_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The sheet and view a command placed or took off.",
+    "properties": {
+      "scene": {
+        "$ref": "#/$defs/SceneId",
+        "description": "The drawing view."
+      },
+      "sheet": {
+        "$ref": "#/$defs/SheetId",
+        "description": "The sheet."
+      }
+    },
+    "required": [
+      "sheet",
+      "scene"
+    ],
+    "title": "SheetViewOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "SceneId": {
+        "description": "A scene: its id (`scene_…`), its handle (`scene-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "SheetId": {
+        "description": "A sheet: its id (`sht_…`), its handle (`sheet-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Take a drawing view off a sheet. The view itself stays.",
+    "properties": {
+      "scene": {
+        "$ref": "#/$defs/SceneId",
+        "description": "The drawing view placed on it."
+      },
+      "sheet": {
+        "$ref": "#/$defs/SheetId",
+        "description": "The sheet."
+      }
+    },
+    "required": [
+      "sheet",
+      "scene"
+    ],
+    "title": "RemoveViewParams",
+    "type": "object"
+  }
+}

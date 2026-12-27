@@ -1,0 +1,264 @@
+{
+  "category": "file",
+  "description": "Look at a `.glb`, `.gltf`, `.obj`, `.fbx`, `.stl` or SketchUp `.skp` file without importing it: a picture\nof the object on its own, framed on it from a three-quarter view above, with its size and\ncounts. Nothing is added to the model. Use it to see what a file the person attached\nholds, and how big it is, before importing it with `import_asset`; it costs one image,\nnot the file's geometry.",
+  "effects": [
+    "read",
+    "expensive",
+    "external"
+  ],
+  "limits": [
+    "It does not read DWG, IFC or other files import_asset cannot read yet."
+  ],
+  "name": "preview_asset",
+  "output_schema": {
+    "$defs": {
+      "AssetStats": {
+        "description": "Counts of the original, as the import found them.",
+        "properties": {
+          "draw_calls": {
+            "description": "Primitives drawn, instancing counted once per instance.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "textures": {
+            "description": "Textures (images) in the file.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "triangles": {
+            "description": "Triangles drawn per frame, instancing counted once per instance.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "vertices": {
+            "description": "Vertices stored, each placement of a mesh counted, as the viewport mesh holds them.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "triangles",
+          "vertices",
+          "textures",
+          "draw_calls"
+        ],
+        "type": "object"
+      },
+      "CapturedImage": {
+        "description": "An encoded image, as a model reads one.",
+        "properties": {
+          "base64": {
+            "description": "The file's bytes in standard base64. Over MCP they come as an image block instead,\nand this field is left out.",
+            "type": "string"
+          },
+          "media_type": {
+            "description": "The format: `image/png`.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "media_type",
+          "base64"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The picture and what the file holds.",
+    "properties": {
+      "bounds_mm": {
+        "description": "The object's box as `import_asset` would place it at `position_mm` `[0, 0, 0]`: its\nlowest and highest corner in millimetres. Where the origin sits in it says where the\nobject will stand: a toilet whose lowest `z` is 0 stands on the floor.",
+        "items": {
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": "array"
+      },
+      "height_px": {
+        "description": "Image height in pixels.",
+        "format": "uint32",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "image": {
+        "$ref": "#/$defs/CapturedImage",
+        "description": "The picture."
+      },
+      "shown_triangles": {
+        "description": "Triangles the picture can draw: all of the file's, as the import it makes shows them\n(for a very heavy file, its finest level of detail).",
+        "format": "uint64",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "size_mm": {
+        "description": "The box's size along x, y and z in millimetres.",
+        "items": {
+          "format": "double",
+          "type": "number"
+        },
+        "maxItems": 3,
+        "minItems": 3,
+        "type": "array"
+      },
+      "stats": {
+        "$ref": "#/$defs/AssetStats",
+        "description": "The file's counts."
+      },
+      "width_px": {
+        "description": "Image width in pixels.",
+        "format": "uint32",
+        "minimum": 0,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "image",
+      "width_px",
+      "height_px",
+      "bounds_mm",
+      "size_mm",
+      "stats",
+      "shown_triangles"
+    ],
+    "title": "PreviewAssetOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "SourceFrame": {
+        "additionalProperties": false,
+        "description": "How a file's numbers are read: the length of its unit and which of its axes points up.",
+        "properties": {
+          "unit": {
+            "$ref": "#/$defs/SourceUnit",
+            "default": "metre",
+            "description": "The length of one unit. Default `metre`."
+          },
+          "up": {
+            "$ref": "#/$defs/UpAxis",
+            "default": "y",
+            "description": "The axis that points up. Default `y`."
+          }
+        },
+        "type": "object"
+      },
+      "SourceUnit": {
+        "description": "The length one unit of a file's numbers stands for.",
+        "oneOf": [
+          {
+            "const": "millimetre",
+            "description": "Millimetres.",
+            "type": "string"
+          },
+          {
+            "const": "centimetre",
+            "description": "Centimetres.",
+            "type": "string"
+          },
+          {
+            "const": "metre",
+            "description": "Metres.",
+            "type": "string"
+          },
+          {
+            "const": "inch",
+            "description": "Inches of 25.4 mm.",
+            "type": "string"
+          },
+          {
+            "const": "foot",
+            "description": "Feet of 304.8 mm.",
+            "type": "string"
+          }
+        ]
+      },
+      "UpAxis": {
+        "description": "The axis that points up in a file.",
+        "oneOf": [
+          {
+            "const": "y",
+            "description": "The y axis, as glTF and most OBJ exporters write.",
+            "type": "string"
+          },
+          {
+            "const": "z",
+            "description": "The z axis, as Structa and most CAD programs use.",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Look at a `.glb`, `.gltf`, `.obj`, `.fbx`, `.stl` or SketchUp `.skp` file without importing it: a picture\nof the object on its own, framed on it from a three-quarter view above, with its size and\ncounts. Nothing is added to the model. Use it to see what a file the person attached\nholds, and how big it is, before importing it with `import_asset`; it costs one image,\nnot the file's geometry.",
+    "properties": {
+      "height_px": {
+        "default": 768,
+        "description": "Image height in pixels. Default 768.",
+        "format": "uint32",
+        "maximum": 2048,
+        "minimum": 16,
+        "type": "integer"
+      },
+      "path": {
+        "description": "The `.glb`, `.gltf`, `.obj`, `.fbx`, `.stl` or `.skp` file: a path on the machine running Structa, or in a shared project a blob.",
+        "format": "structa-input-file",
+        "maxLength": 4096,
+        "minLength": 1,
+        "type": "string"
+      },
+      "pitch_deg": {
+        "default": 25.0,
+        "description": "How far the view looks down, in degrees: 0 is level, 90 straight down. Default 25.",
+        "format": "double",
+        "maximum": 89.0,
+        "minimum": -89.0,
+        "type": "number"
+      },
+      "source": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/SourceFrame"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "The units and up axis to read an OBJ file in, as `import_asset` takes them. Default:\nthe unit its first comments name, else metres, with y up."
+      },
+      "width_px": {
+        "default": 768,
+        "description": "Image width in pixels. Default 768.",
+        "format": "uint32",
+        "maximum": 2048,
+        "minimum": 16,
+        "type": "integer"
+      },
+      "yaw_deg": {
+        "default": -35.0,
+        "description": "How far the view turns about the vertical, in degrees from looking north: -35, the\ndefault, looks from the south-west.",
+        "format": "double",
+        "maximum": 360.0,
+        "minimum": -360.0,
+        "type": "number"
+      }
+    },
+    "required": [
+      "path"
+    ],
+    "title": "PreviewAssetParams",
+    "type": "object"
+  },
+  "reads_files": true
+}

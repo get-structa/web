@@ -1,0 +1,225 @@
+{
+  "category": "geometry",
+  "description": "Change how a planting is laid out or what it plants, and draw it again over everything\npainted and erased in it: `{\"planting\": ..., \"settings\": {\"cover\": 0.6}}` makes it denser.\nWith no settings it is drawn again as it was, which fits it to a terrain, a house or a\npath changed since. A plant moved or deleted by hand comes back.",
+  "effects": [
+    "modify"
+  ],
+  "name": "update_planting",
+  "output_schema": {
+    "$defs": {
+      "InstanceId": {
+        "description": "Id of a inst (`inst_` followed by 26 Crockford base32 characters).",
+        "pattern": "^inst_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "A planting after a command drew in it.",
+    "properties": {
+      "added": {
+        "description": "How many plants this added.",
+        "format": "uint32",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "cover": {
+        "description": "How much of the ground it is set to cover, 1 for all of it.",
+        "format": "double",
+        "type": "number"
+      },
+      "full": {
+        "description": "Whether it holds the most plants a planting can, 10,000, and covers less ground than\nit is set to: use larger plants, less cover or a smaller area.",
+        "type": "boolean"
+      },
+      "instance": {
+        "$ref": "#/$defs/InstanceId",
+        "description": "The planting's group, which holds every plant."
+      },
+      "planted": {
+        "description": "How many plants it holds now.",
+        "format": "uint32",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "removed": {
+        "description": "How many plants this took away.",
+        "format": "uint32",
+        "minimum": 0,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "instance",
+      "planted",
+      "added",
+      "removed",
+      "cover",
+      "full"
+    ],
+    "title": "PlantingOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "DefinitionId": {
+        "description": "A group or component definition: its id (`def_…`), its handle (`component-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "InstanceId": {
+        "description": "A instance: its id (`inst_…`), its handle (`instance-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "PlantShare": {
+        "additionalProperties": false,
+        "description": "One component of a planting's mix.",
+        "properties": {
+          "definition": {
+            "$ref": "#/$defs/DefinitionId",
+            "description": "The component to plant. An imported file that lays several plants side by side is\nplanted one of them at a time."
+          },
+          "share": {
+            "default": 1.0,
+            "description": "How much of the planted ground it takes against the others: 2 is twice as much as 1.\nSmaller plants come in larger numbers for the same share. Default 1.",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "definition"
+        ],
+        "type": "object"
+      },
+      "PlantingChanges": {
+        "additionalProperties": false,
+        "description": "How the plants are laid out. What is left out stays as it is, or for a new planting takes\nthe default.",
+        "properties": {
+          "clear_mm": {
+            "default": null,
+            "description": "How far plants keep from paving, walls and whatever else covers the terrain, in\nmillimetres; their leaves keep out of walls too. Default 200.",
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "clumping": {
+            "default": null,
+            "description": "How far the plants gather into clumps, each plant of the mix in drifts of its own,\nwith gaps between: 0 is even, 1 the most. Default 0.4.",
+            "format": "double",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "cover": {
+            "default": null,
+            "description": "How much of the ground the plants cover seen from above, whatever their size: 0.05\nis a few apart, 0.3 loose, 0.6 dense, 1 or more closed. Default 0.3.",
+            "format": "double",
+            "maximum": 3.0,
+            "minimum": 0.001,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "follow_slope": {
+            "default": null,
+            "description": "Whether plants lean with the slope, as ground cover does, instead of standing\nupright, as trees do. Default false.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "max_slope_deg": {
+            "default": null,
+            "description": "The steepest ground planted, in degrees. Default 45.",
+            "format": "double",
+            "maximum": 90.0,
+            "minimum": 0.0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "scale": {
+            "default": null,
+            "description": "The smallest and largest size, as a scale of the original. Default `[0.8, 1.2]`.",
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "seed": {
+            "default": null,
+            "description": "The seed of the random draw: another seed places the plants differently. Default 1.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "turn": {
+            "default": null,
+            "description": "Whether each plant is turned by a random angle about the vertical. Default true.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Change how a planting is laid out or what it plants, and draw it again over everything\npainted and erased in it: `{\"planting\": ..., \"settings\": {\"cover\": 0.6}}` makes it denser.\nWith no settings it is drawn again as it was, which fits it to a terrain, a house or a\npath changed since. A plant moved or deleted by hand comes back.",
+    "properties": {
+      "planting": {
+        "$ref": "#/$defs/InstanceId",
+        "description": "The planting's group, as `create_planting` or `list_plantings` gives it."
+      },
+      "plants": {
+        "default": null,
+        "description": "The new mix, in place of the one there.",
+        "items": {
+          "$ref": "#/$defs/PlantShare"
+        },
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "settings": {
+        "$ref": "#/$defs/PlantingChanges",
+        "default": {
+          "clear_mm": null,
+          "clumping": null,
+          "cover": null,
+          "follow_slope": null,
+          "max_slope_deg": null,
+          "scale": null,
+          "seed": null,
+          "turn": null
+        },
+        "description": "The settings to change."
+      }
+    },
+    "required": [
+      "planting"
+    ],
+    "title": "UpdatePlantingParams",
+    "type": "object"
+  }
+}

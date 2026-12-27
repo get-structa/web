@@ -1,0 +1,83 @@
+{
+  "category": "view",
+  "description": "End a scene's grade in a colour lookup table, as grading programs and film emulations\nwrite them, and keep the file in the project, so the project opens with its grade on any\ncomputer. The scene keeps the rest of its look. Scenes that use the same file share one\ncopy. `update_scene` with a `look` whose `lut` is left out removes the table.",
+  "effects": [
+    "modify",
+    "external"
+  ],
+  "name": "set_scene_lookup_table",
+  "output_schema": {
+    "$defs": {
+      "SceneId": {
+        "description": "Id of a scene (`scene_` followed by 26 Crockford base32 characters).",
+        "pattern": "^scene_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "What `set_scene_lookup_table` kept.",
+    "properties": {
+      "scene": {
+        "$ref": "#/$defs/SceneId",
+        "description": "The scene graded."
+      },
+      "shared": {
+        "description": "Whether another scene already kept the same file, so the project holds it once.",
+        "type": "boolean"
+      },
+      "side": {
+        "description": "The colours the table has each way.",
+        "format": "uint32",
+        "minimum": 0,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "scene",
+      "side",
+      "shared"
+    ],
+    "title": "SetSceneLookupTableOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "SceneId": {
+        "description": "A scene: its id (`scene_…`), its handle (`scene-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "End a scene's grade in a colour lookup table, as grading programs and film emulations\nwrite them, and keep the file in the project, so the project opens with its grade on any\ncomputer. The scene keeps the rest of its look. Scenes that use the same file share one\ncopy. `update_scene` with a `look` whose `lut` is left out removes the table.",
+    "properties": {
+      "path": {
+        "description": "The `.cube` file: a 3D table of 2 to 65 colours each way, made for sRGB or Rec. 709\npictures. A path on the machine running Structa, or in a shared project a blob.",
+        "format": "structa-input-file",
+        "maxLength": 4096,
+        "minLength": 1,
+        "type": "string"
+      },
+      "scene": {
+        "$ref": "#/$defs/SceneId",
+        "description": "The scene to grade."
+      },
+      "strength": {
+        "default": 1.0,
+        "description": "How much of the table's colours is mixed in, 0 to 1. Default 1.",
+        "format": "double",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "type": "number"
+      }
+    },
+    "required": [
+      "scene",
+      "path"
+    ],
+    "title": "SetSceneLookupTableParams",
+    "type": "object"
+  },
+  "reads_files": true
+}

@@ -1,0 +1,104 @@
+{
+  "category": "file",
+  "commits_later": true,
+  "description": "Place a copy of a component saved with `save_component`, or written by hand in the same\nlayout. It becomes a new component of this project, with its nested groups and\ncomponents, new copies of its materials and their maps, and new imported assets made from\nthe originals it holds; its parameters work as they did, and its instances carry the\nproject's tags of the same names, made when missing. A `.structa` project loads too, as one\ncomponent of everything it shows, its walls and other elements as their geometry; link it\nto show a neighbouring building or a site that is drawn in a project of its own.",
+  "effects": [
+    "read",
+    "expensive",
+    "external"
+  ],
+  "name": "start_load_component",
+  "output_schema": {
+    "$defs": {
+      "JobId": {
+        "description": "Id of a job (`job_` followed by 26 Crockford base32 characters).",
+        "pattern": "^job_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The job that was started.",
+    "properties": {
+      "job": {
+        "$ref": "#/$defs/JobId",
+        "description": "The job; poll it with `get_job`."
+      }
+    },
+    "required": [
+      "job"
+    ],
+    "title": "StartImportOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "LevelId": {
+        "description": "A level: its id (`level_…`), its handle (`level-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Place a copy of a component saved with `save_component`, or written by hand in the same\nlayout. It becomes a new component of this project, with its nested groups and\ncomponents, new copies of its materials and their maps, and new imported assets made from\nthe originals it holds; its parameters work as they did, and its instances carry the\nproject's tags of the same names, made when missing. A `.structa` project loads too, as one\ncomponent of everything it shows, its walls and other elements as their geometry; link it\nto show a neighbouring building or a site that is drawn in a project of its own.",
+    "properties": {
+      "file_hash": {
+        "description": "The hash the file must have, as a `start_load_component` job names the file it read;\na file changed since is refused. Default none, which takes any.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "level": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/LevelId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "The level whose floor it stands on. Default the model's origin height."
+      },
+      "link": {
+        "description": "Whether the component stays linked to its file: what it holds cannot be edited here,\nand changes when `refresh_component` reads the file again, as the app does by\nitself. A file that goes missing leaves the last copy read. Default false.",
+        "type": "boolean"
+      },
+      "name": {
+        "default": null,
+        "description": "The component's name. Default the name in the file.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "path": {
+        "description": "The component file or `.structa` project: a path on the machine running Structa, or in a shared project a blob.",
+        "format": "structa-input-file",
+        "maxLength": 4096,
+        "minLength": 1,
+        "type": "string"
+      },
+      "position_mm": {
+        "default": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "description": "Where the component's origin goes, in millimetres; on a level, `z` is above its\nfloor. Default `[0, 0, 0]`.",
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 3,
+        "minItems": 3,
+        "type": "array"
+      }
+    },
+    "required": [
+      "path"
+    ],
+    "title": "LoadComponentParams",
+    "type": "object"
+  }
+}

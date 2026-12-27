@@ -1,0 +1,130 @@
+{
+  "category": "file",
+  "description": "Export the visible model as a mesh file: binary glTF (`.glb`), Wavefront OBJ (`.obj`,\nwith a `.mtl` material library beside it) or STL (`.stl`, triangles alone in millimetres\nwith z up, for 3D printing), or as an AutoCAD drawing (`.dwg` or `.dxf`,\nrelease 2018, in millimetres), chosen by the path's extension. Elements export as meshes,\nimported assets as their originals, and hidden instances are left out unless\n`include_hidden`. In a drawing,\neach object is a block inserted where it sits, so its parts (a window's frame and glass)\nstay together, and a group's objects are blocks inside its block; faces are polyface\nmeshes coloured by their material and carrying it as a drawing material, whose diffuse\nmap is the material's base colour image, written beside the drawing; loose edges are\nlines; and each object is on the layer of its tag, else of its element's kind (`WALL`,\n`SLAB`, ...), else layer `0`. An `.ifc` path writes an IFC4 or IFC4.3 file for BIM\ntools: each level a storey, each element its IFC class (`IfcWall`, `IfcDoor`, `IfcSpace`,\n...) with its body, type, building material layers, standard property sets and\nquantities, the properties `set_properties` gave it, doors and windows filling openings in\ntheir walls, stairs and pitched roofs as the flights and slabs they are made of, and other\ngeometry as\n`IfcBuildingElementProxy`.",
+  "effects": [
+    "expensive",
+    "external"
+  ],
+  "name": "start_export",
+  "output_schema": {
+    "$defs": {
+      "JobId": {
+        "description": "Id of a job (`job_` followed by 26 Crockford base32 characters).",
+        "pattern": "^job_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The job that was started.",
+    "properties": {
+      "job": {
+        "$ref": "#/$defs/JobId",
+        "description": "The job; poll it with `get_job`."
+      }
+    },
+    "required": [
+      "job"
+    ],
+    "title": "StartExportOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "IfcOptions": {
+        "additionalProperties": false,
+        "description": "How to write an IFC file.",
+        "properties": {
+          "schema": {
+            "$ref": "#/$defs/IfcSchema",
+            "default": "ifc4",
+            "description": "The IFC version: `ifc4` or `ifc4x3`. Default `ifc4`."
+          },
+          "view": {
+            "$ref": "#/$defs/IfcView",
+            "default": "reference",
+            "description": "What the file is for: `reference`, to view and coordinate, or `design_transfer`, to go\non editing in another BIM tool. Default `reference`."
+          }
+        },
+        "type": "object"
+      },
+      "IfcSchema": {
+        "description": "The IFC version a file is written in.",
+        "oneOf": [
+          {
+            "const": "ifc4",
+            "description": "IFC4 (ISO 16739-1:2018), which most BIM tools read.",
+            "type": "string"
+          },
+          {
+            "const": "ifc4x3",
+            "description": "IFC4.3 (ISO 16739-1:2024), the newest version.",
+            "type": "string"
+          }
+        ]
+      },
+      "IfcView": {
+        "description": "What the file is for, which decides how shapes are written.",
+        "oneOf": [
+          {
+            "const": "reference",
+            "description": "To look at and coordinate with: every body as triangles, openings already cut.",
+            "type": "string"
+          },
+          {
+            "const": "design_transfer",
+            "description": "To go on editing in another BIM tool: walls, slabs, columns, beams, ceilings, stair\nflights and roof slabs as extrusions of their outline where their shape is one, with\nopenings as voids that the receiving tool cuts.",
+            "type": "string"
+          }
+        ]
+      },
+      "InstanceId": {
+        "description": "A instance: its id (`inst_…`), its handle (`instance-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Export the visible model as a mesh file: binary glTF (`.glb`), Wavefront OBJ (`.obj`,\nwith a `.mtl` material library beside it) or STL (`.stl`, triangles alone in millimetres\nwith z up, for 3D printing), or as an AutoCAD drawing (`.dwg` or `.dxf`,\nrelease 2018, in millimetres), chosen by the path's extension. Elements export as meshes,\nimported assets as their originals, and hidden instances are left out unless\n`include_hidden`. In a drawing,\neach object is a block inserted where it sits, so its parts (a window's frame and glass)\nstay together, and a group's objects are blocks inside its block; faces are polyface\nmeshes coloured by their material and carrying it as a drawing material, whose diffuse\nmap is the material's base colour image, written beside the drawing; loose edges are\nlines; and each object is on the layer of its tag, else of its element's kind (`WALL`,\n`SLAB`, ...), else layer `0`. An `.ifc` path writes an IFC4 or IFC4.3 file for BIM\ntools: each level a storey, each element its IFC class (`IfcWall`, `IfcDoor`, `IfcSpace`,\n...) with its body, type, building material layers, standard property sets and\nquantities, the properties `set_properties` gave it, doors and windows filling openings in\ntheir walls, stairs and pitched roofs as the flights and slabs they are made of, and other\ngeometry as\n`IfcBuildingElementProxy`.",
+    "properties": {
+      "ifc": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/IfcOptions"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "How to write an `.ifc` file: its IFC version, and whether it is to look at or to go on\nediting in another BIM tool. Only with an `.ifc` path. Default IFC4 to look at."
+      },
+      "include_hidden": {
+        "default": false,
+        "description": "Export hidden instances too, alone or among `instances`. Default false. IFC refuses it.",
+        "type": "boolean"
+      },
+      "instances": {
+        "description": "Only these instances, with what is nested inside them, such as the selection; the\nwhole visible model when left out. A hidden one listed is still left out unless\n`include_hidden`.",
+        "items": {
+          "$ref": "#/$defs/InstanceId"
+        },
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "path": {
+        "description": "Where to write the file, on the machine running Structa; it must end in `.glb`,\n`.obj`, `.stl`, `.dwg`, `.dxf` or `.ifc`. Existing files are replaced.",
+        "format": "structa-output-file",
+        "maxLength": 4096,
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "path"
+    ],
+    "title": "ExportModelParams",
+    "type": "object"
+  }
+}

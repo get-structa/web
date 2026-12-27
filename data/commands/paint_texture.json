@@ -1,0 +1,218 @@
+{
+  "category": "material",
+  "description": "Paint on faces with a brush: dirt, wear, a mural, a stripe, a stain. The strokes go over\nwhat the faces show, and only there: the first stroke gives the faces a material of their own\nwhose image holds what their material showed, with its other maps drawn along, and later\nstrokes draw on that image. It paints free geometry's fronts; an element or an imported\nmodel is refused. Undo takes the strokes off.",
+  "effects": [
+    "modify"
+  ],
+  "limits": [
+    "Walls, slabs and other elements, and imported models, cannot be painted on yet: they show their own materials.",
+    "A stroke changes the colour only; painting the roughness or the relief is not supported yet."
+  ],
+  "name": "paint_texture",
+  "output_schema": {
+    "$defs": {
+      "DefinitionId": {
+        "description": "Id of a def (`def_` followed by 26 Crockford base32 characters).",
+        "pattern": "^def_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "InstanceId": {
+        "description": "Id of a inst (`inst_` followed by 26 Crockford base32 characters).",
+        "pattern": "^inst_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "MaterialId": {
+        "description": "Id of a mat (`mat_` followed by 26 Crockford base32 characters).",
+        "pattern": "^mat_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "What was painted.",
+    "properties": {
+      "definition": {
+        "$ref": "#/$defs/DefinitionId",
+        "description": "Its definition; every instance of it shows the paint."
+      },
+      "faces": {
+        "description": "How many faces show them.",
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "instance": {
+        "$ref": "#/$defs/InstanceId",
+        "description": "The instance whose faces were painted."
+      },
+      "materials": {
+        "description": "The materials that hold the painted images.",
+        "items": {
+          "$ref": "#/$defs/MaterialId"
+        },
+        "type": "array"
+      },
+      "painted_px": {
+        "description": "How many pixels the strokes changed.",
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "instance",
+      "definition",
+      "materials",
+      "faces",
+      "painted_px"
+    ],
+    "title": "PaintTextureOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "InstanceId": {
+        "description": "A instance: its id (`inst_…`), its handle (`instance-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "Stroke": {
+        "additionalProperties": false,
+        "description": "One brush stroke.",
+        "properties": {
+          "also_mm": {
+            "description": "More paths of the same stroke, each begun after lifting the brush from the last, as where\nit passes a gap. Paths of one stroke that cross are no darker there, as two strokes are.",
+            "items": {
+              "items": {
+                "description": "A point [x, y, z] in millimetres; z is up.",
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 3,
+                "minItems": 3,
+                "type": "array"
+              },
+              "maxItems": 10000,
+              "minItems": 1,
+              "type": "array"
+            },
+            "maxItems": 1000,
+            "type": "array"
+          },
+          "color": {
+            "description": "The colour as linear RGB, each channel 0 to 1, as `create_material` takes it.",
+            "items": {
+              "format": "double",
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "opacity": {
+            "default": 1.0,
+            "description": "How much of what is under it the paint covers, 0 to 1. Default 1.",
+            "format": "double",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "type": "number"
+          },
+          "path_mm": {
+            "description": "The points the brush passes, in model coordinates, on the faces; one point is a dab.",
+            "items": {
+              "description": "A point [x, y, z] in millimetres; z is up.",
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 3,
+              "minItems": 3,
+              "type": "array"
+            },
+            "maxItems": 10000,
+            "minItems": 1,
+            "type": "array"
+          },
+          "radius_mm": {
+            "description": "The brush's radius in millimetres.",
+            "maximum": 10000.0,
+            "minimum": 0.5,
+            "type": "number"
+          },
+          "softness": {
+            "default": 0.5,
+            "description": "The share of the radius over which the stroke fades out at its edge, 0 for a hard brush to\n1. Default 0.5.",
+            "format": "double",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "path_mm",
+          "radius_mm",
+          "color"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Paint on faces with a brush: dirt, wear, a mural, a stripe, a stain. The strokes go over\nwhat the faces show, and only there: the first stroke gives the faces a material of their own\nwhose image holds what their material showed, with its other maps drawn along, and later\nstrokes draw on that image. It paints free geometry's fronts; an element or an imported\nmodel is refused. Undo takes the strokes off.",
+    "properties": {
+      "faces_mm": {
+        "default": [],
+        "description": "A point on each face the strokes may paint, in model coordinates; `list_faces` gives one\nper face. Default the faces under the strokes' points, and those the surface runs on to\nover soft bends with the same material.",
+        "items": {
+          "description": "A point [x, y, z] in millimetres; z is up.",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "maxItems": 10000,
+        "type": "array"
+      },
+      "instance": {
+        "$ref": "#/$defs/InstanceId",
+        "description": "The instance whose faces to paint; every instance of its component shows the paint."
+      },
+      "pixels_per_m": {
+        "default": null,
+        "description": "How many pixels a metre a new image has. Default 500, a pixel every 2 mm. An image is at\nmost 4096 pixels a side, so a large surface gets fewer. Faces painted before keep\ntheirs.",
+        "format": "double",
+        "maximum": 10000.0,
+        "minimum": 10.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "strokes": {
+        "description": "The strokes, painted in this order.",
+        "items": {
+          "$ref": "#/$defs/Stroke"
+        },
+        "maxItems": 1000,
+        "minItems": 1,
+        "type": "array"
+      },
+      "within": {
+        "description": "The instances it sits inside, outermost first, when it is nested in a group or\ncomponent; empty for a top-level instance. Points stay in model coordinates.",
+        "items": {
+          "$ref": "#/$defs/InstanceId"
+        },
+        "maxItems": 64,
+        "type": "array"
+      }
+    },
+    "required": [
+      "instance",
+      "strokes"
+    ],
+    "title": "PaintTextureParams",
+    "type": "object"
+  }
+}

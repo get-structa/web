@@ -1,0 +1,53 @@
+{
+  "category": "history",
+  "description": "Run a command of an installed plugin, with `values` for the parameters that differ from\ntheir defaults. A plugin is an add-on someone wrote for Structa: it runs in a sandbox and\ncan only read and change the model, never delete, open files or use the network. The run is\none undo step, or nothing changes. `list_plugins` names the plugins, their commands and\ntheir parameters; `dry_run` tries a run first.",
+  "effects": [
+    "modify"
+  ],
+  "name": "run_plugin",
+  "output_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "What a plugin's command did.",
+    "properties": {
+      "result": {
+        "description": "What the plugin answered."
+      }
+    },
+    "required": [
+      "result"
+    ],
+    "title": "RunPluginOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Run a command of an installed plugin, with `values` for the parameters that differ from\ntheir defaults. A plugin is an add-on someone wrote for Structa: it runs in a sandbox and\ncan only read and change the model, never delete, open files or use the network. The run is\none undo step, or nothing changes. `list_plugins` names the plugins, their commands and\ntheir parameters; `dry_run` tries a run first.",
+    "properties": {
+      "command": {
+        "description": "The name of the plugin's command.",
+        "maxLength": 64,
+        "minLength": 1,
+        "type": "string"
+      },
+      "plugin": {
+        "description": "The plugin's id.",
+        "maxLength": 64,
+        "minLength": 1,
+        "type": "string"
+      },
+      "values": {
+        "additionalProperties": true,
+        "default": {},
+        "description": "The parameters to give another value than their default, by name.",
+        "type": "object"
+      }
+    },
+    "required": [
+      "plugin",
+      "command"
+    ],
+    "title": "RunPluginParams",
+    "type": "object"
+  }
+}

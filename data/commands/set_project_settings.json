@@ -1,0 +1,534 @@
+{
+  "category": "project",
+  "description": "Change project-wide settings. Omitted fields stay as they are.",
+  "effects": [
+    "modify"
+  ],
+  "name": "set_project_settings",
+  "output_schema": {
+    "$defs": {
+      "AgentScript": {
+        "additionalProperties": false,
+        "description": "A stored script. It holds commands and values only, never a provider, a key or a path.",
+        "properties": {
+          "description": {
+            "description": "What it makes or changes, for the person and the agent choosing one.",
+            "type": "string"
+          },
+          "name": {
+            "description": "Its name, which the project's scripts are told apart by.",
+            "type": "string"
+          },
+          "parameters": {
+            "description": "The values a run may give, in the order a form shows them.",
+            "items": {
+              "$ref": "#/$defs/ScriptParameter"
+            },
+            "type": "array"
+          },
+          "steps": {
+            "description": "The commands, in the order they run.",
+            "items": {
+              "$ref": "#/$defs/ScriptStep"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "steps"
+        ],
+        "type": "object"
+      },
+      "Detail": {
+        "description": "How much of an element a generator builds: a choice of what to model, made per use, not a\nsimplified mesh of one model (rule X10; ADR 02-06 \"Generator detail\").",
+        "oneOf": [
+          {
+            "const": "coarse",
+            "description": "Massing: round profiles with 12 sides, and doors without their leaves.",
+            "type": "string"
+          },
+          {
+            "const": "medium",
+            "description": "The default: round profiles with 24 sides, doors with their leaves.",
+            "type": "string"
+          },
+          {
+            "const": "fine",
+            "description": "Round profiles with 48 sides, and windows with a pane of glazing.",
+            "type": "string"
+          }
+        ]
+      },
+      "DisplayUnit": {
+        "description": "The unit lengths are displayed in (ADR 02-08 §4).",
+        "oneOf": [
+          {
+            "const": "mm",
+            "description": "Millimetres.",
+            "type": "string"
+          },
+          {
+            "const": "cm",
+            "description": "Centimetres.",
+            "type": "string"
+          },
+          {
+            "const": "m",
+            "description": "Metres.",
+            "type": "string"
+          },
+          {
+            "const": "ft_in",
+            "description": "Feet and inches.",
+            "type": "string"
+          }
+        ]
+      },
+      "Ground": {
+        "description": "Where renders put the ground plane under the model (house build B6: a fixed ground at\nz = 0 hid a lawn, a plinth and a basement below the finished floor).",
+        "oneOf": [
+          {
+            "description": "At z = 0, or just under the lowest geometry shown when something reaches below 0.",
+            "properties": {
+              "mode": {
+                "const": "auto",
+                "type": "string"
+              }
+            },
+            "required": [
+              "mode"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "At a height in the model, in millimetres; geometry below it is hidden by it.",
+            "properties": {
+              "height_mm": {
+                "description": "The ground's height, for example -320 for a lawn below a finished floor at 0.",
+                "format": "double",
+                "type": "number"
+              },
+              "mode": {
+                "const": "at",
+                "type": "string"
+              }
+            },
+            "required": [
+              "mode",
+              "height_mm"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "No ground: the model stands against the sky.",
+            "properties": {
+              "mode": {
+                "const": "off",
+                "type": "string"
+              }
+            },
+            "required": [
+              "mode"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "MaterialId": {
+        "description": "Id of a mat (`mat_` followed by 26 Crockford base32 characters).",
+        "pattern": "^mat_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "PictureWorkflow": {
+        "description": "A named list of picture edits that runs on any picture of the project (ADR 04-14 §4):\n\"evening mood\", \"add planting\". It holds what to change and how, never a provider, a\nkey or a server address.",
+        "properties": {
+          "name": {
+            "description": "Its name, which the project's workflows are told apart by.",
+            "type": "string"
+          },
+          "steps": {
+            "description": "The edits, in the order they run, each as `refine_visualisation` takes one: `mask`,\n`kind`, `notes`, `denoise`. `structa-visualise` reads and writes them.",
+            "items": true,
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "steps"
+        ],
+        "type": "object"
+      },
+      "RenderPreset": {
+        "description": "When a final render of one quality stops: at the noise, the samples or the time that\ncomes first.",
+        "properties": {
+          "max_samples": {
+            "description": "The samples per pixel taken at most.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "noise_pct": {
+            "description": "The noise left in the image, in percent of its light.",
+            "format": "double",
+            "type": "number"
+          },
+          "time_limit_s": {
+            "description": "The time it samples at most, in seconds; none sets no limit.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "noise_pct",
+          "max_samples"
+        ],
+        "type": "object"
+      },
+      "ScriptParameter": {
+        "additionalProperties": false,
+        "description": "A value a run of a script may give.",
+        "properties": {
+          "default": {
+            "description": "The value of a run that gives none: a number, a text, or true or false. A run's own\nvalue is of the same kind."
+          },
+          "description": {
+            "description": "What it sets.",
+            "type": "string"
+          },
+          "name": {
+            "description": "The name the steps' expressions use it by: a lowercase letter, then lowercase letters,\ndigits or `_`. A length ends in `_mm`, an angle in `_deg`.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "default"
+        ],
+        "type": "object"
+      },
+      "ScriptStep": {
+        "additionalProperties": false,
+        "description": "One command of a script.",
+        "properties": {
+          "bind": {
+            "description": "The name later steps refer to this step's output by.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "command": {
+            "description": "The command's name.",
+            "type": "string"
+          },
+          "each": {
+            "additionalProperties": true,
+            "description": "Runs the command once per item of an earlier step's list, as a `batch` step's `each`\ndoes: `{\"material\": \"$made.*.material\"}`. Give this or `repeat`.",
+            "type": "object"
+          },
+          "params": {
+            "description": "Its parameters, as its own schema describes them. A string that starts with `=` is an\nexpression over the script's parameters (`\"=width_mm / 2\"`); `==` starts a string with a\nliteral `=`. `$step.field` takes an earlier step's output, by its `bind` name."
+          },
+          "repeat": {
+            "description": "An expression without its `=`, such as `count`: the command runs this many times, with\n`i` in `params` counting up from 0 (`\"=i * spacing_mm\"`). The step's output is then the\nlist of the runs' outputs.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "when": {
+            "description": "An expression without its `=`, such as `count > 3`: the step runs only when it is true.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "command"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "Settings that apply to the whole project. There is exactly one per document.",
+    "properties": {
+      "detail": {
+        "$ref": "#/$defs/Detail",
+        "default": "medium",
+        "description": "How much detail element bodies are generated with (ADR 02-06 \"Generator detail\"). A\nfile written before the setting existed reads with `medium`, the detail it was built at."
+      },
+      "display_unit": {
+        "$ref": "#/$defs/DisplayUnit",
+        "description": "The unit lengths are shown in. Affects formatting only, never storage."
+      },
+      "glazing": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/MaterialId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "The material of the panes of the windows the generator draws and of the starter\nwindow's: the project's \"Glass\", made with its first window (house build F8)."
+      },
+      "ground": {
+        "$ref": "#/$defs/Ground",
+        "default": {
+          "mode": "auto"
+        },
+        "description": "Where renders put the ground plane under the model. A file written before the setting\nexisted reads with `auto`."
+      },
+      "ground_material": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/MaterialId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "The material renders show on that ground, for example a lawn, so the ground beyond the\nmodel's own site slab matches it to the horizon; `None` shows a light grey."
+      },
+      "name": {
+        "description": "The project's name.",
+        "type": "string"
+      },
+      "picture_workflows": {
+        "description": "The picture workflows saved with the project, by name order (ADR 04-14 §4). A file\nwritten before workflows existed reads with none.",
+        "items": {
+          "$ref": "#/$defs/PictureWorkflow"
+        },
+        "type": "array"
+      },
+      "render_presets": {
+        "additionalProperties": {
+          "$ref": "#/$defs/RenderPreset"
+        },
+        "description": "The render presets the project changed, by the quality's name (`draft`,\n`presentation`, `final`), as `set_render_quality` sets them (ADR 04-08). A file\nwritten before the setting existed reads with none: the qualities' own values.",
+        "type": "object"
+      },
+      "scripts": {
+        "description": "The agent scripts saved with the project, by name order (ADR 01-05 \"Agent scripts\"). A\nfile written before scripts existed reads with none.",
+        "items": {
+          "$ref": "#/$defs/AgentScript"
+        },
+        "type": "array"
+      },
+      "tolerance_mm": {
+        "default": 0.001,
+        "description": "The linear tolerance every geometric operation of this project uses, in millimetres\n(ADR 02-08 §5). A file written before the setting existed reads with the default.",
+        "maximum": 0.01,
+        "minimum": 0.0001,
+        "type": "number"
+      },
+      "true_north_deg": {
+        "description": "Angle from the model's +Y axis to true north, measured clockwise in plan, in degrees.\nIt gives \"south\" a meaning for sun studies (ADR 02-08 §6).",
+        "type": "number"
+      }
+    },
+    "required": [
+      "name",
+      "true_north_deg",
+      "display_unit",
+      "tolerance_mm",
+      "detail",
+      "ground"
+    ],
+    "title": "Project",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "Detail": {
+        "description": "How much of an element a generator builds: a choice of what to model, made per use, not a\nsimplified mesh of one model (rule X10; ADR 02-06 \"Generator detail\").",
+        "oneOf": [
+          {
+            "const": "coarse",
+            "description": "Massing: round profiles with 12 sides, and doors without their leaves.",
+            "type": "string"
+          },
+          {
+            "const": "medium",
+            "description": "The default: round profiles with 24 sides, doors with their leaves.",
+            "type": "string"
+          },
+          {
+            "const": "fine",
+            "description": "Round profiles with 48 sides, and windows with a pane of glazing.",
+            "type": "string"
+          }
+        ]
+      },
+      "DisplayUnit": {
+        "description": "The unit lengths are displayed in (ADR 02-08 §4).",
+        "oneOf": [
+          {
+            "const": "mm",
+            "description": "Millimetres.",
+            "type": "string"
+          },
+          {
+            "const": "cm",
+            "description": "Centimetres.",
+            "type": "string"
+          },
+          {
+            "const": "m",
+            "description": "Metres.",
+            "type": "string"
+          },
+          {
+            "const": "ft_in",
+            "description": "Feet and inches.",
+            "type": "string"
+          }
+        ]
+      },
+      "Ground": {
+        "description": "Where renders put the ground plane under the model (house build B6: a fixed ground at\nz = 0 hid a lawn, a plinth and a basement below the finished floor).",
+        "oneOf": [
+          {
+            "description": "At z = 0, or just under the lowest geometry shown when something reaches below 0.",
+            "properties": {
+              "mode": {
+                "const": "auto",
+                "type": "string"
+              }
+            },
+            "required": [
+              "mode"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "At a height in the model, in millimetres; geometry below it is hidden by it.",
+            "properties": {
+              "height_mm": {
+                "description": "The ground's height, for example -320 for a lawn below a finished floor at 0.",
+                "format": "double",
+                "type": "number"
+              },
+              "mode": {
+                "const": "at",
+                "type": "string"
+              }
+            },
+            "required": [
+              "mode",
+              "height_mm"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "No ground: the model stands against the sky.",
+            "properties": {
+              "mode": {
+                "const": "off",
+                "type": "string"
+              }
+            },
+            "required": [
+              "mode"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "MaterialId": {
+        "description": "A material: its id (`mat_…`), its handle (`material-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Change project-wide settings. Omitted fields stay as they are.",
+    "properties": {
+      "detail": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/Detail"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "How much detail element bodies are built with: `coarse` (12-sided round profiles, doors\nwithout leaves), `medium` (24 sides, a new project's detail) or `fine` (48 sides, glazed\nwindows). Changing it rebuilds every element. Omitted, the detail stays as it is."
+      },
+      "display_unit": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/DisplayUnit"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "The unit lengths are displayed in; storage is always millimetres."
+      },
+      "ground": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/Ground"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "Where renders put the ground plane: `{\"mode\": \"auto\"}` (z = 0, or just under the\nlowest geometry when something reaches below 0; a new project's), `{\"mode\": \"at\",\n\"height_mm\": -320}` or `{\"mode\": \"off\"}`."
+      },
+      "ground_material": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/MaterialId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "The material renders show on the ground, for example the site's lawn, so the ground\npast the model's own slab matches it to the horizon; a textured material repeats at\nits maps' size. `null` gives the ground its light grey again."
+      },
+      "name": {
+        "default": null,
+        "description": "New project name.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "tolerance_mm": {
+        "default": null,
+        "description": "The linear tolerance every geometric operation uses, in millimetres: points closer\nthan this are the same point. The shortest edge is ten times it. A value that would\nmake existing geometry invalid is refused.",
+        "maximum": 0.01,
+        "minimum": 0.0001,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "true_north_deg": {
+        "default": null,
+        "description": "Angle from the model's +Y axis to true north, clockwise in plan, in degrees. Setting it\ngives \"south-facing\" a meaning.",
+        "maximum": 360.0,
+        "minimum": -360.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      }
+    },
+    "title": "SetProjectSettingsParams",
+    "type": "object"
+  }
+}

@@ -1,0 +1,461 @@
+{
+  "category": "render",
+  "description": "Edit part of a picture in the project with an image-generation model, in the background,\nand return the job's id at once: mark where (`mask`), say what kind of edit (`kind`) and\nwhat it should show (`notes`, `references`). The job draws the picture's guide images\nagain from its view, builds the mask, asks the provider to repaint the masked part, and\nlays the result over the picture through the mask, so every pixel outside it is\nunchanged. It writes `variant-1.png`, … and `visualisation.json` into `out_dir`. Its\nresult lists a check per variant to choose by: `repainted`, the share of the picture the\nmask let change, and `edges_kept`, the share of the model's edges inside the mask the\nvariant still shows (low when a window or a corner moved). `save_visualisation` keeps\none as a new version of the picture. The picture and the model are never changed. For a\nbox or a shape, `inspect_visualisation` gives the picture's size and names what is at\na pixel.",
+  "effects": [
+    "read",
+    "expensive",
+    "external"
+  ],
+  "limits": [
+    "Stability AI and OpenAI do not follow the guides inside the mask yet.",
+    "Only the `openai` provider follows reference pictures yet.",
+    "The picture is sent whole; a small mask is not painted at a higher resolution yet."
+  ],
+  "name": "refine_visualisation",
+  "output_schema": {
+    "$defs": {
+      "JobId": {
+        "description": "Id of a job (`job_` followed by 26 Crockford base32 characters).",
+        "pattern": "^job_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The job that was started.",
+    "properties": {
+      "job": {
+        "$ref": "#/$defs/JobId",
+        "description": "The job; poll it with `get_job`."
+      }
+    },
+    "required": [
+      "job"
+    ],
+    "title": "GenerateVisualisationOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "EditKind": {
+        "description": "What an edit does with its part of the picture.",
+        "oneOf": [
+          {
+            "const": "change",
+            "description": "Repaint what is there and keep its shape: the model's guide images hold walls,\nopenings and edges in place.",
+            "type": "string"
+          },
+          {
+            "const": "add",
+            "description": "Put something new there that the model does not have: a plant, a person, a car.\nThe guide images are not sent, so the new thing may cover what was there.",
+            "type": "string"
+          },
+          {
+            "const": "remove",
+            "description": "Take away something the picture shows and the model does not, and paint what the\nmodel has there instead.",
+            "type": "string"
+          }
+        ]
+      },
+      "GuidePass": {
+        "description": "One guide image.",
+        "oneOf": [
+          {
+            "const": "clay",
+            "description": "Every surface in one light grey, lit by the sun with its shadows over a soft fill;\nthe sky a lighter grey. For an image-to-image start or a line-art model.",
+            "type": "string"
+          },
+          {
+            "const": "depth",
+            "description": "Inverse depth, as MiDaS estimates it: the nearest surface white, a surface twice as\nfar mid grey, the sky black. For a depth model.",
+            "type": "string"
+          },
+          {
+            "const": "normal",
+            "description": "The shading normal in the camera's frame, each axis from -1 to 1 as 0 to 255: red\nright, green up, blue towards the camera. The sky black. For a normal-map model.",
+            "type": "string"
+          },
+          {
+            "const": "edges",
+            "description": "White lines on black where one object meets another or the sky, where a surface\nfolds by more than 30°, and where depth jumps. For a Canny or line-art model.",
+            "type": "string"
+          },
+          {
+            "const": "semantic",
+            "description": "Each surface in the ADE20K colour of what it is (wall, floor, door, window, …), as\nControlNet's segmentation models read. For a segmentation model.",
+            "type": "string"
+          },
+          {
+            "const": "material",
+            "description": "Each material in a colour of its own, listed in the result. For masks when refining\none material by inpainting.",
+            "type": "string"
+          },
+          {
+            "const": "colour",
+            "description": "Each surface in its material's base colour, lit by the sun as `clay` is, the sky a\npale blue: a quick picture of the view, to start an AI picture from without a render.",
+            "type": "string"
+          },
+          {
+            "const": "object",
+            "description": "Each object in a colour of its own, listed in the result with the object's id. For\nmasks when refining one object.",
+            "type": "string"
+          }
+        ]
+      },
+      "Mask": {
+        "description": "Where a picture is repainted.",
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "description": "The whole picture: a change of mood, season, light or style.",
+            "properties": {
+              "kind": {
+                "const": "all",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Where a guide image shows any of `labels`: in the `semantic` guide a class such as\n`sky`, `wall` or `windowpane`, in the `material` guide a material's name, in the\n`object` guide an object's id. The guide is drawn again for the picture's view, so\nthe mask is exact to the pixel. `inspect_visualisation` lists the labels in view.",
+            "properties": {
+              "kind": {
+                "const": "labels",
+                "type": "string"
+              },
+              "labels": {
+                "description": "The labels to repaint, as `inspect_visualisation` lists them; case does not\nmatter.",
+                "items": {
+                  "maxLength": 200,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "maxItems": 64,
+                "minItems": 1,
+                "type": "array"
+              },
+              "pass": {
+                "$ref": "#/$defs/GuidePass",
+                "description": "The guide whose colours are read: `semantic`, `material` or `object`."
+              }
+            },
+            "required": [
+              "kind",
+              "pass",
+              "labels"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "A box, in the picture's pixels from its top left corner.",
+            "properties": {
+              "height_px": {
+                "description": "Its height.",
+                "format": "uint32",
+                "minimum": 1,
+                "type": "integer"
+              },
+              "kind": {
+                "const": "box",
+                "type": "string"
+              },
+              "width_px": {
+                "description": "Its width.",
+                "format": "uint32",
+                "minimum": 1,
+                "type": "integer"
+              },
+              "x_px": {
+                "description": "The box's left edge.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "y_px": {
+                "description": "The box's top edge.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "kind",
+              "x_px",
+              "y_px",
+              "width_px",
+              "height_px"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "A closed shape drawn on the picture, in its pixels from its top left corner.",
+            "properties": {
+              "kind": {
+                "const": "polygon",
+                "type": "string"
+              },
+              "points_px": {
+                "description": "The shape's corners, in order; the last joins the first.",
+                "items": {
+                  "items": {
+                    "format": "double",
+                    "type": "number"
+                  },
+                  "maxItems": 2,
+                  "minItems": 2,
+                  "type": "array"
+                },
+                "maxItems": 2000,
+                "minItems": 3,
+                "type": "array"
+              }
+            },
+            "required": [
+              "kind",
+              "points_px"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "A picture of the same size, on the machine running Structa: white or light where the\npicture is repainted, black or dark where it is kept.",
+            "properties": {
+              "kind": {
+                "const": "file",
+                "type": "string"
+              },
+              "path": {
+                "description": "The mask file, PNG, JPEG or WebP.",
+                "maxLength": 4096,
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "path"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "ProviderSettings": {
+        "description": "Which image provider paints, and with which models.",
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "description": "A ComfyUI server, on this machine or another one on the network, started with\n`--listen`. It has no login: reach it over a private network, a VPN or an SSH tunnel.",
+            "properties": {
+              "checkpoint": {
+                "description": "The checkpoint file in its `models/checkpoints`, for example\n`sd_xl_base_1.0.safetensors`.",
+                "type": "string"
+              },
+              "controlnets": {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "description": "The ControlNet file in its `models/controlnet` for each guide used, for example\n`{\"depth\": \"controlnet-depth-sdxl-1.0.safetensors\"}`.",
+                "type": "object"
+              },
+              "kind": {
+                "const": "comfyui",
+                "type": "string"
+              },
+              "sampler": {
+                "default": "dpmpp_2m",
+                "description": "The sampler. Default `dpmpp_2m`.",
+                "type": "string"
+              },
+              "scheduler": {
+                "default": "karras",
+                "description": "The noise schedule. Default `karras`.",
+                "type": "string"
+              },
+              "upscaler": {
+                "description": "The upscale model file in its `models/upscale_models` that\n`upscale_visualisation` uses, for example `RealESRGAN_x4plus.pth`. Without one\nthe server cannot upscale.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "url": {
+                "description": "Its address, for example `http://192.168.1.40:8188`.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "url",
+              "checkpoint",
+              "controlnets"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Stability AI's image API, with the key stored on this machine (the credential store\nin the app, `STABILITY_API_KEY` for `structa-cli` and `structa-agentd`). It follows the\nstrongest guide only.",
+            "properties": {
+              "kind": {
+                "const": "stability",
+                "type": "string"
+              },
+              "url": {
+                "default": "https://api.stability.ai",
+                "description": "Its address. Default `https://api.stability.ai`.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "The Images API of OpenAI, or of a local or cloud server that speaks it, with the key\nstored on this machine (the credential store in the app, `OPENAI_API_KEY` for\n`structa-cli` and `structa-agentd`). It edits a picture from an instruction, a mask\nand reference pictures; it treats guide images as pictures to look at, not as exact\nconstraints, and takes no seed.",
+            "properties": {
+              "kind": {
+                "const": "openai",
+                "type": "string"
+              },
+              "model": {
+                "default": "gpt-image-2.6-flare",
+                "description": "The image model. Default `gpt-image-2.6-flare`.",
+                "type": "string"
+              },
+              "url": {
+                "default": "https://api.openai.com",
+                "description": "Its address. Default `https://api.openai.com`.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "One the person set up under a name on this machine, as `list_provider_presets` lists\nthem.",
+            "properties": {
+              "kind": {
+                "const": "preset",
+                "type": "string"
+              },
+              "name": {
+                "description": "Its name.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "name"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "VisualisationId": {
+        "description": "A visualisation: its id (`vis_…`), its handle (`visualisation-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Edit part of a picture in the project with an image-generation model, in the background,\nand return the job's id at once: mark where (`mask`), say what kind of edit (`kind`) and\nwhat it should show (`notes`, `references`). The job draws the picture's guide images\nagain from its view, builds the mask, asks the provider to repaint the masked part, and\nlays the result over the picture through the mask, so every pixel outside it is\nunchanged. It writes `variant-1.png`, … and `visualisation.json` into `out_dir`. Its\nresult lists a check per variant to choose by: `repainted`, the share of the picture the\nmask let change, and `edges_kept`, the share of the model's edges inside the mask the\nvariant still shows (low when a window or a corner moved). `save_visualisation` keeps\none as a new version of the picture. The picture and the model are never changed. For a\nbox or a shape, `inspect_visualisation` gives the picture's size and names what is at\na pixel.",
+    "properties": {
+      "denoise": {
+        "default": 0.75,
+        "description": "How far the repainted part may move from the picture, 0.05 to 1: 1 paints it anew,\nlower keeps more of its colours and shapes. Default 0.75.",
+        "format": "double",
+        "maximum": 1.0,
+        "minimum": 0.05,
+        "type": "number"
+      },
+      "kind": {
+        "$ref": "#/$defs/EditKind",
+        "default": "change",
+        "description": "What the edit does there. Default `change`."
+      },
+      "mask": {
+        "$ref": "#/$defs/Mask",
+        "description": "Where it is repainted."
+      },
+      "notes": {
+        "default": "",
+        "description": "What the repainted part should show, in words.",
+        "maxLength": 2000,
+        "type": "string"
+      },
+      "out_dir": {
+        "description": "The folder the pictures, the guides and the settings are written to, on the machine\nrunning Structa; created if missing. Any new folder will do, such as one under\nthe system's temporary folder.",
+        "maxLength": 4096,
+        "minLength": 1,
+        "type": "string"
+      },
+      "prompt": {
+        "default": null,
+        "description": "The prompt that describes the whole picture. Default: the one the picture was\npainted with, or the one `build_visualisation_prompt` builds for its view.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "provider": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/ProviderSettings"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "Which provider paints. Default: the one the picture was painted with; a picture\nadded from a view or a file has none, so name one, for example\n`{\"kind\": \"openai\"}` or `{\"kind\": \"stability\"}`; ask the person which service they\nuse if you do not know."
+      },
+      "references": {
+        "default": [],
+        "description": "Pictures that show what is wanted, such as a brick sample or a sofa: PNG, JPEG or\nWebP files on the machine running Structa. Only a provider that follows reference\npictures takes them (`openai`).",
+        "items": {
+          "maxLength": 4096,
+          "minLength": 1,
+          "type": "string"
+        },
+        "maxItems": 4,
+        "type": "array"
+      },
+      "seed": {
+        "default": 1,
+        "description": "The noise of the first picture. Default 1.",
+        "format": "uint64",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "variants": {
+        "default": 2,
+        "description": "How many pictures to paint. Default 2.",
+        "format": "uint32",
+        "maximum": 8,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "visualisation": {
+        "$ref": "#/$defs/VisualisationId",
+        "description": "The saved picture, as `list_visualisations` returns it."
+      }
+    },
+    "required": [
+      "visualisation",
+      "mask",
+      "out_dir"
+    ],
+    "title": "RefineVisualisationParams",
+    "type": "object"
+  }
+}

@@ -1,0 +1,135 @@
+{
+  "category": "history",
+  "description": "List the undo history, newest last: every step undo and redo can reach, with how many\nsteps away from the current state each is. Pass `steps_from_current` to `undo` (as a\npositive count) or `redo` to jump to one.",
+  "effects": [
+    "read"
+  ],
+  "name": "list_history",
+  "output_schema": {
+    "$defs": {
+      "ActionId": {
+        "description": "Id of a act (`act_` followed by 26 Crockford base32 characters).",
+        "pattern": "^act_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "Actor": {
+        "description": "Who is acting: a person, a script, an external MCP client, the built-in assistant or a\nplugin (ADR 03-07 §3).",
+        "properties": {
+          "id": {
+            "description": "A name for the log, for example the MCP client's name.",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/$defs/ActorKind",
+            "description": "The kind of actor, which selects the permission policy."
+          }
+        },
+        "required": [
+          "kind",
+          "id"
+        ],
+        "type": "object"
+      },
+      "ActorKind": {
+        "description": "The kinds of actor.",
+        "oneOf": [
+          {
+            "const": "person",
+            "description": "A person using the desktop UI.",
+            "type": "string"
+          },
+          {
+            "const": "script",
+            "description": "A command script run by `structa-cli` or a test.",
+            "type": "string"
+          },
+          {
+            "const": "mcp_client",
+            "description": "An external MCP client.",
+            "type": "string"
+          },
+          {
+            "const": "agent",
+            "description": "The built-in assistant (ADR 03-09).",
+            "type": "string"
+          }
+        ]
+      },
+      "HistoryStep": {
+        "description": "One step of the undo history.",
+        "properties": {
+          "action": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ActionId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The action-log entry of the call that committed it; none for the project as opened."
+          },
+          "actor": {
+            "$ref": "#/$defs/Actor",
+            "description": "Who made it."
+          },
+          "steps_from_current": {
+            "description": "Where the state after this step is from the current one: 0 is the current state, -2 is\ntwo `undo` steps back, 3 is three `redo` steps on.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "summary": {
+            "description": "What the step did: the command name, or the transaction's label.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "summary",
+          "actor",
+          "steps_from_current"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The undo history.",
+    "properties": {
+      "older": {
+        "description": "How many older steps history keeps beyond the list.",
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "steps": {
+        "description": "The steps, oldest first. The first step history keeps is the project as it was opened.",
+        "items": {
+          "$ref": "#/$defs/HistoryStep"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "steps",
+      "older"
+    ],
+    "title": "ListHistoryOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "List the undo history, newest last: every step undo and redo can reach, with how many\nsteps away from the current state each is. Pass `steps_from_current` to `undo` (as a\npositive count) or `redo` to jump to one.",
+    "properties": {
+      "limit": {
+        "default": 100,
+        "description": "How many of the newest steps to return. Default 100.",
+        "format": "uint32",
+        "maximum": 10000,
+        "minimum": 1,
+        "type": "integer"
+      }
+    },
+    "title": "ListHistoryParams",
+    "type": "object"
+  }
+}

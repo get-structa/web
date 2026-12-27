@@ -1,0 +1,294 @@
+{
+  "category": "architecture",
+  "description": "Change a door's or window's parameters. Omitted fields stay as they are; the host wall's\nopening follows, and `host` moves it to another wall. A width or height given here is its own unless it is the type's value,\nwhich makes it follow the type again; `update_element_type` changes every door or window\nof the type.",
+  "effects": [
+    "modify"
+  ],
+  "name": "update_opening",
+  "output_schema": {
+    "$defs": {
+      "ElementId": {
+        "description": "Id of a elem (`elem_` followed by 26 Crockford base32 characters).",
+        "pattern": "^elem_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of commands that create or change elements: a list even for one element, so\nevery element command answers alike (ADR 03-02 \"Change (2026-12-23)\").",
+    "properties": {
+      "elements": {
+        "description": "The elements created or changed, in the order of the request.",
+        "items": {
+          "$ref": "#/$defs/ElementId"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "elements"
+    ],
+    "title": "ElementsOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "DepthParams": {
+        "additionalProperties": false,
+        "description": "Where a door or window sits in the thickness of its wall: so far in from one of the wall's\nfaces, or in its middle.",
+        "properties": {
+          "distance_mm": {
+            "default": null,
+            "description": "From that face in to the nearer side of the frame, in millimetres. Default 0, flush with\nthe face. A negative distance stands out of the face, by the frame's depth at most. Not\nwith `middle`.",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "from": {
+            "$ref": "#/$defs/DepthSide",
+            "description": "`exterior`, `interior`, `left`, `right` or `middle`. `exterior` and `interior` are found\nby the spaces the level's walls enclose, and what is stored is that face, left or right."
+          }
+        },
+        "required": [
+          "from"
+        ],
+        "type": "object"
+      },
+      "DepthSide": {
+        "description": "What a door's or window's place in its wall's thickness is measured from.",
+        "oneOf": [
+          {
+            "const": "exterior",
+            "description": "The wall's face away from the space the level's walls enclose.",
+            "type": "string"
+          },
+          {
+            "const": "interior",
+            "description": "The face towards it.",
+            "type": "string"
+          },
+          {
+            "const": "left",
+            "description": "The left face, looking from the wall's start to its end.",
+            "type": "string"
+          },
+          {
+            "const": "right",
+            "description": "The right face.",
+            "type": "string"
+          },
+          {
+            "const": "middle",
+            "description": "The middle of the wall's thickness.",
+            "type": "string"
+          }
+        ]
+      },
+      "ElementId": {
+        "anyOf": [
+          {
+            "minLength": 1,
+            "type": "string"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "description": "A filter as query_entities takes it: `from`, `where`, `related`, `near`, `within_box`.",
+                "type": "object"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "An element: its id (`elem_…`), its handle (`wall-1`), its name, or `{\"query\": <filter>}` with the filter of query_entities selecting exactly one."
+      },
+      "HingeSide": {
+        "description": "The jamb a door's or a casement's leaf hangs on (`IfcDoor.OperationType` together with\n[`SwingSide`]), seen along the host wall from its start.",
+        "oneOf": [
+          {
+            "const": "start",
+            "description": "The jamb nearer the wall's start.",
+            "type": "string"
+          },
+          {
+            "const": "end",
+            "description": "The jamb nearer the wall's end.",
+            "type": "string"
+          }
+        ]
+      },
+      "SwingSide": {
+        "description": "The side of its host wall a leaf opens to, seen looking from the wall's start to its end.",
+        "oneOf": [
+          {
+            "const": "left",
+            "description": "Into the space on the left.",
+            "type": "string"
+          },
+          {
+            "const": "right",
+            "description": "Into the space on the right.",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Change a door's or window's parameters. Omitted fields stay as they are; the host wall's\nopening follows, and `host` moves it to another wall. A width or height given here is its own unless it is the type's value,\nwhich makes it follow the type again; `update_element_type` changes every door or window\nof the type.",
+    "properties": {
+      "at_mm": {
+        "default": null,
+        "description": "New centre as a point on plan, brought square onto the wall's axis; not with\n`offset_mm`.",
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "depth": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/DepthParams"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "Where it sits in the thickness of its wall, as for `create_opening`; `null` puts it\nwhere its type says again, or in the middle."
+      },
+      "element": {
+        "$ref": "#/$defs/ElementId",
+        "description": "The door or window to change."
+      },
+      "height_mm": {
+        "default": null,
+        "description": "New height in millimetres.",
+        "maximum": 100000.0,
+        "minimum": 100.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "hinge": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/HingeSide"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "The jamb the leaf hangs on: `start` or `end`, seen along the wall from its start."
+      },
+      "host": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/ElementId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "The wall it moves to, out of the wall it is in; `at_mm` or `offset_mm` says where on\nit, else it keeps its distance from the wall's start. Both walls are rebuilt."
+      },
+      "name": {
+        "default": null,
+        "description": "New name.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "offset_mm": {
+        "default": null,
+        "description": "New distance from the wall's start to the centre, in millimetres.",
+        "maximum": 10000000.0,
+        "minimum": 0.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "outline_mm": {
+        "default": null,
+        "description": "A new outline for a window, as for `create_opening`; `null` makes it a rectangle of\nthe same width and height. Width and height cannot be given with an outline, nor\nchanged on a shaped window.",
+        "items": {
+          "description": "A plan point [x, y] in millimetres.",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "position_mm": {
+        "default": null,
+        "description": "A skylight's new centre on plan, in millimetres; only for a skylight.",
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "sill_mm": {
+        "default": null,
+        "description": "New sill height above the wall's base, in millimetres.",
+        "maximum": 100000.0,
+        "minimum": 0.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "swing": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/SwingSide"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "The side of the wall the leaf opens to: `left` or `right`, seen from its start."
+      },
+      "width_mm": {
+        "default": null,
+        "description": "New width in millimetres.",
+        "maximum": 100000.0,
+        "minimum": 100.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "element"
+    ],
+    "title": "UpdateOpeningParams",
+    "type": "object"
+  }
+}

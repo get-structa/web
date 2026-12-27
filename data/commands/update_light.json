@@ -1,0 +1,250 @@
+{
+  "category": "view",
+  "description": "Move, aim, dim, recolour, rename, switch or reshape a light; what is not given stays.\n`{\"light\": \"light-1\", \"on\": false}` switches it off.",
+  "effects": [
+    "modify"
+  ],
+  "name": "update_light",
+  "output_schema": {
+    "$defs": {
+      "LightId": {
+        "description": "Id of a light (`light_` followed by 26 Crockford base32 characters).",
+        "pattern": "^light_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The light a command created or changed.",
+    "properties": {
+      "light": {
+        "$ref": "#/$defs/LightId",
+        "description": "The light."
+      },
+      "name": {
+        "description": "Its name.",
+        "type": "string"
+      }
+    },
+    "required": [
+      "light",
+      "name"
+    ],
+    "title": "LightOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "LightId": {
+        "description": "A light: its id (`light_…`), its handle (`light-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "LightShape": {
+        "description": "How a light spreads its light.",
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "description": "The same in every direction, as a bare bulb.",
+            "properties": {
+              "kind": {
+                "const": "point",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "In a cone about its direction, as a spotlight or downlight.",
+            "properties": {
+              "cone_deg": {
+                "description": "The cone's full opening in degrees, 1 to 179.",
+                "format": "double",
+                "type": "number"
+              },
+              "kind": {
+                "const": "spot",
+                "type": "string"
+              },
+              "softness": {
+                "default": 0.25,
+                "description": "How much of the cone's edge fades out, 0 (a hard edge) to 1 (fading from the\naxis).",
+                "format": "double",
+                "type": "number"
+              }
+            },
+            "required": [
+              "kind",
+              "cone_deg"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "From one side of a rectangular panel, as a softbox, a lit ceiling panel or a strip\nlight: a Lambertian emitter facing its direction, its lumens the total it gives out.\nThe width runs along the horizontal across the direction, or along x for a panel\nfacing straight up or down; the height runs across the width.",
+            "properties": {
+              "height_mm": {
+                "description": "The panel's height in millimetres, 10 to 20,000.",
+                "format": "double",
+                "type": "number"
+              },
+              "kind": {
+                "const": "area",
+                "type": "string"
+              },
+              "turn_deg": {
+                "default": 0.0,
+                "description": "How far the panel is turned about its facing from that place, in degrees, -360 to\n360: from the width towards the height.",
+                "format": "double",
+                "type": "number"
+              },
+              "width_mm": {
+                "description": "The panel's width in millimetres, 10 to 20,000.",
+                "format": "double",
+                "type": "number"
+              }
+            },
+            "required": [
+              "kind",
+              "width_mm",
+              "height_mm"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "From one side of a round panel, as a ceiling disc or a pendant's diffuser: a\nLambertian emitter facing its direction, its lumens the total it gives out.",
+            "properties": {
+              "diameter_mm": {
+                "description": "The disc's diameter in millimetres, 10 to 20,000.",
+                "format": "double",
+                "type": "number"
+              },
+              "kind": {
+                "const": "disc",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "diameter_mm"
+            ],
+            "type": "object"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Move, aim, dim, recolour, rename, switch or reshape a light; what is not given stays.\n`{\"light\": \"light-1\", \"on\": false}` switches it off.",
+    "properties": {
+      "colour_k": {
+        "default": null,
+        "description": "Colour temperature in kelvin.",
+        "format": "double",
+        "maximum": 15000.0,
+        "minimum": 1500.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "direction": {
+        "default": null,
+        "description": "The direction it points in now.",
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 3,
+        "minItems": 3,
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "ies_path": {
+        "default": null,
+        "description": "A photometric file that shapes the light, or `null` for none.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "light": {
+        "$ref": "#/$defs/LightId",
+        "description": "The light."
+      },
+      "lumens": {
+        "default": null,
+        "description": "Luminous flux in lumens.",
+        "format": "double",
+        "maximum": 1000000.0,
+        "minimum": 0.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "name": {
+        "default": null,
+        "description": "Its new name.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "on": {
+        "default": null,
+        "description": "Whether it is on.",
+        "type": [
+          "boolean",
+          "null"
+        ]
+      },
+      "position_mm": {
+        "default": null,
+        "description": "Where it moves to, in model millimetres.",
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 3,
+        "minItems": 3,
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "radius_mm": {
+        "default": null,
+        "description": "The glowing part's radius in millimetres.",
+        "format": "double",
+        "maximum": 1000.0,
+        "minimum": 1.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "shape": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/LightShape"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "All round or in a cone."
+      }
+    },
+    "required": [
+      "light"
+    ],
+    "title": "UpdateLightParams",
+    "type": "object"
+  }
+}

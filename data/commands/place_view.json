@@ -1,0 +1,148 @@
+{
+  "category": "view",
+  "description": "Place a drawing view on a sheet, or move or rescale one already there. `{\"sheet\":\n\"sheet-1\", \"scene\": \"Ground floor\", \"scale\": 50}` places the plan at 1:50 in the next\nfree place; `\"at_mm\": [150, 160]` puts the middle of its drawing there, in millimetres\nfrom the paper's bottom left corner.",
+  "effects": [
+    "modify"
+  ],
+  "name": "place_view",
+  "output_schema": {
+    "$defs": {
+      "SceneId": {
+        "description": "Id of a scene (`scene_` followed by 26 Crockford base32 characters).",
+        "pattern": "^scene_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "SheetId": {
+        "description": "Id of a sht (`sht_` followed by 26 Crockford base32 characters).",
+        "pattern": "^sht_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The sheet and view a command placed or took off.",
+    "properties": {
+      "scene": {
+        "$ref": "#/$defs/SceneId",
+        "description": "The drawing view."
+      },
+      "sheet": {
+        "$ref": "#/$defs/SheetId",
+        "description": "The sheet."
+      }
+    },
+    "required": [
+      "sheet",
+      "scene"
+    ],
+    "title": "SheetViewOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "Crop": {
+        "additionalProperties": false,
+        "description": "The rectangle of the model a drawing view draws (ADR 04-12 \"Part plans\"): two opposite\ncorners in millimetres along the view's right and up axes, measured from the model's\norigin. For a plan these are model x and y; for an elevation or a section, the distance\nalong the view and the height.",
+        "properties": {
+          "max_mm": {
+            "description": "The corner with the greater right and up.",
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "min_mm": {
+            "description": "The corner with the lesser right and up.",
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          }
+        },
+        "required": [
+          "min_mm",
+          "max_mm"
+        ],
+        "type": "object"
+      },
+      "SceneId": {
+        "description": "A scene: its id (`scene_…`), its handle (`scene-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "SheetId": {
+        "description": "A sheet: its id (`sht_…`), its handle (`sheet-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Place a drawing view on a sheet, or move or rescale one already there. `{\"sheet\":\n\"sheet-1\", \"scene\": \"Ground floor\", \"scale\": 50}` places the plan at 1:50 in the next\nfree place; `\"at_mm\": [150, 160]` puts the middle of its drawing there, in millimetres\nfrom the paper's bottom left corner.",
+    "properties": {
+      "at_mm": {
+        "default": null,
+        "description": "Where the middle of its drawing goes, in millimetres from the paper's bottom left\ncorner; `null` lets it place itself. Omitted, a view already placed stays where it is.",
+        "items": {
+          "format": "double",
+          "type": "number"
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "crop": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/Crop"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "The part of the view this sheet shows: two opposite corners in millimetres in the model\nalong the view's right and up axes, a plan's being model x and y; `null` shows what the\nview does. Omitted, a view already placed keeps its part."
+      },
+      "scale": {
+        "default": null,
+        "description": "The scale's denominator it is drawn at on this sheet, 1 to 10000; `null` uses the\nview's own. Omitted, a view already placed keeps its scale.",
+        "format": "uint32",
+        "minimum": 0,
+        "type": [
+          "integer",
+          "null"
+        ]
+      },
+      "scale_bar": {
+        "default": null,
+        "description": "Whether a scale bar stands under it. Omitted, a view already placed keeps it or stays\nwithout.",
+        "type": [
+          "boolean",
+          "null"
+        ]
+      },
+      "scene": {
+        "$ref": "#/$defs/SceneId",
+        "description": "The drawing view."
+      },
+      "sheet": {
+        "$ref": "#/$defs/SheetId",
+        "description": "The sheet."
+      }
+    },
+    "required": [
+      "sheet",
+      "scene"
+    ],
+    "title": "PlaceViewParams",
+    "type": "object"
+  }
+}

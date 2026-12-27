@@ -1,0 +1,83 @@
+{
+  "category": "render",
+  "description": "Export a drawing view (`create_drawing_view`) with its dimensions and room labels to a\nfile: a vector PDF or SVG, a PNG at a resolution, or an AutoCAD drawing (`.dwg` or `.dxf`). The\npage is the drawing plus a 10 mm margin, in millimetres at the view's scale, so it prints\nto scale on any paper it fits; text is set in Noto Sans. A DWG or DXF file is at full size\nin millimetres, with a layer per line kind (`S-CUT`, `S-BEYOND`, `S-SURFACE`,\n`S-DIMENSION`, `S-SYMBOL`) at its print weight, the cut fills as solid hatches on `S-FILL` and the text\non `S-TEXT`. The format follows the path's extension.",
+  "effects": [
+    "expensive",
+    "external"
+  ],
+  "limits": [
+    "One view per file; export_sheets writes views on sheets with a title block. Imported assets are not drawn yet."
+  ],
+  "name": "export_drawing",
+  "output_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "What the export wrote.",
+    "properties": {
+      "bytes": {
+        "description": "The file's size in bytes.",
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "page_mm": {
+        "description": "The page's width and height in millimetres.",
+        "items": {
+          "format": "double",
+          "type": "number"
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": "array"
+      },
+      "path": {
+        "description": "The file written.",
+        "type": "string"
+      }
+    },
+    "required": [
+      "path",
+      "page_mm",
+      "bytes"
+    ],
+    "title": "ExportDrawingOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "SceneId": {
+        "description": "A scene: its id (`scene_…`), its handle (`scene-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Export a drawing view (`create_drawing_view`) with its dimensions and room labels to a\nfile: a vector PDF or SVG, a PNG at a resolution, or an AutoCAD drawing (`.dwg` or `.dxf`). The\npage is the drawing plus a 10 mm margin, in millimetres at the view's scale, so it prints\nto scale on any paper it fits; text is set in Noto Sans. A DWG or DXF file is at full size\nin millimetres, with a layer per line kind (`S-CUT`, `S-BEYOND`, `S-SURFACE`,\n`S-DIMENSION`, `S-SYMBOL`) at its print weight, the cut fills as solid hatches on `S-FILL` and the text\non `S-TEXT`. The format follows the path's extension.",
+    "properties": {
+      "dpi": {
+        "default": 300,
+        "description": "A PNG's resolution in dots per inch, 72 to 1200. Default 300; a PDF ignores it.",
+        "format": "uint32",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "path": {
+        "description": "Where to write the file, on the machine running Structa; it must end in `.pdf`,\n`.svg`, `.png`, `.dwg` or `.dxf`. An existing file is replaced.",
+        "format": "structa-output-file",
+        "maxLength": 4096,
+        "minLength": 1,
+        "type": "string"
+      },
+      "scene": {
+        "$ref": "#/$defs/SceneId",
+        "description": "The drawing view."
+      }
+    },
+    "required": [
+      "scene",
+      "path"
+    ],
+    "title": "ExportDrawingParams",
+    "type": "object"
+  }
+}

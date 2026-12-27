@@ -1,0 +1,66 @@
+{
+  "category": "geometry",
+  "description": "Hide or show instances. A hidden instance stays in the model, but the viewport does not draw\nit and tools do not pick or snap to it.",
+  "effects": [
+    "modify"
+  ],
+  "name": "set_instance_visibility",
+  "output_schema": {
+    "$defs": {
+      "InstanceId": {
+        "description": "Id of a inst (`inst_` followed by 26 Crockford base32 characters).",
+        "pattern": "^inst_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of commands that change instances.",
+    "properties": {
+      "instances": {
+        "description": "The instances changed, in the order given.",
+        "items": {
+          "$ref": "#/$defs/InstanceId"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "instances"
+    ],
+    "title": "InstancesOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "InstanceId": {
+        "description": "A instance: its id (`inst_…`), its handle (`instance-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Hide or show instances. A hidden instance stays in the model, but the viewport does not draw\nit and tools do not pick or snap to it.",
+    "properties": {
+      "instances": {
+        "description": "The instances to hide or show.",
+        "items": {
+          "$ref": "#/$defs/InstanceId"
+        },
+        "maxItems": 10000,
+        "minItems": 1,
+        "type": "array"
+      },
+      "visible": {
+        "description": "`false` hides them, `true` shows them.",
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "instances",
+      "visible"
+    ],
+    "title": "SetInstanceVisibilityParams",
+    "type": "object"
+  }
+}

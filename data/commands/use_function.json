@@ -1,0 +1,40 @@
+{
+  "category": "interface",
+  "description": "Use a function of the interface for the person: take a tool, open a panel, a tab, a menu or a\npage, or set how the view looks. Only functions listed as `usable`; what changes the model has a\ncommand of its own.",
+  "effects": [
+    "read"
+  ],
+  "name": "use_function",
+  "output_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "What was asked of the window, which does it at once.",
+    "properties": {
+      "doing": {
+        "description": "What the window does now; `get_interface` says how it looks after.",
+        "type": "string"
+      }
+    },
+    "required": [
+      "doing"
+    ],
+    "title": "AskedOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Use a function of the interface for the person: take a tool, open a panel, a tab, a menu or a\npage, or set how the view looks. Only functions listed as `usable`; what changes the model has a\ncommand of its own.",
+    "properties": {
+      "function": {
+        "description": "The function, as `list_functions` names it.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "function"
+    ],
+    "title": "UseFunctionParams",
+    "type": "object"
+  }
+}

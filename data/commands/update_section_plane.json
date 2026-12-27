@@ -1,0 +1,92 @@
+{
+  "category": "view",
+  "description": "Move, turn or rename a section plane; what is not given stays.",
+  "effects": [
+    "modify"
+  ],
+  "name": "update_section_plane",
+  "output_schema": {
+    "$defs": {
+      "SectionId": {
+        "description": "Id of a sec (`sec_` followed by 26 Crockford base32 characters).",
+        "pattern": "^sec_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The section plane a command created.",
+    "properties": {
+      "name": {
+        "description": "Its name.",
+        "type": "string"
+      },
+      "section_plane": {
+        "$ref": "#/$defs/SectionId",
+        "description": "The section plane."
+      }
+    },
+    "required": [
+      "section_plane",
+      "name"
+    ],
+    "title": "SectionOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "SectionId": {
+        "description": "A section: its id (`sec_…`), its handle (`section-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Move, turn or rename a section plane; what is not given stays.",
+    "properties": {
+      "name": {
+        "default": null,
+        "description": "Its new name.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "normal": {
+        "default": null,
+        "description": "A new direction of what is kept.",
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 3,
+        "minItems": 3,
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "point_mm": {
+        "default": null,
+        "description": "A new point on the plane, in model millimetres.",
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 3,
+        "minItems": 3,
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "section_plane": {
+        "$ref": "#/$defs/SectionId",
+        "description": "The section plane."
+      }
+    },
+    "required": [
+      "section_plane"
+    ],
+    "title": "UpdateSectionPlaneParams",
+    "type": "object"
+  }
+}

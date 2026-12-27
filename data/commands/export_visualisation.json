@@ -1,0 +1,61 @@
+{
+  "category": "render",
+  "description": "Write a saved AI picture to a file, byte for byte as the provider painted it. Existing\nfiles are replaced.",
+  "effects": [
+    "external"
+  ],
+  "name": "export_visualisation",
+  "output_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "What an export wrote.",
+    "properties": {
+      "bytes": {
+        "description": "Its size in bytes.",
+        "format": "uint64",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "path": {
+        "description": "The file written.",
+        "type": "string"
+      }
+    },
+    "required": [
+      "path",
+      "bytes"
+    ],
+    "title": "ExportVisualisationOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "VisualisationId": {
+        "description": "A visualisation: its id (`vis_…`), its handle (`visualisation-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Write a saved AI picture to a file, byte for byte as the provider painted it. Existing\nfiles are replaced.",
+    "properties": {
+      "path": {
+        "description": "Where to write it, on the machine running Structa, for example `dusk.png`.",
+        "format": "structa-output-file",
+        "maxLength": 4096,
+        "minLength": 1,
+        "type": "string"
+      },
+      "visualisation": {
+        "$ref": "#/$defs/VisualisationId",
+        "description": "The saved picture."
+      }
+    },
+    "required": [
+      "visualisation",
+      "path"
+    ],
+    "title": "ExportVisualisationParams",
+    "type": "object"
+  }
+}

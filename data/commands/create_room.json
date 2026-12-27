@@ -1,0 +1,127 @@
+{
+  "category": "architecture",
+  "description": "Add a room on a level at a point enclosed by walls; its outline follows the walls when\nthey change. `list_elements` with kind `room` reads back its area.",
+  "effects": [
+    "modify"
+  ],
+  "limits": [
+    "A room's outline comes only from the walls around its point on its level: other boundaries are not supported yet."
+  ],
+  "name": "create_room",
+  "output_schema": {
+    "$defs": {
+      "ElementId": {
+        "description": "Id of a elem (`elem_` followed by 26 Crockford base32 characters).",
+        "pattern": "^elem_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of commands that create or change elements: a list even for one element, so\nevery element command answers alike (ADR 03-02 \"Change (2026-12-23)\").",
+    "properties": {
+      "elements": {
+        "description": "The elements created or changed, in the order of the request.",
+        "items": {
+          "$ref": "#/$defs/ElementId"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "elements"
+    ],
+    "title": "ElementsOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "BuildingMaterialId": {
+        "description": "A building material: its id (`bmat_…`), its handle (`building-material-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "Finishes": {
+        "additionalProperties": false,
+        "description": "The building materials a room's surfaces are finished with; a surface without one is\nleft as built. The floor and ceiling finishes show in the room alone, in their building\nmaterial's surface material, whatever slab or ceiling they lie on.",
+        "properties": {
+          "ceiling": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/BuildingMaterialId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The ceiling's finish, shown just under the lowest slab or ceiling over the room."
+          },
+          "floor": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/BuildingMaterialId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The floor's finish, shown on the room's floor."
+          },
+          "wall": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/BuildingMaterialId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The walls' finish."
+          }
+        },
+        "type": "object"
+      },
+      "LevelId": {
+        "description": "A level: its id (`level_…`), its handle (`level-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Add a room on a level at a point enclosed by walls; its outline follows the walls when\nthey change. `list_elements` with kind `room` reads back its area.",
+    "properties": {
+      "finishes": {
+        "$ref": "#/$defs/Finishes",
+        "default": {},
+        "description": "The building materials its floor, walls and ceiling are finished with. Default none."
+      },
+      "level": {
+        "$ref": "#/$defs/LevelId",
+        "description": "The level the room is on."
+      },
+      "name": {
+        "default": null,
+        "description": "The room's name, for example \"Kitchen\". Default \"Room\".",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "point_mm": {
+        "description": "A point inside the room, on plan, in millimetres.",
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": "array"
+      }
+    },
+    "required": [
+      "level",
+      "point_mm"
+    ],
+    "title": "CreateRoomParams",
+    "type": "object"
+  }
+}

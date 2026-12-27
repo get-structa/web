@@ -1,0 +1,149 @@
+{
+  "category": "query",
+  "description": "List an instance's faces with a point on each (for `push_pull`, `erase_face` and\n`paint_faces`), the front normal and the area, in model coordinates, and their paint.",
+  "effects": [
+    "read"
+  ],
+  "name": "list_faces",
+  "output_schema": {
+    "$defs": {
+      "FaceSummary": {
+        "description": "One face in a listing.",
+        "properties": {
+          "area_m2": {
+            "description": "The face's area in square metres, holes subtracted.",
+            "format": "double",
+            "type": "number"
+          },
+          "back": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/MaterialId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The material painted on the back, if any."
+          },
+          "front": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/MaterialId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The material painted on the front, if any; `paint_faces` sets it."
+          },
+          "holes": {
+            "description": "The number of holes.",
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "normal": {
+            "description": "The unit normal of the face's front.",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "point_mm": {
+            "description": "A point inside the face, never on an edge or in a hole.",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "texture_flat": {
+            "description": "Whether the maps lie in the face's own plane, as unwrapping leaves them, instead of in\nthe nearest axis plane.",
+            "type": "boolean"
+          },
+          "texture_offset_mm": {
+            "description": "Where the maps' origin lies in the face's texture plane, in millimetres;\n`place_texture` sets it.",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "texture_rotation_deg": {
+            "description": "How far the maps turn about their origin, counter-clockwise in degrees.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "point_mm",
+          "normal",
+          "area_m2",
+          "holes",
+          "front",
+          "back",
+          "texture_offset_mm",
+          "texture_rotation_deg",
+          "texture_flat"
+        ],
+        "type": "object"
+      },
+      "MaterialId": {
+        "description": "Id of a mat (`mat_` followed by 26 Crockford base32 characters).",
+        "pattern": "^mat_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "An instance's faces.",
+    "properties": {
+      "faces": {
+        "description": "The faces, in the definition's stable order.",
+        "items": {
+          "$ref": "#/$defs/FaceSummary"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "faces"
+    ],
+    "title": "ListFacesOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "InstanceId": {
+        "description": "A instance: its id (`inst_…`), its handle (`instance-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "List an instance's faces with a point on each (for `push_pull`, `erase_face` and\n`paint_faces`), the front normal and the area, in model coordinates, and their paint.",
+    "properties": {
+      "instance": {
+        "$ref": "#/$defs/InstanceId",
+        "description": "The instance whose faces to list."
+      },
+      "within": {
+        "description": "The instances it sits inside, outermost first, when it is nested in a group or\ncomponent; empty for a top-level instance. The faces are listed in model coordinates.",
+        "items": {
+          "$ref": "#/$defs/InstanceId"
+        },
+        "maxItems": 64,
+        "type": "array"
+      }
+    },
+    "required": [
+      "instance"
+    ],
+    "title": "ListFacesParams",
+    "type": "object"
+  }
+}

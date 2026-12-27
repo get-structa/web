@@ -1,0 +1,84 @@
+{
+  "category": "query",
+  "description": "List the section planes, and which one cuts the view.",
+  "effects": [
+    "read"
+  ],
+  "name": "list_section_planes",
+  "output_schema": {
+    "$defs": {
+      "SectionId": {
+        "description": "Id of a sec (`sec_` followed by 26 Crockford base32 characters).",
+        "pattern": "^sec_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "SectionSummary": {
+        "description": "One section plane in a listing.",
+        "properties": {
+          "active": {
+            "default": false,
+            "description": "Whether it cuts the view now.",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "Its name, for example \"Section A\".",
+            "type": "string"
+          },
+          "normal": {
+            "description": "The plane's unit normal, pointing at what is kept.",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "point_mm": {
+            "description": "A point on the plane, in model millimetres.",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "section_plane": {
+            "$ref": "#/$defs/SectionId",
+            "description": "The section plane's id."
+          }
+        },
+        "required": [
+          "section_plane",
+          "name",
+          "point_mm",
+          "normal",
+          "active"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The project's section planes.",
+    "properties": {
+      "section_planes": {
+        "description": "Section planes in id order, which is the order they were made in.",
+        "items": {
+          "$ref": "#/$defs/SectionSummary"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "section_planes"
+    ],
+    "title": "ListSectionPlanesOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "List the section planes, and which one cuts the view.",
+    "title": "ListSectionPlanesParams",
+    "type": "object"
+  }
+}

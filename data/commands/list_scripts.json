@@ -1,0 +1,151 @@
+{
+  "category": "project",
+  "description": "List the scripts saved in the project, each with what it does, the values a run may give\nand the commands it runs. Name one to read its steps too.",
+  "effects": [
+    "read"
+  ],
+  "name": "list_scripts",
+  "output_schema": {
+    "$defs": {
+      "ListedScript": {
+        "description": "A script as a list shows it.",
+        "properties": {
+          "commands": {
+            "description": "The commands it runs, each once.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "description": {
+            "description": "What it makes or changes.",
+            "type": "string"
+          },
+          "name": {
+            "description": "Its name.",
+            "type": "string"
+          },
+          "parameters": {
+            "description": "The values a run may give.",
+            "items": {
+              "$ref": "#/$defs/ScriptParameter"
+            },
+            "type": "array"
+          },
+          "steps": {
+            "description": "Its steps, when the call asked for this one script.",
+            "items": {
+              "$ref": "#/$defs/ScriptStep"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "parameters",
+          "commands"
+        ],
+        "type": "object"
+      },
+      "ScriptParameter": {
+        "additionalProperties": false,
+        "description": "A value a run of a script may give.",
+        "properties": {
+          "default": {
+            "description": "The value of a run that gives none: a number, a text, or true or false. A run's own\nvalue is of the same kind."
+          },
+          "description": {
+            "description": "What it sets.",
+            "type": "string"
+          },
+          "name": {
+            "description": "The name the steps' expressions use it by: a lowercase letter, then lowercase letters,\ndigits or `_`. A length ends in `_mm`, an angle in `_deg`.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "default"
+        ],
+        "type": "object"
+      },
+      "ScriptStep": {
+        "additionalProperties": false,
+        "description": "One command of a script.",
+        "properties": {
+          "bind": {
+            "description": "The name later steps refer to this step's output by.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "command": {
+            "description": "The command's name.",
+            "type": "string"
+          },
+          "each": {
+            "additionalProperties": true,
+            "description": "Runs the command once per item of an earlier step's list, as a `batch` step's `each`\ndoes: `{\"material\": \"$made.*.material\"}`. Give this or `repeat`.",
+            "type": "object"
+          },
+          "params": {
+            "description": "Its parameters, as its own schema describes them. A string that starts with `=` is an\nexpression over the script's parameters (`\"=width_mm / 2\"`); `==` starts a string with a\nliteral `=`. `$step.field` takes an earlier step's output, by its `bind` name."
+          },
+          "repeat": {
+            "description": "An expression without its `=`, such as `count`: the command runs this many times, with\n`i` in `params` counting up from 0 (`\"=i * spacing_mm\"`). The step's output is then the\nlist of the runs' outputs.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "when": {
+            "description": "An expression without its `=`, such as `count > 3`: the step runs only when it is true.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "command"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The scripts a project keeps.",
+    "properties": {
+      "scripts": {
+        "description": "The scripts, by name.",
+        "items": {
+          "$ref": "#/$defs/ListedScript"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "scripts"
+    ],
+    "title": "ScriptsOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "List the scripts saved in the project, each with what it does, the values a run may give\nand the commands it runs. Name one to read its steps too.",
+    "properties": {
+      "script": {
+        "default": null,
+        "description": "The name of one script, to answer with its steps.",
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "title": "ListScriptsParams",
+    "type": "object"
+  }
+}

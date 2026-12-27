@@ -1,0 +1,223 @@
+{
+  "category": "file",
+  "description": "Change which representation of an imported asset the viewport shows, rebuilding it from\nthe original kept in the project. Final rendering and export always use the original.",
+  "effects": [
+    "modify",
+    "expensive"
+  ],
+  "name": "set_asset_representation",
+  "output_schema": {
+    "$defs": {
+      "AssetId": {
+        "description": "Id of a asset (`asset_` followed by 26 Crockford base32 characters).",
+        "pattern": "^asset_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "Representation": {
+        "description": "Which representation of an asset the viewport shows (ADR 05-08 §3). The final render and\nexport use the original whatever is chosen here.",
+        "oneOf": [
+          {
+            "description": "Every triangle of the original.",
+            "properties": {
+              "kind": {
+                "const": "original",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "A simplified copy with about `target_ratio` of the original's triangles (ADR 05-05).",
+            "properties": {
+              "kind": {
+                "const": "decimated",
+                "type": "string"
+              },
+              "target_ratio": {
+                "description": "The share of triangles kept, above 0 and below 1.",
+                "format": "double",
+                "type": "number"
+              }
+            },
+            "required": [
+              "kind",
+              "target_ratio"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "The original's bounding box (ADR 05-07).",
+            "properties": {
+              "kind": {
+                "const": "proxy",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "The original's triangles and a chain of coarser levels over the same vertices, with\nabout half, a quarter and a tenth of them (ADR 05-05 decision 2). The viewport draws\neach placement at the coarsest level whose geometric error covers under a pixel.",
+            "properties": {
+              "kind": {
+                "const": "levels",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Three upright cards crossing at the asset's centre, each showing the asset seen\nside-on, for vegetation and people at a distance (ADR 05-07 \"What A3.5b builds\").",
+            "properties": {
+              "kind": {
+                "const": "impostor",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The asset and what it shows now.",
+    "properties": {
+      "asset": {
+        "$ref": "#/$defs/AssetId",
+        "description": "The asset."
+      },
+      "representation": {
+        "$ref": "#/$defs/Representation",
+        "description": "What the viewport shows."
+      },
+      "viewport_triangles": {
+        "description": "Triangles the viewport draws for it; for levels of detail, at the finest level.",
+        "format": "uint64",
+        "minimum": 0,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "asset",
+      "representation",
+      "viewport_triangles"
+    ],
+    "title": "SetAssetRepresentationOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "AssetId": {
+        "description": "A asset: its id (`asset_…`), its handle (`asset-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "Representation": {
+        "description": "Which representation of an asset the viewport shows (ADR 05-08 §3). The final render and\nexport use the original whatever is chosen here.",
+        "oneOf": [
+          {
+            "description": "Every triangle of the original.",
+            "properties": {
+              "kind": {
+                "const": "original",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "A simplified copy with about `target_ratio` of the original's triangles (ADR 05-05).",
+            "properties": {
+              "kind": {
+                "const": "decimated",
+                "type": "string"
+              },
+              "target_ratio": {
+                "description": "The share of triangles kept, above 0 and below 1.",
+                "format": "double",
+                "type": "number"
+              }
+            },
+            "required": [
+              "kind",
+              "target_ratio"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "The original's bounding box (ADR 05-07).",
+            "properties": {
+              "kind": {
+                "const": "proxy",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "The original's triangles and a chain of coarser levels over the same vertices, with\nabout half, a quarter and a tenth of them (ADR 05-05 decision 2). The viewport draws\neach placement at the coarsest level whose geometric error covers under a pixel.",
+            "properties": {
+              "kind": {
+                "const": "levels",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Three upright cards crossing at the asset's centre, each showing the asset seen\nside-on, for vegetation and people at a distance (ADR 05-07 \"What A3.5b builds\").",
+            "properties": {
+              "kind": {
+                "const": "impostor",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Change which representation of an imported asset the viewport shows, rebuilding it from\nthe original kept in the project. Final rendering and export always use the original.",
+    "properties": {
+      "asset": {
+        "$ref": "#/$defs/AssetId",
+        "description": "The asset."
+      },
+      "representation": {
+        "$ref": "#/$defs/Representation",
+        "description": "What the viewport shows."
+      }
+    },
+    "required": [
+      "asset",
+      "representation"
+    ],
+    "title": "SetAssetRepresentationParams",
+    "type": "object"
+  }
+}

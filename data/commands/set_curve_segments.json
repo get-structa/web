@@ -1,0 +1,103 @@
+{
+  "category": "geometry",
+  "description": "Change how many straight edges an arc or a circle is drawn with, keeping its radius, its\nends and its paint: a coarse cylinder becomes a finer one, or a fine one lighter. The\nsmooth sides pushed or pulled from the curve and the curves at their far ends change with\nit. A curve that was cut, or that other geometry is joined to between its ends, is\nrefused.",
+  "effects": [
+    "modify"
+  ],
+  "name": "set_curve_segments",
+  "output_schema": {
+    "$defs": {
+      "DefinitionId": {
+        "description": "Id of a def (`def_` followed by 26 Crockford base32 characters).",
+        "pattern": "^def_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "InstanceId": {
+        "description": "Id of a inst (`inst_` followed by 26 Crockford base32 characters).",
+        "pattern": "^inst_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "What `set_curve_segments` changed.",
+    "properties": {
+      "curves": {
+        "description": "How many curves changed: 2 for a cylinder, its two circles.",
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "definition": {
+        "$ref": "#/$defs/DefinitionId",
+        "description": "The definition whose geometry changed, which every copy shares."
+      },
+      "faces": {
+        "description": "The number of faces in the definition now.",
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "instance": {
+        "$ref": "#/$defs/InstanceId",
+        "description": "The instance named."
+      }
+    },
+    "required": [
+      "instance",
+      "definition",
+      "curves",
+      "faces"
+    ],
+    "title": "SetCurveSegmentsOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "InstanceId": {
+        "description": "A instance: its id (`inst_…`), its handle (`instance-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Change how many straight edges an arc or a circle is drawn with, keeping its radius, its\nends and its paint: a coarse cylinder becomes a finer one, or a fine one lighter. The\nsmooth sides pushed or pulled from the curve and the curves at their far ends change with\nit. A curve that was cut, or that other geometry is joined to between its ends, is\nrefused.",
+    "properties": {
+      "instance": {
+        "$ref": "#/$defs/InstanceId",
+        "description": "The instance the curve is in."
+      },
+      "point_mm": {
+        "description": "A point on one of the curve's edges, or on a smooth side swept from it, in model\ncoordinates.",
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 3,
+        "minItems": 3,
+        "type": "array"
+      },
+      "segments": {
+        "description": "The number of straight edges the curve is drawn with, at least 3 for a circle.",
+        "format": "uint32",
+        "maximum": 10000,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "within": {
+        "description": "The instances it sits inside, outermost first, when it is nested in a group or\ncomponent; empty for a top-level instance. The point stays in model coordinates.",
+        "items": {
+          "$ref": "#/$defs/InstanceId"
+        },
+        "maxItems": 64,
+        "type": "array"
+      }
+    },
+    "required": [
+      "instance",
+      "point_mm",
+      "segments"
+    ],
+    "title": "SetCurveSegmentsParams",
+    "type": "object"
+  }
+}

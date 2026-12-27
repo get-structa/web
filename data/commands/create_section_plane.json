@@ -1,0 +1,79 @@
+{
+  "category": "view",
+  "description": "Create a section plane through a point, keeping the side its normal points to; by default\nit cuts the view at once, in place of any other. A plan cut 1.2 m above the ground keeping\nwhat is below is `{\"point_mm\": [0, 0, 1200], \"normal\": [0, 0, -1]}`.",
+  "effects": [
+    "modify"
+  ],
+  "name": "create_section_plane",
+  "output_schema": {
+    "$defs": {
+      "SectionId": {
+        "description": "Id of a sec (`sec_` followed by 26 Crockford base32 characters).",
+        "pattern": "^sec_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The section plane a command created.",
+    "properties": {
+      "name": {
+        "description": "Its name.",
+        "type": "string"
+      },
+      "section_plane": {
+        "$ref": "#/$defs/SectionId",
+        "description": "The section plane."
+      }
+    },
+    "required": [
+      "section_plane",
+      "name"
+    ],
+    "title": "SectionOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Create a section plane through a point, keeping the side its normal points to; by default\nit cuts the view at once, in place of any other. A plan cut 1.2 m above the ground keeping\nwhat is below is `{\"point_mm\": [0, 0, 1200], \"normal\": [0, 0, -1]}`.",
+    "properties": {
+      "active": {
+        "default": true,
+        "description": "Whether it cuts the view now, turning any other off. Default true.",
+        "type": "boolean"
+      },
+      "name": {
+        "default": null,
+        "description": "Its name, unique among section planes. Default `Section` and the next free number.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "normal": {
+        "description": "The direction of what is kept, any length but zero.",
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 3,
+        "minItems": 3,
+        "type": "array"
+      },
+      "point_mm": {
+        "description": "A point on the plane, in model millimetres.",
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 3,
+        "minItems": 3,
+        "type": "array"
+      }
+    },
+    "required": [
+      "point_mm",
+      "normal"
+    ],
+    "title": "CreateSectionPlaneParams",
+    "type": "object"
+  }
+}

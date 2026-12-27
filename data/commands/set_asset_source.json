@@ -1,0 +1,203 @@
+{
+  "category": "file",
+  "description": "Read an imported OBJ or STL file again in other units or with another axis up, when it came in at\nthe wrong size or lying on its side: those files do not say either. The original kept in the\nproject is decoded again, so the file itself is not needed, and every copy changes with\nit. Copies keep their place: their origin is the file's origin.",
+  "effects": [
+    "modify",
+    "expensive"
+  ],
+  "name": "set_asset_source",
+  "output_schema": {
+    "$defs": {
+      "AssetId": {
+        "description": "Id of a asset (`asset_` followed by 26 Crockford base32 characters).",
+        "pattern": "^asset_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "SourceFrame": {
+        "additionalProperties": false,
+        "description": "How a file's numbers are read: the length of its unit and which of its axes points up.",
+        "properties": {
+          "unit": {
+            "$ref": "#/$defs/SourceUnit",
+            "default": "metre",
+            "description": "The length of one unit. Default `metre`."
+          },
+          "up": {
+            "$ref": "#/$defs/UpAxis",
+            "default": "y",
+            "description": "The axis that points up. Default `y`."
+          }
+        },
+        "required": [
+          "unit",
+          "up"
+        ],
+        "type": "object"
+      },
+      "SourceUnit": {
+        "description": "The length one unit of a file's numbers stands for.",
+        "oneOf": [
+          {
+            "const": "millimetre",
+            "description": "Millimetres.",
+            "type": "string"
+          },
+          {
+            "const": "centimetre",
+            "description": "Centimetres.",
+            "type": "string"
+          },
+          {
+            "const": "metre",
+            "description": "Metres.",
+            "type": "string"
+          },
+          {
+            "const": "inch",
+            "description": "Inches of 25.4 mm.",
+            "type": "string"
+          },
+          {
+            "const": "foot",
+            "description": "Feet of 304.8 mm.",
+            "type": "string"
+          }
+        ]
+      },
+      "UpAxis": {
+        "description": "The axis that points up in a file.",
+        "oneOf": [
+          {
+            "const": "y",
+            "description": "The y axis, as glTF and most OBJ exporters write.",
+            "type": "string"
+          },
+          {
+            "const": "z",
+            "description": "The z axis, as Structa and most CAD programs use.",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The asset and its new size.",
+    "properties": {
+      "asset": {
+        "$ref": "#/$defs/AssetId",
+        "description": "The asset."
+      },
+      "size_mm": {
+        "description": "The asset's size along x, y and z in millimetres, before its copies' own scale.",
+        "items": {
+          "format": "double",
+          "type": "number"
+        },
+        "maxItems": 3,
+        "minItems": 3,
+        "type": "array"
+      },
+      "source": {
+        "$ref": "#/$defs/SourceFrame",
+        "description": "What the file is read as now."
+      }
+    },
+    "required": [
+      "asset",
+      "source",
+      "size_mm"
+    ],
+    "title": "SetAssetSourceOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "AssetId": {
+        "description": "A asset: its id (`asset_…`), its handle (`asset-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "SourceFrame": {
+        "additionalProperties": false,
+        "description": "How a file's numbers are read: the length of its unit and which of its axes points up.",
+        "properties": {
+          "unit": {
+            "$ref": "#/$defs/SourceUnit",
+            "default": "metre",
+            "description": "The length of one unit. Default `metre`."
+          },
+          "up": {
+            "$ref": "#/$defs/UpAxis",
+            "default": "y",
+            "description": "The axis that points up. Default `y`."
+          }
+        },
+        "type": "object"
+      },
+      "SourceUnit": {
+        "description": "The length one unit of a file's numbers stands for.",
+        "oneOf": [
+          {
+            "const": "millimetre",
+            "description": "Millimetres.",
+            "type": "string"
+          },
+          {
+            "const": "centimetre",
+            "description": "Centimetres.",
+            "type": "string"
+          },
+          {
+            "const": "metre",
+            "description": "Metres.",
+            "type": "string"
+          },
+          {
+            "const": "inch",
+            "description": "Inches of 25.4 mm.",
+            "type": "string"
+          },
+          {
+            "const": "foot",
+            "description": "Feet of 304.8 mm.",
+            "type": "string"
+          }
+        ]
+      },
+      "UpAxis": {
+        "description": "The axis that points up in a file.",
+        "oneOf": [
+          {
+            "const": "y",
+            "description": "The y axis, as glTF and most OBJ exporters write.",
+            "type": "string"
+          },
+          {
+            "const": "z",
+            "description": "The z axis, as Structa and most CAD programs use.",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Read an imported OBJ or STL file again in other units or with another axis up, when it came in at\nthe wrong size or lying on its side: those files do not say either. The original kept in the\nproject is decoded again, so the file itself is not needed, and every copy changes with\nit. Copies keep their place: their origin is the file's origin.",
+    "properties": {
+      "asset": {
+        "$ref": "#/$defs/AssetId",
+        "description": "The asset."
+      },
+      "source": {
+        "$ref": "#/$defs/SourceFrame",
+        "description": "What to read the file's numbers as."
+      }
+    },
+    "required": [
+      "asset",
+      "source"
+    ],
+    "title": "SetAssetSourceParams",
+    "type": "object"
+  }
+}

@@ -1,0 +1,174 @@
+{
+  "category": "render",
+  "description": "Say what a picture in the project shows, by name: the kinds of surface, the materials\nand the objects in its view, each with its share of the picture, and with `at_px` what is\nat one pixel. These are the labels a `refine_visualisation` mask of kind `labels` takes,\nso an edit names its part exactly instead of guessing pixels.",
+  "effects": [
+    "read",
+    "expensive"
+  ],
+  "limits": [
+    "It names what the model has in the view; things an image model painted (a tree, a person) are not recognised yet and need a box or a drawn shape."
+  ],
+  "name": "inspect_visualisation",
+  "output_schema": {
+    "$defs": {
+      "MaskColour": {
+        "description": "One colour of a mask, and what it stands for.",
+        "properties": {
+          "colour": {
+            "description": "The colour, `#rrggbb`.",
+            "type": "string"
+          },
+          "coverage": {
+            "description": "The share of the image's pixels it covers, 0 to 1.",
+            "format": "double",
+            "type": "number"
+          },
+          "label": {
+            "description": "What it stands for: an ADE20K class such as `wall`, a material's name, or an\nobject's id.",
+            "type": "string"
+          },
+          "material": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/MaterialId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The material, in the `material` mask; none for the sky, the ground and surfaces\nwithout a material."
+          }
+        },
+        "required": [
+          "colour",
+          "label",
+          "coverage"
+        ],
+        "type": "object"
+      },
+      "MaterialId": {
+        "description": "Id of a mat (`mat_` followed by 26 Crockford base32 characters).",
+        "pattern": "^mat_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "Spot": {
+        "description": "What one pixel of a view shows.",
+        "properties": {
+          "material": {
+            "description": "Its material, as the `material` guide labels it.",
+            "type": "string"
+          },
+          "object": {
+            "description": "The object's id; none on the sky and the ground.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "semantic": {
+            "description": "What the surface is, as the `semantic` guide labels it, for example `wall`.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "semantic",
+          "material"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "What a picture shows.",
+    "properties": {
+      "at": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/Spot"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "What is at the pixel asked about."
+      },
+      "materials": {
+        "description": "The materials in view, most of the picture first.",
+        "items": {
+          "$ref": "#/$defs/MaskColour"
+        },
+        "type": "array"
+      },
+      "objects": {
+        "description": "The objects in view, each labelled with its id, most of the picture first.",
+        "items": {
+          "$ref": "#/$defs/MaskColour"
+        },
+        "type": "array"
+      },
+      "semantic": {
+        "description": "What each surface is (wall, floor, sky, …), most of the picture first.",
+        "items": {
+          "$ref": "#/$defs/MaskColour"
+        },
+        "type": "array"
+      },
+      "size_px": {
+        "description": "The picture's width and height in pixels.",
+        "items": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": "array"
+      }
+    },
+    "required": [
+      "size_px",
+      "semantic",
+      "materials",
+      "objects"
+    ],
+    "title": "InspectVisualisationOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "VisualisationId": {
+        "description": "A visualisation: its id (`vis_…`), its handle (`visualisation-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Say what a picture in the project shows, by name: the kinds of surface, the materials\nand the objects in its view, each with its share of the picture, and with `at_px` what is\nat one pixel. These are the labels a `refine_visualisation` mask of kind `labels` takes,\nso an edit names its part exactly instead of guessing pixels.",
+    "properties": {
+      "at_px": {
+        "default": null,
+        "description": "A pixel to name, from the picture's top left corner.",
+        "items": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "visualisation": {
+        "$ref": "#/$defs/VisualisationId",
+        "description": "The picture, as `list_visualisations` returns it."
+      }
+    },
+    "required": [
+      "visualisation"
+    ],
+    "title": "InspectVisualisationParams",
+    "type": "object"
+  }
+}

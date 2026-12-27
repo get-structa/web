@@ -1,0 +1,484 @@
+{
+  "category": "view",
+  "description": "Rename, renumber, resize or turn a sheet, or change its title block, the schedules on it,\nits revisions or its frame; what is not given stays. `{\"sheet\": \"sheet-1\", \"title_block\": {\"revision\": \"B\"}}`\nchanges the revision only. Views and schedules placed at a point that no longer fits on\nsmaller paper are refused.",
+  "effects": [
+    "modify"
+  ],
+  "name": "update_sheet",
+  "output_schema": {
+    "$defs": {
+      "SheetId": {
+        "description": "Id of a sht (`sht_` followed by 26 Crockford base32 characters).",
+        "pattern": "^sht_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The sheet a command made or changed.",
+    "properties": {
+      "name": {
+        "description": "Its name.",
+        "type": "string"
+      },
+      "number": {
+        "description": "Its number.",
+        "type": "string"
+      },
+      "sheet": {
+        "$ref": "#/$defs/SheetId",
+        "description": "The sheet."
+      }
+    },
+    "required": [
+      "sheet",
+      "name",
+      "number"
+    ],
+    "title": "SheetOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "Align": {
+        "description": "How a title block's text stands on its point.",
+        "oneOf": [
+          {
+            "const": "centre",
+            "description": "Its middle is on the point.",
+            "type": "string"
+          },
+          {
+            "const": "left",
+            "description": "It starts at the point.",
+            "type": "string"
+          }
+        ]
+      },
+      "FrameLine": {
+        "additionalProperties": false,
+        "description": "A line of a title block.",
+        "properties": {
+          "from_mm": {
+            "description": "Its start, in millimetres from the title block's bottom left corner.",
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "to_mm": {
+            "description": "Its end.",
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          }
+        },
+        "required": [
+          "from_mm",
+          "to_mm"
+        ],
+        "type": "object"
+      },
+      "FrameText": {
+        "additionalProperties": false,
+        "description": "A text of a title block.",
+        "properties": {
+          "align": {
+            "$ref": "#/$defs/Align",
+            "default": "centre",
+            "description": "`centre` (the default) or `left`."
+          },
+          "at_mm": {
+            "description": "Where its baseline starts, or its middle when centred, in millimetres from the title\nblock's bottom left corner.",
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "height_mm": {
+            "description": "The height of its capitals in millimetres.",
+            "format": "double",
+            "type": "number"
+          },
+          "text": {
+            "description": "What it says. `{project}`, `{client}`, `{name}`, `{number}`, `{scale}`, `{date}`,\n`{drawn_by}`, `{checked_by}` and `{revision}` are filled in from the sheet; the rest,\nsuch as a label or the studio's name and address, is written as it is.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "at_mm",
+          "height_mm"
+        ],
+        "type": "object"
+      },
+      "LevelId": {
+        "description": "A level: its id (`level_…`), its handle (`level-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "Orientation": {
+        "description": "Which way a sheet's paper is turned.",
+        "oneOf": [
+          {
+            "const": "landscape",
+            "description": "Wider than tall.",
+            "type": "string"
+          },
+          {
+            "const": "portrait",
+            "description": "Taller than wide.",
+            "type": "string"
+          }
+        ]
+      },
+      "PaperSize": {
+        "description": "An ISO 216 paper size.",
+        "oneOf": [
+          {
+            "const": "a4",
+            "description": "210 × 297 mm.",
+            "type": "string"
+          },
+          {
+            "const": "a3",
+            "description": "297 × 420 mm.",
+            "type": "string"
+          },
+          {
+            "const": "a2",
+            "description": "420 × 594 mm.",
+            "type": "string"
+          },
+          {
+            "const": "a1",
+            "description": "594 × 841 mm.",
+            "type": "string"
+          },
+          {
+            "const": "a0",
+            "description": "841 × 1189 mm.",
+            "type": "string"
+          }
+        ]
+      },
+      "Revision": {
+        "additionalProperties": false,
+        "description": "A revision of a sheet: what changed since the last issue, marked by clouds on the paper\nand listed over the title block (ADR 04-12 \"Revisions\").",
+        "properties": {
+          "clouds_mm": {
+            "default": [],
+            "description": "The clouds round what changed, each a rectangle's lowest and highest corner in\nmillimetres from the paper's bottom left corner.",
+            "items": {
+              "items": {
+                "items": {
+                  "format": "double",
+                  "type": "number"
+                },
+                "maxItems": 2,
+                "minItems": 2,
+                "type": "array"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "date": {
+            "default": "",
+            "description": "Its date as it should be written.",
+            "type": "string"
+          },
+          "mark": {
+            "description": "Its mark, written in the triangle beside each cloud: \"A\", \"P2\".",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "description": "What changed: \"Bathroom door widened\".",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mark"
+        ],
+        "type": "object"
+      },
+      "ScheduleKind": {
+        "description": "What a schedule lists.",
+        "oneOf": [
+          {
+            "const": "rooms",
+            "description": "The rooms, with their areas and finishes.",
+            "type": "string"
+          },
+          {
+            "const": "doors",
+            "description": "The doors, with their sizes and the way they open.",
+            "type": "string"
+          },
+          {
+            "const": "windows",
+            "description": "The windows, skylights included, with their sizes.",
+            "type": "string"
+          }
+        ]
+      },
+      "SheetFrame": {
+        "additionalProperties": false,
+        "description": "A sheet's border and title block.",
+        "properties": {
+          "block_mm": {
+            "description": "The title block's width and height in millimetres; it stands in the border's bottom\nright corner.",
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "border_mm": {
+            "description": "The border's distance from the paper's left, bottom, right and top edges, in\nmillimetres.",
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 4,
+            "minItems": 4,
+            "type": "array"
+          },
+          "lines": {
+            "default": [],
+            "description": "The lines inside the title block; its outline is drawn without them.",
+            "items": {
+              "$ref": "#/$defs/FrameLine"
+            },
+            "type": "array"
+          },
+          "texts": {
+            "default": [],
+            "description": "The title block's texts.",
+            "items": {
+              "$ref": "#/$defs/FrameText"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "border_mm",
+          "block_mm"
+        ],
+        "type": "object"
+      },
+      "SheetId": {
+        "description": "A sheet: its id (`sht_…`), its handle (`sheet-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "SheetSchedule": {
+        "additionalProperties": false,
+        "description": "A schedule written on a sheet as a table (ADR 04-12 \"Schedules\"), made from the model each\ntime the sheet is drawn.",
+        "properties": {
+          "at_mm": {
+            "description": "Where the middle of the table sits, in millimetres from the paper's bottom left\ncorner; none places it in the next free place, after the views.",
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "level": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/LevelId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Only what is on this level; none lists every level."
+          },
+          "schedule": {
+            "$ref": "#/$defs/ScheduleKind",
+            "description": "What it lists: `rooms`, `doors` or `windows`."
+          }
+        },
+        "required": [
+          "schedule"
+        ],
+        "type": "object"
+      },
+      "TitleBlockChange": {
+        "additionalProperties": false,
+        "description": "The title block fields to change; what is not given stays, and an empty string blanks a\nfield.",
+        "properties": {
+          "checked_by": {
+            "default": null,
+            "description": "Who checked them.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "client": {
+            "default": null,
+            "description": "Who the drawings are for.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "date": {
+            "default": null,
+            "description": "The issue date as it should be written.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "drawn_by": {
+            "default": null,
+            "description": "Who drew them.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "project": {
+            "default": null,
+            "description": "The project's title; empty writes the project's name.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "revision": {
+            "default": null,
+            "description": "The revision.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Rename, renumber, resize or turn a sheet, or change its title block, the schedules on it,\nits revisions or its frame; what is not given stays. `{\"sheet\": \"sheet-1\", \"title_block\": {\"revision\": \"B\"}}`\nchanges the revision only. Views and schedules placed at a point that no longer fits on\nsmaller paper are refused.",
+    "properties": {
+      "frame": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/SheetFrame"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "Its own border and title block: lines and texts in millimetres from the block's bottom\nleft corner, with fields such as `{number}` filled in; `null` takes the standard one\nagain. `save_sheet_template` keeps it in a file for other projects."
+      },
+      "name": {
+        "default": null,
+        "description": "Its new title.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "number": {
+        "default": null,
+        "description": "Its new number, unique.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "orientation": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/Orientation"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "Which way its paper is turned now."
+      },
+      "paper": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/PaperSize"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "Its new paper size."
+      },
+      "revisions": {
+        "default": null,
+        "description": "Its revisions, oldest first, in place of those it has; `[]` takes them off.\n`[{\"mark\": \"A\", \"note\": \"Door widened\", \"date\": \"2026-12-26\", \"clouds_mm\": [[[100, 120],\n[140, 150]]]}]` draws a cloud round the change and lists it over the title block.",
+        "items": {
+          "$ref": "#/$defs/Revision"
+        },
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "schedules": {
+        "default": null,
+        "description": "The schedules written on it as tables, in place of those it has; `[]` takes them off.\n`[{\"schedule\": \"doors\"}]` writes the door schedule in the next free place.",
+        "items": {
+          "$ref": "#/$defs/SheetSchedule"
+        },
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "sheet": {
+        "$ref": "#/$defs/SheetId",
+        "description": "The sheet."
+      },
+      "title_block": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/TitleBlockChange"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "The title block fields to change."
+      }
+    },
+    "required": [
+      "sheet"
+    ],
+    "title": "UpdateSheetParams",
+    "type": "object"
+  }
+}

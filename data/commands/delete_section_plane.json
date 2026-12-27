@@ -1,0 +1,54 @@
+{
+  "category": "view",
+  "description": "Delete a section plane; the view is no longer cut by it.",
+  "effects": [
+    "modify",
+    "destructive"
+  ],
+  "name": "delete_section_plane",
+  "output_schema": {
+    "$defs": {
+      "SectionId": {
+        "description": "Id of a sec (`sec_` followed by 26 Crockford base32 characters).",
+        "pattern": "^sec_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The section plane a command deleted.",
+    "properties": {
+      "section_plane": {
+        "$ref": "#/$defs/SectionId",
+        "description": "The section plane deleted."
+      }
+    },
+    "required": [
+      "section_plane"
+    ],
+    "title": "DeletedSectionOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "SectionId": {
+        "description": "A section: its id (`sec_…`), its handle (`section-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Delete a section plane; the view is no longer cut by it.",
+    "properties": {
+      "section_plane": {
+        "$ref": "#/$defs/SectionId",
+        "description": "The section plane."
+      }
+    },
+    "required": [
+      "section_plane"
+    ],
+    "title": "DeleteSectionPlaneParams",
+    "type": "object"
+  }
+}

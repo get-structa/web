@@ -1,0 +1,325 @@
+{
+  "category": "view",
+  "description": "Save a drawing view: a floor plan cut above a level, an elevation looking one way or from\na line on the plan, or a section through a section plane, to a scale. It is a scene with a parallel camera framing\nthe whole model; applying it, or capturing it with `capture_view`, shows the view cut and\nits cuts filled with each building material's pattern at the scale. A 1:100 ground floor\nplan is `{\"name\": \"Ground floor\", \"view\": {\"kind\": {\"kind\": \"plan\", \"level\": \"lvl_…\"},\n\"scale\": 100}}`. A plan draws itself complete: walls cut by material, door swings, opening\nsizes, room names and areas, dimension chains and a north arrow, each placed clear of the\nothers. The wall a person faces in a room is an `elevation_line` between two points in the\nroom, left to right, with `depth_mm` set to reach that wall and no further; every plan\nmarks the line. Do not add labels, dimensions or symbols for these; add your own only for what it\nleaves out.",
+  "effects": [
+    "modify"
+  ],
+  "name": "create_drawing_view",
+  "output_schema": {
+    "$defs": {
+      "SceneId": {
+        "description": "Id of a scene (`scene_` followed by 26 Crockford base32 characters).",
+        "pattern": "^scene_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of commands that create or change one scene.",
+    "properties": {
+      "scene": {
+        "$ref": "#/$defs/SceneId",
+        "description": "The scene created or changed."
+      }
+    },
+    "required": [
+      "scene"
+    ],
+    "title": "SceneOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "Compass": {
+        "description": "A compass direction: north is +Y, east +X.",
+        "oneOf": [
+          {
+            "const": "north",
+            "description": "Towards +Y.",
+            "type": "string"
+          },
+          {
+            "const": "east",
+            "description": "Towards +X.",
+            "type": "string"
+          },
+          {
+            "const": "south",
+            "description": "Towards -Y.",
+            "type": "string"
+          },
+          {
+            "const": "west",
+            "description": "Towards -X.",
+            "type": "string"
+          }
+        ]
+      },
+      "Crop": {
+        "additionalProperties": false,
+        "description": "The rectangle of the model a drawing view draws (ADR 04-12 \"Part plans\"): two opposite\ncorners in millimetres along the view's right and up axes, measured from the model's\norigin. For a plan these are model x and y; for an elevation or a section, the distance\nalong the view and the height.",
+        "properties": {
+          "max_mm": {
+            "description": "The corner with the greater right and up.",
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "min_mm": {
+            "description": "The corner with the lesser right and up.",
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          }
+        },
+        "required": [
+          "min_mm",
+          "max_mm"
+        ],
+        "type": "object"
+      },
+      "Detail": {
+        "description": "How much of an element a generator builds: a choice of what to model, made per use, not a\nsimplified mesh of one model (rule X10; ADR 02-06 \"Generator detail\").",
+        "oneOf": [
+          {
+            "const": "coarse",
+            "description": "Massing: round profiles with 12 sides, and doors without their leaves.",
+            "type": "string"
+          },
+          {
+            "const": "medium",
+            "description": "The default: round profiles with 24 sides, doors with their leaves.",
+            "type": "string"
+          },
+          {
+            "const": "fine",
+            "description": "Round profiles with 48 sides, and windows with a pane of glazing.",
+            "type": "string"
+          }
+        ]
+      },
+      "DrawingKind": {
+        "description": "Which drawing a view is.",
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "description": "A floor plan: a horizontal cut above a level, looking down.",
+            "properties": {
+              "cut_height_mm": {
+                "default": 1200.0,
+                "description": "How high above the level the cut is, in millimetres. Default 1200.",
+                "format": "double",
+                "maximum": 100000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              "kind": {
+                "const": "plan",
+                "type": "string"
+              },
+              "level": {
+                "$ref": "#/$defs/LevelId",
+                "description": "The level the plan is of."
+              }
+            },
+            "required": [
+              "kind",
+              "level"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "An elevation: the model seen from outside, looking one way, uncut.",
+            "properties": {
+              "kind": {
+                "const": "elevation",
+                "type": "string"
+              },
+              "looking": {
+                "$ref": "#/$defs/Compass",
+                "description": "The way the view looks: `north` looks north and shows the south faces."
+              }
+            },
+            "required": [
+              "kind",
+              "looking"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "An elevation from a line drawn on the plan, looking square to it, in any direction:\nthe view starts at the line, is as wide as the line and cuts what the line crosses, so\na line inside a room gives the elevation of one of its walls.",
+            "properties": {
+              "from_mm": {
+                "description": "The line's end at the left of the drawing, as model x and y in millimetres.",
+                "items": {
+                  "format": "double",
+                  "type": "number"
+                },
+                "maxItems": 2,
+                "minItems": 2,
+                "type": "array"
+              },
+              "kind": {
+                "const": "elevation_line",
+                "type": "string"
+              },
+              "to_mm": {
+                "description": "Its end at the right of the drawing. The view looks to the left of the way from\n`from_mm` to here: a line from west to east looks north.",
+                "items": {
+                  "format": "double",
+                  "type": "number"
+                },
+                "maxItems": 2,
+                "minItems": 2,
+                "type": "array"
+              }
+            },
+            "required": [
+              "kind",
+              "from_mm",
+              "to_mm"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "A section: the model cut by a section plane, looking along its normal.",
+            "properties": {
+              "kind": {
+                "const": "section",
+                "type": "string"
+              },
+              "section": {
+                "$ref": "#/$defs/SectionId",
+                "description": "The section plane that cuts it."
+              }
+            },
+            "required": [
+              "kind",
+              "section"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "DrawingView": {
+        "additionalProperties": false,
+        "description": "A drawing view: a view of the model to a scale, seen in parallel projection (ADR 04-12\n§2).",
+        "properties": {
+          "crop": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Crop"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The part of the model the view draws, for a plan of one room or a detail; omitted,\nall of it."
+          },
+          "depth_mm": {
+            "description": "How far the view shows past its cut, in millimetres: down from a plan's cut, or ahead\nof a section plane or an elevation's line. Omitted, a plan shows what reaches its\nlevel's floor and the others show all there is. An elevation by the compass has no cut\nto measure from and takes none.",
+            "format": "double",
+            "maximum": 1000000.0,
+            "minimum": 1.0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Detail"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How much detail elements show; omitted, the scale's ([`Detail::for_scale`])."
+          },
+          "dimension_chains": {
+            "description": "Whether a plan dimensions the building it cuts: chains outside its walls of the\nopenings, the rooms and the overall size, measured each time it is drawn, leaving out\nwhat a dimension of the view's own measures already. `create_drawing_view` turns it\non for a plan of the whole building when omitted; older files load without.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "kind": {
+            "$ref": "#/$defs/DrawingKind",
+            "description": "Which drawing it is and where it cuts."
+          },
+          "label_rooms": {
+            "default": true,
+            "description": "Whether a plan writes the name and area of each room on its level that has no room\nlabel of its own (`create_room_label`), placed clear of other text. Default true.",
+            "type": "boolean"
+          },
+          "north_arrow": {
+            "description": "Whether a plan draws a north arrow, to the project's true north.\n`create_drawing_view` turns it on for a plan when omitted; older files load without.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "scale": {
+            "description": "The scale's denominator: 100 for 1:100.",
+            "format": "uint32",
+            "maximum": 10000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "show_swings": {
+            "default": true,
+            "description": "Whether a plan draws the swings of doors and the space each part that opens takes,\nsuch as a casement's arc or a drawer pulled out (ADR 02-06 \"Parts that open\"), so\none plan can show them and another leave them out. Default true.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind",
+          "scale"
+        ],
+        "type": "object"
+      },
+      "LevelId": {
+        "description": "A level: its id (`level_…`), its handle (`level-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "SectionId": {
+        "description": "A section: its id (`sec_…`), its handle (`section-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Save a drawing view: a floor plan cut above a level, an elevation looking one way or from\na line on the plan, or a section through a section plane, to a scale. It is a scene with a parallel camera framing\nthe whole model; applying it, or capturing it with `capture_view`, shows the view cut and\nits cuts filled with each building material's pattern at the scale. A 1:100 ground floor\nplan is `{\"name\": \"Ground floor\", \"view\": {\"kind\": {\"kind\": \"plan\", \"level\": \"lvl_…\"},\n\"scale\": 100}}`. A plan draws itself complete: walls cut by material, door swings, opening\nsizes, room names and areas, dimension chains and a north arrow, each placed clear of the\nothers. The wall a person faces in a room is an `elevation_line` between two points in the\nroom, left to right, with `depth_mm` set to reach that wall and no further; every plan\nmarks the line. Do not add labels, dimensions or symbols for these; add your own only for what it\nleaves out.",
+    "properties": {
+      "name": {
+        "description": "The view's name, unique among scenes, for example \"Ground floor plan\".",
+        "maxLength": 100,
+        "minLength": 1,
+        "type": "string"
+      },
+      "view": {
+        "$ref": "#/$defs/DrawingView",
+        "description": "Which drawing, its scale and its detail."
+      }
+    },
+    "required": [
+      "name",
+      "view"
+    ],
+    "title": "CreateDrawingViewParams",
+    "type": "object"
+  }
+}

@@ -1,0 +1,203 @@
+{
+  "category": "query",
+  "description": "List the imported assets in id order: each one's file, the representation the viewport\nshows (original, levels of detail, decimated, impostor cards or the bounding-box proxy),\nthe original's triangles against those shown, and the copies placing it. Use it to see why\nan import shows as a box or cards, and `set_asset_representation` to change that.",
+  "effects": [
+    "read"
+  ],
+  "name": "list_assets",
+  "output_schema": {
+    "$defs": {
+      "AssetId": {
+        "description": "Id of a asset (`asset_` followed by 26 Crockford base32 characters).",
+        "pattern": "^asset_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "AssetSummary": {
+        "description": "One imported asset.",
+        "properties": {
+          "asset": {
+            "$ref": "#/$defs/AssetId",
+            "description": "The asset."
+          },
+          "definition": {
+            "$ref": "#/$defs/DefinitionId",
+            "description": "The definition its copies place."
+          },
+          "file_bytes": {
+            "description": "The bytes of that file and the files it names, as the project keeps them.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "file_name": {
+            "description": "The file it was imported from, kept unchanged in the project.",
+            "type": "string"
+          },
+          "handle": {
+            "description": "Its short handle, such as `asset-1`, when it has one.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "instances": {
+            "description": "Every instance placing it, nested ones too, in id order.",
+            "items": {
+              "$ref": "#/$defs/InstanceId"
+            },
+            "type": "array"
+          },
+          "name": {
+            "description": "Its name, from the file.",
+            "type": "string"
+          },
+          "representation": {
+            "$ref": "#/$defs/Representation",
+            "description": "What the viewport shows. Final rendering and export always use the original."
+          },
+          "textures": {
+            "description": "Texture images in the original.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "triangles": {
+            "description": "Triangles in the original.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "viewport_triangles": {
+            "description": "Triangles the viewport draws for it; for levels of detail, at the finest level.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "asset",
+          "handle",
+          "name",
+          "file_name",
+          "file_bytes",
+          "representation",
+          "triangles",
+          "viewport_triangles",
+          "textures",
+          "definition",
+          "instances"
+        ],
+        "type": "object"
+      },
+      "DefinitionId": {
+        "description": "Id of a def (`def_` followed by 26 Crockford base32 characters).",
+        "pattern": "^def_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "InstanceId": {
+        "description": "Id of a inst (`inst_` followed by 26 Crockford base32 characters).",
+        "pattern": "^inst_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "Representation": {
+        "description": "Which representation of an asset the viewport shows (ADR 05-08 §3). The final render and\nexport use the original whatever is chosen here.",
+        "oneOf": [
+          {
+            "description": "Every triangle of the original.",
+            "properties": {
+              "kind": {
+                "const": "original",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "A simplified copy with about `target_ratio` of the original's triangles (ADR 05-05).",
+            "properties": {
+              "kind": {
+                "const": "decimated",
+                "type": "string"
+              },
+              "target_ratio": {
+                "description": "The share of triangles kept, above 0 and below 1.",
+                "format": "double",
+                "type": "number"
+              }
+            },
+            "required": [
+              "kind",
+              "target_ratio"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "The original's bounding box (ADR 05-07).",
+            "properties": {
+              "kind": {
+                "const": "proxy",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "The original's triangles and a chain of coarser levels over the same vertices, with\nabout half, a quarter and a tenth of them (ADR 05-05 decision 2). The viewport draws\neach placement at the coarsest level whose geometric error covers under a pixel.",
+            "properties": {
+              "kind": {
+                "const": "levels",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Three upright cards crossing at the asset's centre, each showing the asset seen\nside-on, for vegetation and people at a distance (ADR 05-07 \"What A3.5b builds\").",
+            "properties": {
+              "kind": {
+                "const": "impostor",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The imported assets.",
+    "properties": {
+      "assets": {
+        "description": "The assets, in id order.",
+        "items": {
+          "$ref": "#/$defs/AssetSummary"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "assets"
+    ],
+    "title": "ListAssetsOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "List the imported assets in id order: each one's file, the representation the viewport\nshows (original, levels of detail, decimated, impostor cards or the bounding-box proxy),\nthe original's triangles against those shown, and the copies placing it. Use it to see why\nan import shows as a box or cards, and `set_asset_representation` to change that.",
+    "title": "ListAssetsParams",
+    "type": "object"
+  }
+}

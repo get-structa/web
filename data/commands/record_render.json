@@ -1,0 +1,228 @@
+{
+  "category": "render",
+  "description": "Record a finished final render in the project's render history. The render job calls\nthis when it has written its image; it is one undo step.",
+  "effects": [
+    "modify"
+  ],
+  "name": "record_render",
+  "output_schema": {
+    "$defs": {
+      "RenderId": {
+        "description": "Id of a rnd (`rnd_` followed by 26 Crockford base32 characters).",
+        "pattern": "^rnd_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The recorded render, with what the render produced.",
+    "properties": {
+      "denoised": {
+        "description": "Whether the image was denoised.",
+        "type": "boolean"
+      },
+      "height_px": {
+        "description": "Image height in pixels.",
+        "format": "uint32",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "name": {
+        "description": "Its name, for example \"Render 3\".",
+        "type": "string"
+      },
+      "noise": {
+        "description": "How noisy the image was before any denoising: the typical error of a pixel relative\nto its brightness, 0.01 being 1 %. Absent below two samples.",
+        "format": "double",
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "path": {
+        "description": "The file written.",
+        "type": "string"
+      },
+      "render": {
+        "$ref": "#/$defs/RenderId",
+        "description": "The record in the render history."
+      },
+      "samples": {
+        "description": "Samples per pixel taken.",
+        "format": "uint32",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "triangles": {
+        "description": "Triangles in the rendered model.",
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "warning": {
+        "description": "Why the scene's own environment image did not light the render, which the sun and\nsky lit instead; absent when nothing was amiss.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "width_px": {
+        "description": "Image width in pixels.",
+        "format": "uint32",
+        "minimum": 0,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "render",
+      "name",
+      "path",
+      "width_px",
+      "height_px",
+      "samples",
+      "noise",
+      "triangles",
+      "denoised"
+    ],
+    "title": "RecordRenderOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "Device": {
+        "description": "The device a final render ran on (ADR 04-08 \"What GPU renders build\").",
+        "oneOf": [
+          {
+            "const": "cpu",
+            "description": "The CPU path tracer.",
+            "type": "string"
+          },
+          {
+            "const": "gpu",
+            "description": "The GPU path tracer, on a graphics card.",
+            "type": "string"
+          }
+        ]
+      },
+      "Quality": {
+        "description": "How finished a render must look, which sets the noise it stops at and the samples it\ntakes at most.",
+        "oneOf": [
+          {
+            "const": "draft",
+            "description": "A quick look: stops at 5 % noise, at most 256 samples.",
+            "type": "string"
+          },
+          {
+            "const": "presentation",
+            "description": "For showing: stops at 2 % noise, at most 2048 samples.",
+            "type": "string"
+          },
+          {
+            "const": "final",
+            "description": "For print and close study: stops at 1 % noise, at most 16 384 samples.",
+            "type": "string"
+          }
+        ]
+      },
+      "SceneId": {
+        "description": "A scene: its id (`scene_…`), its handle (`scene-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Record a finished final render in the project's render history. The render job calls\nthis when it has written its image; it is one undo step.",
+    "properties": {
+      "denoised": {
+        "description": "Whether the image was denoised.",
+        "type": "boolean"
+      },
+      "device": {
+        "$ref": "#/$defs/Device",
+        "default": "cpu",
+        "description": "The device it ran on. Default `\"cpu\"`."
+      },
+      "duration_ms": {
+        "description": "How long the render took from start to the written file, in milliseconds.",
+        "format": "uint64",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "height_px": {
+        "description": "The image's height in pixels.",
+        "format": "uint32",
+        "minimum": 1,
+        "type": "integer"
+      },
+      "noise": {
+        "default": null,
+        "description": "The noise left when it stopped, if it was estimated.",
+        "format": "double",
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "path": {
+        "description": "The image file it wrote.",
+        "maxLength": 4096,
+        "minLength": 1,
+        "type": "string"
+      },
+      "quality": {
+        "$ref": "#/$defs/Quality",
+        "description": "The quality preset it ran at."
+      },
+      "samples": {
+        "description": "The samples per pixel taken.",
+        "format": "uint32",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "scene": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/SceneId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "The saved scene rendered, if the render named one."
+      },
+      "triangles": {
+        "description": "The triangles of the rendered model.",
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "warning": {
+        "default": null,
+        "description": "Why the scene's own environment image did not light it, if it did not.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "width_px": {
+        "description": "The image's width in pixels.",
+        "format": "uint32",
+        "minimum": 1,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "quality",
+      "path",
+      "width_px",
+      "height_px",
+      "samples",
+      "triangles",
+      "denoised",
+      "duration_ms"
+    ],
+    "title": "RecordRenderParams",
+    "type": "object"
+  }
+}

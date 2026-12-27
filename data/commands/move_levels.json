@@ -1,0 +1,68 @@
+{
+  "category": "architecture",
+  "description": "Move several levels up or down by the same distance in one step, with everything on them:\nraising a whole building, or a storey and those above it. The elements are rebuilt once,\nwith every level already moved, so no step in between is checked; `update_level` on each\nlevel in turn would check each in-between state, where a wall may run into the slab of a\nlevel not yet moved.",
+  "effects": [
+    "modify"
+  ],
+  "name": "move_levels",
+  "output_schema": {
+    "$defs": {
+      "LevelId": {
+        "description": "Id of a level (`level_` followed by 26 Crockford base32 characters).",
+        "pattern": "^level_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The levels a command moved.",
+    "properties": {
+      "levels": {
+        "description": "The levels, in the order of the request.",
+        "items": {
+          "$ref": "#/$defs/LevelId"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "levels"
+    ],
+    "title": "LevelsOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "LevelId": {
+        "description": "A level: its id (`level_…`), its handle (`level-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Move several levels up or down by the same distance in one step, with everything on them:\nraising a whole building, or a storey and those above it. The elements are rebuilt once,\nwith every level already moved, so no step in between is checked; `update_level` on each\nlevel in turn would check each in-between state, where a wall may run into the slab of a\nlevel not yet moved.",
+    "properties": {
+      "by_mm": {
+        "description": "How far to move them, in millimetres: up when positive.",
+        "maximum": 100000.0,
+        "minimum": -100000.0,
+        "type": "number"
+      },
+      "levels": {
+        "description": "The levels to move, each once.",
+        "items": {
+          "$ref": "#/$defs/LevelId"
+        },
+        "maxItems": 1000,
+        "minItems": 1,
+        "type": "array"
+      }
+    },
+    "required": [
+      "levels",
+      "by_mm"
+    ],
+    "title": "MoveLevelsParams",
+    "type": "object"
+  }
+}

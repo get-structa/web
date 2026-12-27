@@ -1,0 +1,204 @@
+{
+  "category": "material",
+  "description": "Change a building material. Omitted fields stay as they are.",
+  "effects": [
+    "modify"
+  ],
+  "name": "update_building_material",
+  "output_schema": {
+    "$defs": {
+      "BuildingMaterialId": {
+        "description": "Id of a bmat (`bmat_` followed by 26 Crockford base32 characters).",
+        "pattern": "^bmat_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of commands that create or change one building material.",
+    "properties": {
+      "building_material": {
+        "$ref": "#/$defs/BuildingMaterialId",
+        "description": "The building material created or changed."
+      }
+    },
+    "required": [
+      "building_material"
+    ],
+    "title": "BuildingMaterialOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "BuildingMaterialId": {
+        "description": "A building material: its id (`bmat_…`), its handle (`building-material-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "CutPattern": {
+        "description": "How a section fills the cut face of a building material. A field the pattern lacks is\nrefused, not ignored.",
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "description": "No fill, only the outline.",
+            "properties": {
+              "pattern": {
+                "const": "empty",
+                "type": "string"
+              }
+            },
+            "required": [
+              "pattern"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "A solid fill, as for concrete in a small-scale plan.",
+            "properties": {
+              "pattern": {
+                "const": "solid",
+                "type": "string"
+              }
+            },
+            "required": [
+              "pattern"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Parallel lines, as for brick or masonry.",
+            "properties": {
+              "angle_deg": {
+                "description": "The lines' angle from the section's horizontal, in degrees.",
+                "type": "number"
+              },
+              "pattern": {
+                "const": "hatch",
+                "type": "string"
+              },
+              "spacing_mm": {
+                "description": "The distance between lines on paper, in millimetres.",
+                "type": "number"
+              }
+            },
+            "required": [
+              "pattern",
+              "angle_deg",
+              "spacing_mm"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Two sets of parallel lines at right angles, as for concrete or steel.",
+            "properties": {
+              "angle_deg": {
+                "description": "The first set's angle from the section's horizontal, in degrees.",
+                "type": "number"
+              },
+              "pattern": {
+                "const": "cross_hatch",
+                "type": "string"
+              },
+              "spacing_mm": {
+                "description": "The distance between lines on paper, in millimetres.",
+                "type": "number"
+              }
+            },
+            "required": [
+              "pattern",
+              "angle_deg",
+              "spacing_mm"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "The wavy line that marks soft insulation, sized to the layer's thickness.",
+            "properties": {
+              "pattern": {
+                "const": "insulation",
+                "type": "string"
+              }
+            },
+            "required": [
+              "pattern"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "MaterialId": {
+        "description": "A material: its id (`mat_…`), its handle (`material-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Change a building material. Omitted fields stay as they are.",
+    "properties": {
+      "building_material": {
+        "$ref": "#/$defs/BuildingMaterialId",
+        "description": "The building material to change."
+      },
+      "core": {
+        "default": null,
+        "description": "Whether it is structural.",
+        "type": [
+          "boolean",
+          "null"
+        ]
+      },
+      "cut_pattern": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/CutPattern"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "New cut pattern, as for `create_building_material`."
+      },
+      "name": {
+        "default": null,
+        "description": "New name.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "priority": {
+        "default": null,
+        "description": "New join priority, 0 to 999.",
+        "format": "uint16",
+        "maximum": 999,
+        "minimum": 0,
+        "type": [
+          "integer",
+          "null"
+        ]
+      },
+      "surface": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/MaterialId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "The material its faces show; `null` clears it, so the faces show the default colour."
+      }
+    },
+    "required": [
+      "building_material"
+    ],
+    "title": "UpdateBuildingMaterialParams",
+    "type": "object"
+  }
+}

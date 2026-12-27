@@ -1,0 +1,143 @@
+{
+  "category": "architecture",
+  "description": "Set properties of elements that their parameters do not hold, such as a fire rating or a\nthermal transmittance, in a named set as IFC groups them. Use the standard IFC set and\nproperty where one exists (`Pset_WallCommon` with `FireRating`, `AcousticRating`,\n`ThermalTransmittance` or `LoadBearing`), and any name of your own otherwise. They export\nto IFC, `list_elements` returns them, and `query_entities` filters by them with the field\n`<set>.<property>`, such as `Pset_WallCommon.FireRating`.",
+  "effects": [
+    "modify"
+  ],
+  "limits": [
+    "Only elements carry properties: element types, groups, components and imported assets do not yet. A value is a yes or no, a number or a text; a standard IFC property is not checked against the type IFC gives it."
+  ],
+  "name": "set_properties",
+  "output_schema": {
+    "$defs": {
+      "ElementId": {
+        "description": "Id of a elem (`elem_` followed by 26 Crockford base32 characters).",
+        "pattern": "^elem_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of commands that create or change elements: a list even for one element, so\nevery element command answers alike (ADR 03-02 \"Change (2026-12-23)\").",
+    "properties": {
+      "elements": {
+        "description": "The elements created or changed, in the order of the request.",
+        "items": {
+          "$ref": "#/$defs/ElementId"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "elements"
+    ],
+    "title": "ElementsOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "ElementId": {
+        "anyOf": [
+          {
+            "minLength": 1,
+            "type": "string"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "description": "A filter as query_entities takes it: `from`, `where`, `related`, `near`, `within_box`.",
+                "type": "object"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "An element: its id (`elem_…`), its handle (`wall-1`), its name, or `{\"query\": <filter>}` with the filter of query_entities selecting exactly one."
+      },
+      "PropertyValue": {
+        "anyOf": [
+          {
+            "description": "Yes or no, such as whether a wall is load-bearing.",
+            "type": "boolean"
+          },
+          {
+            "description": "A whole number, such as a count.",
+            "format": "int64",
+            "type": "integer"
+          },
+          {
+            "description": "A number, such as a thermal transmittance.",
+            "format": "double",
+            "type": "number"
+          },
+          {
+            "description": "A text, such as a fire rating.",
+            "type": "string"
+          }
+        ],
+        "description": "The value of one property: `true`, a whole number, a number or a text."
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Set properties of elements that their parameters do not hold, such as a fire rating or a\nthermal transmittance, in a named set as IFC groups them. Use the standard IFC set and\nproperty where one exists (`Pset_WallCommon` with `FireRating`, `AcousticRating`,\n`ThermalTransmittance` or `LoadBearing`), and any name of your own otherwise. They export\nto IFC, `list_elements` returns them, and `query_entities` filters by them with the field\n`<set>.<property>`, such as `Pset_WallCommon.FireRating`.",
+    "properties": {
+      "elements": {
+        "anyOf": [
+          {
+            "items": {
+              "$ref": "#/$defs/ElementId"
+            },
+            "type": "array"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "description": "A filter as query_entities takes it: `from`, `where`, `related`, `near`, `within_box`.",
+                "type": "object"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "The elements to change.",
+        "maxItems": 10000,
+        "minItems": 1
+      },
+      "properties": {
+        "additionalProperties": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PropertyValue"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "description": "The properties to set, by name: `true` or `false`, a number or a text. `null` removes\none, and a set left without properties goes. Properties not named stay as they are.",
+        "type": "object"
+      },
+      "set": {
+        "description": "The set's name, such as `Pset_WallCommon`.",
+        "maxLength": 200,
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "elements",
+      "set",
+      "properties"
+    ],
+    "title": "SetPropertiesParams",
+    "type": "object"
+  }
+}

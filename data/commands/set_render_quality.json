@@ -1,0 +1,142 @@
+{
+  "category": "render",
+  "description": "Change when renders of one quality stop, in this project: the noise left, the samples and\nthe time, whichever comes first. Renders already started keep the preset they started\nwith. Omitted values stay as they are; `reset` gives the quality its own values back.",
+  "effects": [
+    "modify"
+  ],
+  "name": "set_render_quality",
+  "output_schema": {
+    "$defs": {
+      "Quality": {
+        "description": "How finished a render must look, which sets the noise it stops at and the samples it\ntakes at most.",
+        "oneOf": [
+          {
+            "const": "draft",
+            "description": "A quick look: stops at 5 % noise, at most 256 samples.",
+            "type": "string"
+          },
+          {
+            "const": "presentation",
+            "description": "For showing: stops at 2 % noise, at most 2048 samples.",
+            "type": "string"
+          },
+          {
+            "const": "final",
+            "description": "For print and close study: stops at 1 % noise, at most 16 384 samples.",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The quality's preset as it is now.",
+    "properties": {
+      "max_samples": {
+        "description": "The samples per pixel taken at most.",
+        "format": "uint32",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "noise_pct": {
+        "description": "The noise left in the image, in percent of its light.",
+        "format": "double",
+        "type": "number"
+      },
+      "quality": {
+        "$ref": "#/$defs/Quality",
+        "description": "The quality."
+      },
+      "time_limit_s": {
+        "description": "The time it samples at most, in seconds; none sets no limit.",
+        "format": "uint32",
+        "minimum": 0,
+        "type": [
+          "integer",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "quality",
+      "noise_pct",
+      "max_samples"
+    ],
+    "title": "SetRenderQualityOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "Quality": {
+        "description": "How finished a render must look, which sets the noise it stops at and the samples it\ntakes at most.",
+        "oneOf": [
+          {
+            "const": "draft",
+            "description": "A quick look: stops at 5 % noise, at most 256 samples.",
+            "type": "string"
+          },
+          {
+            "const": "presentation",
+            "description": "For showing: stops at 2 % noise, at most 2048 samples.",
+            "type": "string"
+          },
+          {
+            "const": "final",
+            "description": "For print and close study: stops at 1 % noise, at most 16 384 samples.",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Change when renders of one quality stop, in this project: the noise left, the samples and\nthe time, whichever comes first. Renders already started keep the preset they started\nwith. Omitted values stay as they are; `reset` gives the quality its own values back.",
+    "properties": {
+      "max_samples": {
+        "default": null,
+        "description": "The samples per pixel to take at most.",
+        "format": "uint32",
+        "maximum": 65536,
+        "minimum": 1,
+        "type": [
+          "integer",
+          "null"
+        ]
+      },
+      "noise_pct": {
+        "default": null,
+        "description": "The noise to stop at, in percent of the image's light: 5 looks grainy up close, 1 is\nclean.",
+        "format": "double",
+        "maximum": 50.0,
+        "minimum": 0.1,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "quality": {
+        "$ref": "#/$defs/Quality",
+        "description": "The quality to change: `draft`, `presentation` or `final`."
+      },
+      "reset": {
+        "default": false,
+        "description": "Go back to the quality's own values first. Default: no.",
+        "type": "boolean"
+      },
+      "time_limit_s": {
+        "default": null,
+        "description": "The time to sample at most, in seconds. `null` takes the limit away.",
+        "format": "uint32",
+        "minimum": 0,
+        "type": [
+          "integer",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "quality"
+    ],
+    "title": "SetRenderQualityParams",
+    "type": "object"
+  }
+}

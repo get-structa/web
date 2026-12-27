@@ -1,0 +1,96 @@
+{
+  "category": "render",
+  "description": "Write the room, door or window schedule as a table to a CSV file, which any spreadsheet\nopens: a row for each room, door or window with the columns the app's schedule page\nshows, lengths in the project's display unit. `get_room_schedule` and\n`get_opening_schedule` answer the same rows as data, and `update_sheet` puts the table on\na sheet.",
+  "effects": [
+    "external"
+  ],
+  "limits": [
+    "A schedule is written as CSV; XLSX is not written yet."
+  ],
+  "name": "export_schedule",
+  "output_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "What a schedule export wrote.",
+    "properties": {
+      "path": {
+        "description": "The file written.",
+        "type": "string"
+      },
+      "rows": {
+        "description": "How many rows it has under its headings.",
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "path",
+      "rows"
+    ],
+    "title": "ExportScheduleOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "LevelId": {
+        "description": "A level: its id (`level_…`), its handle (`level-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "ScheduleKind": {
+        "description": "What a schedule lists.",
+        "oneOf": [
+          {
+            "const": "rooms",
+            "description": "The rooms, with their areas and finishes.",
+            "type": "string"
+          },
+          {
+            "const": "doors",
+            "description": "The doors, with their sizes and the way they open.",
+            "type": "string"
+          },
+          {
+            "const": "windows",
+            "description": "The windows, skylights included, with their sizes.",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Write the room, door or window schedule as a table to a CSV file, which any spreadsheet\nopens: a row for each room, door or window with the columns the app's schedule page\nshows, lengths in the project's display unit. `get_room_schedule` and\n`get_opening_schedule` answer the same rows as data, and `update_sheet` puts the table on\na sheet.",
+    "properties": {
+      "level": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/LevelId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "Only what is on this level. Default all levels."
+      },
+      "path": {
+        "description": "Where to write the file, on the machine running Structa; it must end in `.csv`. An\nexisting file is replaced.",
+        "format": "structa-output-file",
+        "maxLength": 4096,
+        "minLength": 1,
+        "type": "string"
+      },
+      "schedule": {
+        "$ref": "#/$defs/ScheduleKind",
+        "description": "Which schedule: `rooms`, `doors` or `windows`."
+      }
+    },
+    "required": [
+      "schedule",
+      "path"
+    ],
+    "title": "ExportScheduleParams",
+    "type": "object"
+  }
+}

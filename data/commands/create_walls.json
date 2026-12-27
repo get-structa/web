@@ -1,0 +1,248 @@
+{
+  "category": "architecture",
+  "description": "Draw walls along a polyline on a level: one wall between each pair of consecutive points,\njoined at the corners, and back to the first point when `closed`. The walls are of\n`element_type`; without one they are of the wall type that has their thickness and\n`is_external`, which is made if there is none.",
+  "effects": [
+    "modify"
+  ],
+  "limits": [
+    "A wall bends round one arc of a circle: other curves are not supported yet.",
+    "A leaning wall cannot stop at a roof yet, and columns, beams and rooms meet it where its base stands."
+  ],
+  "name": "create_walls",
+  "output_schema": {
+    "$defs": {
+      "ElementId": {
+        "description": "Id of a elem (`elem_` followed by 26 Crockford base32 characters).",
+        "pattern": "^elem_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of commands that create or change elements: a list even for one element, so\nevery element command answers alike (ADR 03-02 \"Change (2026-12-23)\").",
+    "properties": {
+      "elements": {
+        "description": "The elements created or changed, in the order of the request.",
+        "items": {
+          "$ref": "#/$defs/ElementId"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "elements"
+    ],
+    "title": "ElementsOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "ElementId": {
+        "anyOf": [
+          {
+            "minLength": 1,
+            "type": "string"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "description": "A filter as query_entities takes it: `from`, `where`, `related`, `near`, `within_box`.",
+                "type": "object"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "An element: its id (`elem_…`), its handle (`wall-1`), its name, or `{\"query\": <filter>}` with the filter of query_entities selecting exactly one."
+      },
+      "ElementTypeId": {
+        "description": "A element type: its id (`etype_…`), its handle (`wall-type-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "LevelId": {
+        "description": "A level: its id (`level_…`), its handle (`level-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "WallAlignment": {
+        "description": "Which line of a wall its drawn points give, seen looking from its start to its end (ADR\n01-09 §4a, 02-06).",
+        "oneOf": [
+          {
+            "const": "centre",
+            "description": "The centre axis, which is what a wall stores.",
+            "type": "string"
+          },
+          {
+            "const": "left_face",
+            "description": "The face on the left.",
+            "type": "string"
+          },
+          {
+            "const": "right_face",
+            "description": "The face on the right.",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Draw walls along a polyline on a level: one wall between each pair of consecutive points,\njoined at the corners, and back to the first point when `closed`. The walls are of\n`element_type`; without one they are of the wall type that has their thickness and\n`is_external`, which is made if there is none.",
+    "properties": {
+      "alignment": {
+        "$ref": "#/$defs/WallAlignment",
+        "default": "centre",
+        "description": "Which line of the walls `points_mm` gives, seen from each wall's start: `centre`\n(the axis), `left_face` or `right_face`. The points are moved to the axis by half the\nthickness, meeting at the corners, so the stored walls and their joins are the same\nas walls drawn on their axis. Default `centre`."
+      },
+      "base_offset_mm": {
+        "default": 0.0,
+        "description": "The base's height above the level, in millimetres. Default 0.",
+        "maximum": 100000.0,
+        "minimum": -100000.0,
+        "type": "number"
+      },
+      "bends_mm": {
+        "default": [],
+        "description": "How far each wall bends, in the order of the walls: how far the middle of its axis lies\nto the left of the straight line between its points, in millimetres, on an arc of a\ncircle; negative to the right, 0 for a straight wall. At most half the distance between\nthe points, a half circle. Walls past the end of the list are straight. Bent walls are\ndrawn on their centre line. Default none.",
+        "items": {
+          "description": "In millimetres.",
+          "type": "number"
+        },
+        "maxItems": 1000,
+        "type": "array"
+      },
+      "closed": {
+        "default": false,
+        "description": "Whether the last point joins back to the first. Default false.",
+        "type": "boolean"
+      },
+      "element_type": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/ElementTypeId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "The walls' type. Default the wall type with `thickness_mm` and `is_external`."
+      },
+      "height_mm": {
+        "default": null,
+        "description": "The walls' height in millimetres. Default the level's storey height, or up to\n`top_level` when that is given; it cannot be given with `top_level`.",
+        "maximum": 100000.0,
+        "minimum": 10.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "is_external": {
+        "default": null,
+        "description": "Whether the walls are part of the building envelope. Default the type's, or false\nwithout a type.",
+        "type": [
+          "boolean",
+          "null"
+        ]
+      },
+      "lean_deg": {
+        "default": 0.0,
+        "description": "How far the walls lean off upright, in degrees, their tops to their left seen from their\nstart; negative to their right. Their points are where their bases stand. Default 0.",
+        "maximum": 60.0,
+        "minimum": -60.0,
+        "type": "number"
+      },
+      "level": {
+        "$ref": "#/$defs/LevelId",
+        "description": "The level the walls stand on."
+      },
+      "more_roofs": {
+        "default": [],
+        "description": "More roofs the tops follow, given with `roof`, for walls under several: a gable wall\nunder two planes meeting in a valley, or a wall under a main roof and a lower one.\nOver each stretch the lowest underside wins. Default none.",
+        "items": {
+          "$ref": "#/$defs/ElementId"
+        },
+        "maxItems": 16,
+        "type": "array"
+      },
+      "name": {
+        "default": null,
+        "description": "The name shown in the outliner. Default \"Wall\".",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "points_mm": {
+        "description": "The axis points on plan, in millimetres; walls are centred on the axis.",
+        "items": {
+          "description": "A plan point [x, y] in millimetres.",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "maxItems": 1000,
+        "minItems": 2,
+        "type": "array"
+      },
+      "roof": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/ElementId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "The roof whose underside the walls' tops follow where it covers them, as a wall\nunder a pitched roof stands up to its slope; their level top stays where the roof\ndoes not reach. Default none."
+      },
+      "thickness_mm": {
+        "default": null,
+        "description": "The walls' thickness in millimetres. Default the type's, or 200 without a type.",
+        "maximum": 5000.0,
+        "minimum": 10.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "top_level": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/LevelId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "The level the walls' tops are tied to: they stand up to it, and follow it when it\nmoves. Default none: the tops stay at `height_mm`."
+      },
+      "top_offset_mm": {
+        "default": null,
+        "description": "The tops' height above `top_level`, in millimetres; negative below it. Default 0.\nOnly with `top_level`.",
+        "maximum": 100000.0,
+        "minimum": -100000.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "level",
+      "points_mm"
+    ],
+    "title": "CreateWallsParams",
+    "type": "object"
+  }
+}

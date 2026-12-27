@@ -1,0 +1,79 @@
+{
+  "category": "interface",
+  "description": "Show the person how to do something in the app itself: the way is marked on the real controls\none at a time, first the menu or tab when the control is hidden, and moves on as the person\nfollows. Use it whenever they ask how to do something or where something is. It replaces a\nwalkthrough already on the screen, and the person can stop it at any time.",
+  "effects": [
+    "read"
+  ],
+  "name": "start_walkthrough",
+  "output_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The walkthrough that starts.",
+    "properties": {
+      "ways": {
+        "description": "The way the person is led for each step.",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "ways"
+    ],
+    "title": "StartWalkthroughOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "WalkthroughStep": {
+        "additionalProperties": false,
+        "description": "One step of a walkthrough.",
+        "properties": {
+          "function": {
+            "description": "The function to lead to, as `list_functions` names it. Menus, tabs and lists on the way\nare marked by themselves, and a tool goes on to the clicks it asks for, so none of them\nneeds a step.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "say": {
+            "default": null,
+            "description": "What to tell the person about the step, in one or two short sentences in their own\nlanguage: what to do and why. Default: the interface's own words.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "function"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Show the person how to do something in the app itself: the way is marked on the real controls\none at a time, first the menu or tab when the control is hidden, and moves on as the person\nfollows. Use it whenever they ask how to do something or where something is. It replaces a\nwalkthrough already on the screen, and the person can stop it at any time.",
+    "properties": {
+      "steps": {
+        "description": "The functions to lead through, in order; one is enough for one tool or button.",
+        "items": {
+          "$ref": "#/$defs/WalkthroughStep"
+        },
+        "maxItems": 20,
+        "minItems": 1,
+        "type": "array"
+      },
+      "title": {
+        "description": "What it teaches, in the person's language, such as \"How to add a wall\".",
+        "maxLength": 80,
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "title",
+      "steps"
+    ],
+    "title": "StartWalkthroughParams",
+    "type": "object"
+  }
+}

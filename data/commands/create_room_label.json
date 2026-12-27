@@ -1,0 +1,94 @@
+{
+  "category": "view",
+  "description": "Label a room in a drawing view with its name and net floor area, both worked out from the\nroom each time the view is drawn. Without an offset the label places itself inside the\nroom where it is clear of the walls, columns, dimensions and other labels; with one it\nsits that far from a point inside the room.",
+  "effects": [
+    "modify"
+  ],
+  "name": "create_room_label",
+  "output_schema": {
+    "$defs": {
+      "RoomLabelId": {
+        "description": "Id of a rlb (`rlb_` followed by 26 Crockford base32 characters).",
+        "pattern": "^rlb_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "A room label a command made or changed.",
+    "properties": {
+      "room_label": {
+        "$ref": "#/$defs/RoomLabelId",
+        "description": "The room label."
+      }
+    },
+    "required": [
+      "room_label"
+    ],
+    "title": "RoomLabelOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "ElementId": {
+        "anyOf": [
+          {
+            "minLength": 1,
+            "type": "string"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "description": "A filter as query_entities takes it: `from`, `where`, `related`, `near`, `within_box`.",
+                "type": "object"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "An element: its id (`elem_…`), its handle (`wall-1`), its name, or `{\"query\": <filter>}` with the filter of query_entities selecting exactly one."
+      },
+      "SceneId": {
+        "description": "A scene: its id (`scene_…`), its handle (`scene-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Label a room in a drawing view with its name and net floor area, both worked out from the\nroom each time the view is drawn. Without an offset the label places itself inside the\nroom where it is clear of the walls, columns, dimensions and other labels; with one it\nsits that far from a point inside the room.",
+    "properties": {
+      "offset_mm": {
+        "default": [
+          0.0,
+          0.0
+        ],
+        "description": "How far it is moved on paper, in millimetres, x right and y up. Default none: the label\nplaces itself clear of other text.",
+        "items": {
+          "format": "double",
+          "type": "number"
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": "array"
+      },
+      "room": {
+        "$ref": "#/$defs/ElementId",
+        "description": "The room."
+      },
+      "scene": {
+        "$ref": "#/$defs/SceneId",
+        "description": "The drawing view."
+      }
+    },
+    "required": [
+      "scene",
+      "room"
+    ],
+    "title": "CreateRoomLabelParams",
+    "type": "object"
+  }
+}

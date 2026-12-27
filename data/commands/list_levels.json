@@ -1,0 +1,73 @@
+{
+  "category": "query",
+  "description": "List every level with its elevation, lowest first.",
+  "effects": [
+    "read"
+  ],
+  "name": "list_levels",
+  "output_schema": {
+    "$defs": {
+      "LevelId": {
+        "description": "Id of a level (`level_` followed by 26 Crockford base32 characters).",
+        "pattern": "^level_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "LevelSummary": {
+        "description": "One level in a listing.",
+        "properties": {
+          "elevation_mm": {
+            "description": "Elevation of the level's floor above the project origin, in millimetres.",
+            "type": "number"
+          },
+          "height_mm": {
+            "description": "Nominal storey height, the default height of walls drawn on this level, in millimetres.",
+            "type": "number"
+          },
+          "level": {
+            "$ref": "#/$defs/LevelId",
+            "description": "The level's id."
+          },
+          "name": {
+            "description": "The level's name, for example \"Ground floor\".",
+            "type": "string"
+          },
+          "visible": {
+            "description": "Whether the level's elements are shown in the viewport.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "level",
+          "name",
+          "elevation_mm",
+          "height_mm",
+          "visible"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The project's levels.",
+    "properties": {
+      "levels": {
+        "description": "Levels sorted by elevation, then id.",
+        "items": {
+          "$ref": "#/$defs/LevelSummary"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "levels"
+    ],
+    "title": "ListLevelsOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "List every level with its elevation, lowest first.",
+    "title": "ListLevelsParams",
+    "type": "object"
+  }
+}

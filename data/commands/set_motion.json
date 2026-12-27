@@ -1,0 +1,243 @@
+{
+  "category": "geometry",
+  "description": "Make a part inside a group or component, such as a door's leaf, a window's casement, a\ncupboard door or a drawer, open: turn about a hinge or slide along a direction, up to a\nlimit, or with no `motion` stop it opening. Every copy of what it sits in opens the same\nway, and plans draw a hinged part fully open with the arc its edge sweeps, and any other\npart with the outline of the space it sweeps.",
+  "effects": [
+    "modify"
+  ],
+  "name": "set_motion",
+  "output_schema": {
+    "$defs": {
+      "InstanceId": {
+        "description": "Id of a inst (`inst_` followed by 26 Crockford base32 characters).",
+        "pattern": "^inst_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "Motion": {
+        "description": "How a part inside a group or component opens, in the part's own coordinates.",
+        "oneOf": [
+          {
+            "description": "Turns about an axis: a door's leaf, a casement, a cupboard door, a tilting sash.",
+            "properties": {
+              "axis": {
+                "description": "The axis's unit direction; the part turns by the right-hand rule about it.",
+                "items": {
+                  "format": "double",
+                  "type": "number"
+                },
+                "maxItems": 3,
+                "minItems": 3,
+                "type": "array"
+              },
+              "kind": {
+                "const": "hinge",
+                "type": "string"
+              },
+              "max_deg": {
+                "description": "How far it turns when fully open, in degrees, up to 180 either way; the sign\nsays which way about the axis.",
+                "format": "double",
+                "type": "number"
+              },
+              "origin_mm": {
+                "description": "A point on the axis.",
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 3,
+                "minItems": 3,
+                "type": "array"
+              }
+            },
+            "required": [
+              "kind",
+              "origin_mm",
+              "axis",
+              "max_deg"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Slides along a direction: a drawer, a sliding door, a pull-out shelf.",
+            "properties": {
+              "direction": {
+                "description": "The unit direction it slides out along.",
+                "items": {
+                  "format": "double",
+                  "type": "number"
+                },
+                "maxItems": 3,
+                "minItems": 3,
+                "type": "array"
+              },
+              "kind": {
+                "const": "slide",
+                "type": "string"
+              },
+              "max_mm": {
+                "description": "How far it slides when fully open.",
+                "type": "number"
+              }
+            },
+            "required": [
+              "kind",
+              "direction",
+              "max_mm"
+            ],
+            "type": "object"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "A part's motion after `set_motion`.",
+    "properties": {
+      "instance": {
+        "$ref": "#/$defs/InstanceId",
+        "description": "The part."
+      },
+      "motion": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/Motion"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "How it opens, in its own definition's coordinates; none when it does not."
+      },
+      "opened": {
+        "description": "How far it stands open: 0 closed to 1 fully open.",
+        "format": "double",
+        "type": "number"
+      }
+    },
+    "required": [
+      "instance",
+      "opened"
+    ],
+    "title": "MotionOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "InstanceId": {
+        "description": "A instance: its id (`inst_…`), its handle (`instance-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "MotionParams": {
+        "description": "How a part opens, in model coordinates as the part is placed.",
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "description": "Turns about an axis: a door's leaf, a casement, a cupboard door, a tilting sash.",
+            "properties": {
+              "axis": {
+                "default": [
+                  0.0,
+                  0.0,
+                  1.0
+                ],
+                "description": "The axis's direction; default up, `[0, 0, 1]`, for a door or casement, and a\nlevel axis, such as `[1, 0, 0]`, for a sash that tilts.",
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 3,
+                "minItems": 3,
+                "type": "array"
+              },
+              "kind": {
+                "const": "hinge",
+                "type": "string"
+              },
+              "max_deg": {
+                "description": "How far it turns when fully open, in degrees, up to 180 either way: positive turns\nanticlockwise looking down the axis towards its origin, negative clockwise.",
+                "format": "double",
+                "type": "number"
+              },
+              "origin_mm": {
+                "description": "A point on the hinge's axis, such as the bottom of the leaf's hinged edge.",
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 3,
+                "minItems": 3,
+                "type": "array"
+              }
+            },
+            "required": [
+              "kind",
+              "origin_mm",
+              "max_deg"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Slides along a direction: a drawer, a sliding door, a pull-out shelf.",
+            "properties": {
+              "direction": {
+                "description": "The direction it slides out along, such as out of the cupboard's front.",
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 3,
+                "minItems": 3,
+                "type": "array"
+              },
+              "kind": {
+                "const": "slide",
+                "type": "string"
+              },
+              "max_mm": {
+                "description": "How far it slides when fully open.",
+                "type": "number"
+              }
+            },
+            "required": [
+              "kind",
+              "direction",
+              "max_mm"
+            ],
+            "type": "object"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Make a part inside a group or component, such as a door's leaf, a window's casement, a\ncupboard door or a drawer, open: turn about a hinge or slide along a direction, up to a\nlimit, or with no `motion` stop it opening. Every copy of what it sits in opens the same\nway, and plans draw a hinged part fully open with the arc its edge sweeps, and any other\npart with the outline of the space it sweeps.",
+    "properties": {
+      "instance": {
+        "$ref": "#/$defs/InstanceId",
+        "description": "The part: a copy of a group or component inside another."
+      },
+      "motion": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/MotionParams"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "How it opens, in model coordinates as it is placed; none to stop it opening."
+      },
+      "within": {
+        "default": [],
+        "description": "The instances it sits inside, outermost first, the first at the top level.",
+        "items": {
+          "$ref": "#/$defs/InstanceId"
+        },
+        "maxItems": 64,
+        "type": "array"
+      }
+    },
+    "required": [
+      "instance"
+    ],
+    "title": "SetMotionParams",
+    "type": "object"
+  }
+}

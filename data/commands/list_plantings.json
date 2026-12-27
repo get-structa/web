@@ -1,0 +1,173 @@
+{
+  "category": "query",
+  "description": "List the model's plantings: what each plants, its settings and how many plants it holds.",
+  "effects": [
+    "read"
+  ],
+  "name": "list_plantings",
+  "output_schema": {
+    "$defs": {
+      "DefinitionId": {
+        "description": "Id of a def (`def_` followed by 26 Crockford base32 characters).",
+        "pattern": "^def_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "ElementId": {
+        "description": "Id of a elem (`elem_` followed by 26 Crockford base32 characters).",
+        "pattern": "^elem_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "InstanceId": {
+        "description": "Id of a inst (`inst_` followed by 26 Crockford base32 characters).",
+        "pattern": "^inst_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "PlantShare": {
+        "additionalProperties": false,
+        "description": "One component of a planting's mix.",
+        "properties": {
+          "definition": {
+            "$ref": "#/$defs/DefinitionId",
+            "description": "The component to plant. An imported file that lays several plants side by side is\nplanted one of them at a time."
+          },
+          "share": {
+            "default": 1.0,
+            "description": "How much of the planted ground it takes against the others: 2 is twice as much as 1.\nSmaller plants come in larger numbers for the same share. Default 1.",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "definition",
+          "share"
+        ],
+        "type": "object"
+      },
+      "PlantingSettings": {
+        "description": "How a planting is laid out.",
+        "properties": {
+          "clear_mm": {
+            "description": "How far plants keep from walls, paving and whatever else covers the terrain.",
+            "type": "number"
+          },
+          "clumping": {
+            "description": "How far the plants gather into clumps with gaps between, 0 for even to 1.",
+            "format": "double",
+            "type": "number"
+          },
+          "cover": {
+            "description": "How much of the ground the plants cover seen from above, 1 for all of it.",
+            "format": "double",
+            "type": "number"
+          },
+          "follow_slope": {
+            "description": "Whether plants lean with the slope they stand on, instead of standing upright.",
+            "type": "boolean"
+          },
+          "max_slope_deg": {
+            "description": "The steepest ground planted, in degrees.",
+            "format": "double",
+            "type": "number"
+          },
+          "scale": {
+            "description": "The smallest and largest size, as a scale of the original.",
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "seed": {
+            "description": "The seed of the random draw: another seed places them differently.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "turn": {
+            "description": "Whether each plant is turned by a random angle about the vertical.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "cover",
+          "clumping",
+          "scale",
+          "turn",
+          "follow_slope",
+          "clear_mm",
+          "max_slope_deg",
+          "seed"
+        ],
+        "type": "object"
+      },
+      "PlantingSummary": {
+        "description": "A planting, as `list_plantings` gives it.",
+        "properties": {
+          "instance": {
+            "$ref": "#/$defs/InstanceId",
+            "description": "Its group, which the other planting commands take."
+          },
+          "name": {
+            "description": "Its name.",
+            "type": "string"
+          },
+          "planted": {
+            "description": "How many plants it holds.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "plants": {
+            "description": "The components it plants, each with its share.",
+            "items": {
+              "$ref": "#/$defs/PlantShare"
+            },
+            "type": "array"
+          },
+          "settings": {
+            "$ref": "#/$defs/PlantingSettings",
+            "description": "How they are laid out."
+          },
+          "terrain": {
+            "$ref": "#/$defs/ElementId",
+            "description": "The terrain it stands on."
+          }
+        },
+        "required": [
+          "instance",
+          "name",
+          "terrain",
+          "plants",
+          "settings",
+          "planted"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The model's plantings.",
+    "properties": {
+      "plantings": {
+        "description": "The plantings, oldest first.",
+        "items": {
+          "$ref": "#/$defs/PlantingSummary"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "plantings"
+    ],
+    "title": "ListPlantingsOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "List the model's plantings: what each plants, its settings and how many plants it holds.",
+    "title": "ListPlantingsParams",
+    "type": "object"
+  }
+}

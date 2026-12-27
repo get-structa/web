@@ -1,0 +1,105 @@
+{
+  "category": "geometry",
+  "description": "Make a box as a new group: a solid between two opposite corners, its sides along the\nmodel's axes, painted with `material` outside.",
+  "effects": [
+    "modify"
+  ],
+  "name": "create_box",
+  "output_schema": {
+    "$defs": {
+      "DefinitionId": {
+        "description": "Id of a def (`def_` followed by 26 Crockford base32 characters).",
+        "pattern": "^def_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "InstanceId": {
+        "description": "Id of a inst (`inst_` followed by 26 Crockford base32 characters).",
+        "pattern": "^inst_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of commands that change an instance's geometry.",
+    "properties": {
+      "definition": {
+        "$ref": "#/$defs/DefinitionId",
+        "description": "Its definition; every instance of it shows the change."
+      },
+      "faces": {
+        "description": "The definition's face count after the change.",
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "instance": {
+        "$ref": "#/$defs/InstanceId",
+        "description": "The instance whose geometry changed (a new group when `draw_face` or `draw_line` made\none)."
+      }
+    },
+    "required": [
+      "instance",
+      "definition",
+      "faces"
+    ],
+    "title": "GeometryOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "MaterialId": {
+        "description": "A material: its id (`mat_…`), its handle (`material-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Make a box as a new group: a solid between two opposite corners, its sides along the\nmodel's axes, painted with `material` outside.",
+    "properties": {
+      "material": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/MaterialId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "The material on its outside. Default none, the default colour."
+      },
+      "max_mm": {
+        "description": "The opposite corner, the highest x, y and z.",
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 3,
+        "minItems": 3,
+        "type": "array"
+      },
+      "min_mm": {
+        "description": "One corner, the lowest x, y and z, in model coordinates, millimetres.",
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 3,
+        "minItems": 3,
+        "type": "array"
+      },
+      "name": {
+        "default": null,
+        "description": "The new group's name. Default \"Box\".",
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "min_mm",
+      "max_mm"
+    ],
+    "title": "CreateBoxParams",
+    "type": "object"
+  }
+}

@@ -1,0 +1,159 @@
+{
+  "category": "query",
+  "description": "What a query can ask about a kind of element: its fields, with what they hold and mean, for\n`where`, `select` and `order_by` of `query_entities` and `group_by` of\n`aggregate_entities`. Without a kind, the fields of every kind.",
+  "effects": [
+    "read"
+  ],
+  "name": "describe_kind",
+  "output_schema": {
+    "$defs": {
+      "KindField": {
+        "description": "A field a query can name.",
+        "properties": {
+          "holds": {
+            "description": "What it holds: `number`, `text`, `true or false`, `list` or `object`. `lt`, `le`, `gt`\nand `ge` compare numbers, `contains` looks in text, and lists and objects can only be\nreturned and tested with `exists`.",
+            "type": "string"
+          },
+          "meaning": {
+            "description": "What it means, with its unit.",
+            "type": "string"
+          },
+          "name": {
+            "description": "The name, as `where`, `select`, `order_by` and `group_by` take it.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "holds",
+          "meaning"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "What a query can ask about a kind.",
+    "properties": {
+      "fields": {
+        "description": "Its fields: those every element has, then the kind's own by name.",
+        "items": {
+          "$ref": "#/$defs/KindField"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "fields"
+    ],
+    "title": "DescribeKindOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "KindFilter": {
+        "description": "An element kind to filter by.",
+        "oneOf": [
+          {
+            "const": "wall",
+            "description": "Walls.",
+            "type": "string"
+          },
+          {
+            "const": "door",
+            "description": "Doors.",
+            "type": "string"
+          },
+          {
+            "const": "window",
+            "description": "Windows.",
+            "type": "string"
+          },
+          {
+            "const": "slab",
+            "description": "Floor and roof slabs.",
+            "type": "string"
+          },
+          {
+            "const": "room",
+            "description": "Rooms.",
+            "type": "string"
+          },
+          {
+            "const": "column",
+            "description": "Columns.",
+            "type": "string"
+          },
+          {
+            "const": "beam",
+            "description": "Beams.",
+            "type": "string"
+          },
+          {
+            "const": "ceiling",
+            "description": "Ceilings.",
+            "type": "string"
+          },
+          {
+            "const": "roof",
+            "description": "Pitched roofs.",
+            "type": "string"
+          },
+          {
+            "const": "stair",
+            "description": "Stairs.",
+            "type": "string"
+          },
+          {
+            "const": "railing",
+            "description": "Railings.",
+            "type": "string"
+          },
+          {
+            "const": "terrain",
+            "description": "Terrain.",
+            "type": "string"
+          },
+          {
+            "const": "separation_line",
+            "description": "Room separation lines.",
+            "type": "string"
+          },
+          {
+            "const": "footing",
+            "description": "Strip and pad footings.",
+            "type": "string"
+          },
+          {
+            "const": "shaft",
+            "description": "Service shafts.",
+            "type": "string"
+          },
+          {
+            "const": "chimney",
+            "description": "Chimneys.",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "What a query can ask about a kind of element: its fields, with what they hold and mean, for\n`where`, `select` and `order_by` of `query_entities` and `group_by` of\n`aggregate_entities`. Without a kind, the fields of every kind.",
+    "properties": {
+      "kind": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/KindFilter"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "The kind, such as `wall`. Default every kind."
+      }
+    },
+    "title": "DescribeKindParams",
+    "type": "object"
+  }
+}

@@ -1,0 +1,119 @@
+{
+  "category": "interface",
+  "description": "List what a person can do by hand in the app: every tool, menu entry, button and field, with\nthe way to it, its shortcut and what it does. Search by the English words of what they want\nto do (\"roof pitch\", \"import plan\"), then lead them there with `start_walkthrough`.",
+  "effects": [
+    "read"
+  ],
+  "name": "list_functions",
+  "output_schema": {
+    "$defs": {
+      "Function": {
+        "description": "Something a person can do by hand, and where.",
+        "properties": {
+          "commands": {
+            "description": "The commands that do the same to the model, which an agent calls itself.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "function": {
+            "description": "What `start_walkthrough` and `use_function` call it.",
+            "type": "string"
+          },
+          "keys": {
+            "description": "Its keyboard shortcut.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "description": "What the interface calls it.",
+            "type": "string"
+          },
+          "needs": {
+            "description": "What has to be so first, such as \"a wall is selected\".",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "place": {
+            "description": "The way to it from the window as it opens, such as \"File menu > Import model or plan\".",
+            "type": "string"
+          },
+          "says": {
+            "description": "What it does, as its tooltip says.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "usable": {
+            "description": "Whether `use_function` may do it: it only changes what the window shows.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "function",
+          "name",
+          "place",
+          "usable"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The functions found.",
+    "properties": {
+      "functions": {
+        "description": "The functions, best match first.",
+        "items": {
+          "$ref": "#/$defs/Function"
+        },
+        "type": "array"
+      },
+      "more": {
+        "description": "How many more fit.",
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "functions",
+      "more"
+    ],
+    "title": "ListFunctionsOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "List what a person can do by hand in the app: every tool, menu entry, button and field, with\nthe way to it, its shortcut and what it does. Search by the English words of what they want\nto do (\"roof pitch\", \"import plan\"), then lead them there with `start_walkthrough`.",
+    "properties": {
+      "limit": {
+        "default": null,
+        "description": "How many to answer with. Default 12.",
+        "format": "uint",
+        "maximum": 2000,
+        "minimum": 1,
+        "type": [
+          "integer",
+          "null"
+        ]
+      },
+      "query": {
+        "default": null,
+        "description": "Words to search names, commands, places and tooltips for, best match first. Default:\nevery function.",
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "title": "ListFunctionsParams",
+    "type": "object"
+  }
+}

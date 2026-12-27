@@ -1,0 +1,89 @@
+{
+  "category": "query",
+  "description": "List the components that follow a file, each with the file and whether it changed since the\ncomponent last read it. Reads every linked file.",
+  "effects": [
+    "read",
+    "external"
+  ],
+  "name": "list_linked_files",
+  "output_schema": {
+    "$defs": {
+      "DefinitionId": {
+        "description": "Id of a def (`def_` followed by 26 Crockford base32 characters).",
+        "pattern": "^def_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "LinkedFileState": {
+        "description": "How a linked file stands against the copy the project shows.",
+        "oneOf": [
+          {
+            "const": "current",
+            "description": "The component shows the file as it is.",
+            "type": "string"
+          },
+          {
+            "const": "changed",
+            "description": "The file changed since; `refresh_component` takes the change.",
+            "type": "string"
+          },
+          {
+            "const": "missing",
+            "description": "The file cannot be read; the component shows the last copy it read.",
+            "type": "string"
+          }
+        ]
+      },
+      "LinkedFileSummary": {
+        "description": "One linked component.",
+        "properties": {
+          "component": {
+            "$ref": "#/$defs/DefinitionId",
+            "description": "The component."
+          },
+          "name": {
+            "description": "Its name.",
+            "type": "string"
+          },
+          "path": {
+            "description": "The file it follows.",
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/$defs/LinkedFileState",
+            "description": "How the file stands against what the component shows."
+          }
+        },
+        "required": [
+          "component",
+          "name",
+          "path",
+          "state"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of `list_linked_files`.",
+    "properties": {
+      "files": {
+        "description": "The linked components, in id order.",
+        "items": {
+          "$ref": "#/$defs/LinkedFileSummary"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "files"
+    ],
+    "title": "ListLinkedFilesOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "List the components that follow a file, each with the file and whether it changed since the\ncomponent last read it. Reads every linked file.",
+    "title": "ListLinkedFilesParams",
+    "type": "object"
+  }
+}

@@ -1,0 +1,131 @@
+{
+  "category": "material",
+  "description": "Place a material's maps on faces: move their origin and turn them in the face's texture\nplane. Maps repeat by their tile size; the placement applies to both sides.",
+  "effects": [
+    "modify"
+  ],
+  "name": "place_texture",
+  "output_schema": {
+    "$defs": {
+      "DefinitionId": {
+        "description": "Id of a def (`def_` followed by 26 Crockford base32 characters).",
+        "pattern": "^def_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "InstanceId": {
+        "description": "Id of a inst (`inst_` followed by 26 Crockford base32 characters).",
+        "pattern": "^inst_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of the paint commands.",
+    "properties": {
+      "definition": {
+        "$ref": "#/$defs/DefinitionId",
+        "description": "Its definition; every instance of it shows the paint."
+      },
+      "faces": {
+        "description": "How many faces were painted; two points on one face count once.",
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "instance": {
+        "$ref": "#/$defs/InstanceId",
+        "description": "The instance whose faces were painted."
+      },
+      "pieces": {
+        "description": "How many connected pieces the faces were unwrapped in, when they were; between two\npieces the texture does not run on.",
+        "format": "uint",
+        "minimum": 0,
+        "type": [
+          "integer",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "instance",
+      "definition",
+      "faces"
+    ],
+    "title": "PaintOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "InstanceId": {
+        "description": "A instance: its id (`inst_…`), its handle (`instance-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Place a material's maps on faces: move their origin and turn them in the face's texture\nplane. Maps repeat by their tile size; the placement applies to both sides.",
+    "properties": {
+      "flat": {
+        "default": null,
+        "description": "Lay the maps in the face's own plane, u level and v down the slope, so nothing is\nstretched on a sloping face; false for the nearest axis plane. Default as the face is.",
+        "type": [
+          "boolean",
+          "null"
+        ]
+      },
+      "instance": {
+        "$ref": "#/$defs/InstanceId",
+        "description": "The instance whose faces to change."
+      },
+      "offset_mm": {
+        "default": [
+          0.0,
+          0.0
+        ],
+        "description": "Where the maps' origin lies in the texture plane, in millimetres. Default `[0, 0]`.\nThe plane is the definition's axis plane the face is closest to: x and -y on floors,\nx and -z or y and -z on walls.",
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": "array"
+      },
+      "points_mm": {
+        "description": "A point on each face, in model coordinates; `list_faces` gives one per face.",
+        "items": {
+          "description": "A point [x, y, z] in millimetres; z is up.",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "maxItems": 10000,
+        "minItems": 1,
+        "type": "array"
+      },
+      "rotation_deg": {
+        "default": 0.0,
+        "description": "How far to turn the maps about their origin, counter-clockwise in degrees. Default 0.",
+        "maximum": 360.0,
+        "minimum": -360.0,
+        "type": "number"
+      },
+      "within": {
+        "description": "The instances it sits inside, outermost first, when it is nested in a group or\ncomponent; empty for a top-level instance. Points stay in model coordinates.",
+        "items": {
+          "$ref": "#/$defs/InstanceId"
+        },
+        "maxItems": 64,
+        "type": "array"
+      }
+    },
+    "required": [
+      "instance",
+      "points_mm"
+    ],
+    "title": "PlaceTextureParams",
+    "type": "object"
+  }
+}

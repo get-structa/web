@@ -1,0 +1,148 @@
+{
+  "category": "view",
+  "description": "Tag instances and elements, or untag them. An element's tags are its representation's, so\ntagging an element tags the instance `list_elements` names for it. An object can carry\nseveral tags, such as its storey and its room, and hiding any of them hides it: `mode`\n`add` gives it one more and `remove` takes one off, where the default `replace` leaves it\nwith the given tag alone, or with none.",
+  "effects": [
+    "modify"
+  ],
+  "name": "set_tag",
+  "output_schema": {
+    "$defs": {
+      "InstanceId": {
+        "description": "Id of a inst (`inst_` followed by 26 Crockford base32 characters).",
+        "pattern": "^inst_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The instances a tagging names, each now carrying the tag.",
+    "properties": {
+      "instances": {
+        "description": "The instances given, then the representations of the elements given, without repeats.",
+        "items": {
+          "$ref": "#/$defs/InstanceId"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "instances"
+    ],
+    "title": "SetTagOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "ElementId": {
+        "anyOf": [
+          {
+            "minLength": 1,
+            "type": "string"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "description": "A filter as query_entities takes it: `from`, `where`, `related`, `near`, `within_box`.",
+                "type": "object"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "An element: its id (`elem_…`), its handle (`wall-1`), its name, or `{\"query\": <filter>}` with the filter of query_entities selecting exactly one."
+      },
+      "InstanceId": {
+        "description": "A instance: its id (`inst_…`), its handle (`instance-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "TagId": {
+        "description": "A tag: its id (`tag_…`), its handle (`tag-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "TagMode": {
+        "description": "How `set_tag` treats the tags an object already carries.",
+        "oneOf": [
+          {
+            "const": "replace",
+            "description": "Drop them: the object carries the given tag alone, or none.",
+            "type": "string"
+          },
+          {
+            "const": "add",
+            "description": "Keep them and add the given tag.",
+            "type": "string"
+          },
+          {
+            "const": "remove",
+            "description": "Keep them but the given tag.",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Tag instances and elements, or untag them. An element's tags are its representation's, so\ntagging an element tags the instance `list_elements` names for it. An object can carry\nseveral tags, such as its storey and its room, and hiding any of them hides it: `mode`\n`add` gives it one more and `remove` takes one off, where the default `replace` leaves it\nwith the given tag alone, or with none.",
+    "properties": {
+      "elements": {
+        "anyOf": [
+          {
+            "items": {
+              "$ref": "#/$defs/ElementId"
+            },
+            "type": "array"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "description": "A filter as query_entities takes it: `from`, `where`, `related`, `near`, `within_box`.",
+                "type": "object"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        ],
+        "default": [],
+        "description": "Elements to tag; default none.",
+        "maxItems": 10000
+      },
+      "instances": {
+        "default": [],
+        "description": "Instances to tag, top-level or nested; default none. Give instances, elements or both.",
+        "items": {
+          "$ref": "#/$defs/InstanceId"
+        },
+        "maxItems": 10000,
+        "type": "array"
+      },
+      "mode": {
+        "$ref": "#/$defs/TagMode",
+        "default": "replace",
+        "description": "What happens to the tags they already carry. Default `replace`."
+      },
+      "tag": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/TagId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "The tag to give them, add or remove; omitted or `null` with `replace` untags them."
+      }
+    },
+    "title": "SetTagParams",
+    "type": "object"
+  }
+}

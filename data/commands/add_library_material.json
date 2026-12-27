@@ -1,0 +1,79 @@
+{
+  "category": "material",
+  "commits_later": true,
+  "description": "Download one of ambientCG's CC0 texture sets, found with `search_material_library`, and\nmake it a material, in the background: the archive's images go into a folder and the job\nends with `create_material_from_maps` on it, so the material is made as one made from a\ndownloaded folder is, at the set's real size where the library gives one.",
+  "effects": [
+    "read",
+    "external"
+  ],
+  "name": "add_library_material",
+  "output_schema": {
+    "$defs": {
+      "JobId": {
+        "description": "Id of a job (`job_` followed by 26 Crockford base32 characters).",
+        "pattern": "^job_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The job that was started.",
+    "properties": {
+      "job": {
+        "$ref": "#/$defs/JobId",
+        "description": "The job; poll it with `get_job`."
+      }
+    },
+    "required": [
+      "job"
+    ],
+    "title": "LibraryJobOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Download one of ambientCG's CC0 texture sets, found with `search_material_library`, and\nmake it a material, in the background: the archive's images go into a folder and the job\nends with `create_material_from_maps` on it, so the material is made as one made from a\ndownloaded folder is, at the set's real size where the library gives one.",
+    "properties": {
+      "id": {
+        "description": "The set's id, as the search lists it, such as `WoodFloor051`.",
+        "maxLength": 64,
+        "minLength": 1,
+        "type": "string"
+      },
+      "name": {
+        "default": null,
+        "description": "The material's name. Default the set's name.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "resolution": {
+        "default": "1K-JPG",
+        "description": "The resolution to download, as the search lists it. Default `1K-JPG`, a few\nmegabytes.",
+        "maxLength": 32,
+        "minLength": 1,
+        "type": "string"
+      },
+      "tile_mm": {
+        "default": null,
+        "description": "How large one copy of the images is, width and height in millimetres. Default the\nset's real size, else 1000 × 1000.",
+        "items": {
+          "format": "double",
+          "type": "number"
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": [
+          "array",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "id"
+    ],
+    "title": "AddLibraryMaterialParams",
+    "type": "object"
+  }
+}

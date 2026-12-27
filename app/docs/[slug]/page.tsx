@@ -22,7 +22,7 @@ export default async function Doc({ params }: { params: Promise<{ slug: string }
   if (!PAGES.some((d) => d.slug === slug)) notFound();
   const { default: Content } = await import(`@/content/docs/${slug}.mdx`);
   return (
-    <DocPage slug={slug} source={`site/content/docs/${slug}.mdx`}>
+    <DocPage slug={slug} source={`content/docs/${slug}.mdx`}>
       <Content />
     </DocPage>
   );

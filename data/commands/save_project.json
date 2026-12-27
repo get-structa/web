@@ -1,0 +1,53 @@
+{
+  "category": "file",
+  "description": "Save the current model to a `.structa` project file. Replaces the file atomically and keeps\nthe previous version as `<name>.structa.bak`. Not undoable. Refuses to replace a file\nanother program saved since this one opened or last saved it, unless `overwrite` is set.\nNever replaces a file a newer Structa wrote: such a file is open read-only.",
+  "effects": [
+    "external"
+  ],
+  "name": "save_project",
+  "output_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "What was saved.",
+    "properties": {
+      "model_revision": {
+        "description": "The revision the file holds.",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "path": {
+        "description": "The file written.",
+        "type": "string"
+      }
+    },
+    "required": [
+      "path",
+      "model_revision"
+    ],
+    "title": "SaveProjectOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Save the current model to a `.structa` project file. Replaces the file atomically and keeps\nthe previous version as `<name>.structa.bak`. Not undoable. Refuses to replace a file\nanother program saved since this one opened or last saved it, unless `overwrite` is set.\nNever replaces a file a newer Structa wrote: such a file is open read-only.",
+    "properties": {
+      "overwrite": {
+        "default": false,
+        "description": "Replace the file even when another program saved it since this one opened or last\nsaved it, such as the desktop app and an agent working on the same file. Its\ncontents go to the `.bak` file. Default false.",
+        "type": "boolean"
+      },
+      "path": {
+        "description": "Destination path; it should end in `.structa`.",
+        "format": "structa-output-file",
+        "maxLength": 4096,
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "path"
+    ],
+    "title": "SaveProjectParams",
+    "type": "object"
+  }
+}

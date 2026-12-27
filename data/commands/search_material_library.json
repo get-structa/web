@@ -1,0 +1,57 @@
+{
+  "category": "material",
+  "description": "Search ambientCG's CC0 texture sets online, in the background, by words such as \"oak\nfloor\" or \"red brick\". The job's result lists each set's id, name, category, real size and\nthe resolutions it downloads at; `add_library_material` makes one a material. This is the\nonly call besides `add_library_material` that reaches the internet.",
+  "effects": [
+    "read",
+    "external"
+  ],
+  "name": "search_material_library",
+  "output_schema": {
+    "$defs": {
+      "JobId": {
+        "description": "Id of a job (`job_` followed by 26 Crockford base32 characters).",
+        "pattern": "^job_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The job that was started.",
+    "properties": {
+      "job": {
+        "$ref": "#/$defs/JobId",
+        "description": "The job; poll it with `get_job`."
+      }
+    },
+    "required": [
+      "job"
+    ],
+    "title": "LibraryJobOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Search ambientCG's CC0 texture sets online, in the background, by words such as \"oak\nfloor\" or \"red brick\". The job's result lists each set's id, name, category, real size and\nthe resolutions it downloads at; `add_library_material` makes one a material. This is the\nonly call besides `add_library_material` that reaches the internet.",
+    "properties": {
+      "limit": {
+        "default": 20,
+        "description": "The most sets to list, 1 to 50. Default 20.",
+        "format": "uint32",
+        "maximum": 50,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "query": {
+        "description": "The words to search for.",
+        "maxLength": 100,
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "query"
+    ],
+    "title": "SearchMaterialLibraryParams",
+    "type": "object"
+  }
+}

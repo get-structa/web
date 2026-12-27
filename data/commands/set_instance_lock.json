@@ -1,0 +1,66 @@
+{
+  "category": "geometry",
+  "description": "Lock or unlock top-level instances. No command changes, moves or deletes a locked\ninstance or what it holds, or edits the element it shows; it can still be hidden, shown\nand tagged, copied, and snapped to.",
+  "effects": [
+    "modify"
+  ],
+  "name": "set_instance_lock",
+  "output_schema": {
+    "$defs": {
+      "InstanceId": {
+        "description": "Id of a inst (`inst_` followed by 26 Crockford base32 characters).",
+        "pattern": "^inst_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of commands that change instances.",
+    "properties": {
+      "instances": {
+        "description": "The instances changed, in the order given.",
+        "items": {
+          "$ref": "#/$defs/InstanceId"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "instances"
+    ],
+    "title": "InstancesOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "InstanceId": {
+        "description": "A instance: its id (`inst_…`), its handle (`instance-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Lock or unlock top-level instances. No command changes, moves or deletes a locked\ninstance or what it holds, or edits the element it shows; it can still be hidden, shown\nand tagged, copied, and snapped to.",
+    "properties": {
+      "instances": {
+        "description": "The instances, each at the top level of the model.",
+        "items": {
+          "$ref": "#/$defs/InstanceId"
+        },
+        "maxItems": 10000,
+        "minItems": 1,
+        "type": "array"
+      },
+      "locked": {
+        "description": "`true` locks them, `false` unlocks them.",
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "instances",
+      "locked"
+    ],
+    "title": "SetInstanceLockParams",
+    "type": "object"
+  }
+}

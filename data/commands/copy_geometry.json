@@ -1,0 +1,171 @@
+{
+  "category": "geometry",
+  "description": "Copy faces and edges of an instance's geometry inside it, once or as a row or a ring:\ncopy `k` is turned `k` times `turn` about its axis, then moved `k` times `by_mm`, for `k`\nfrom 1 to `count`. A copy sticks to what it touches as drawn geometry does: it divides\nand merges with faces of its plane. Paint and curves go with it. Like the other geometry\ncommands it edits the definition, so every instance of a component changes; for whole\ninstances use `copy_instances`.",
+  "effects": [
+    "modify"
+  ],
+  "limits": [
+    "A copy that passes through faces of another plane does not cut them yet; intersect_faces draws where they cross."
+  ],
+  "name": "copy_geometry",
+  "output_schema": {
+    "$defs": {
+      "DefinitionId": {
+        "description": "Id of a def (`def_` followed by 26 Crockford base32 characters).",
+        "pattern": "^def_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "InstanceId": {
+        "description": "Id of a inst (`inst_` followed by 26 Crockford base32 characters).",
+        "pattern": "^inst_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of commands that change an instance's geometry.",
+    "properties": {
+      "definition": {
+        "$ref": "#/$defs/DefinitionId",
+        "description": "Its definition; every instance of it shows the change."
+      },
+      "faces": {
+        "description": "The definition's face count after the change.",
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "instance": {
+        "$ref": "#/$defs/InstanceId",
+        "description": "The instance whose geometry changed (a new group when `draw_face` or `draw_line` made\none)."
+      }
+    },
+    "required": [
+      "instance",
+      "definition",
+      "faces"
+    ],
+    "title": "GeometryOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "InstanceId": {
+        "description": "A instance: its id (`inst_…`), its handle (`instance-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "Turn": {
+        "additionalProperties": false,
+        "description": "A rotation about an axis through a centre point.",
+        "properties": {
+          "angle_deg": {
+            "description": "The angle in degrees.",
+            "maximum": 360.0,
+            "minimum": -360.0,
+            "type": "number"
+          },
+          "axis": {
+            "default": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "description": "The axis direction; positive angles turn counter-clockwise looking against it. Default\nup, `[0, 0, 1]`.",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "centre_mm": {
+            "description": "A point on the axis, in millimetres.",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          }
+        },
+        "required": [
+          "centre_mm",
+          "angle_deg"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Copy faces and edges of an instance's geometry inside it, once or as a row or a ring:\ncopy `k` is turned `k` times `turn` about its axis, then moved `k` times `by_mm`, for `k`\nfrom 1 to `count`. A copy sticks to what it touches as drawn geometry does: it divides\nand merges with faces of its plane. Paint and curves go with it. Like the other geometry\ncommands it edits the definition, so every instance of a component changes; for whole\ninstances use `copy_instances`.",
+    "properties": {
+      "by_mm": {
+        "default": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "description": "Where the first copy goes from the original, in millimetres. Default none,\n`[0, 0, 0]`; give `by_mm`, `turn` or both.",
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 3,
+        "minItems": 3,
+        "type": "array"
+      },
+      "count": {
+        "default": 1,
+        "description": "How many copies to make. Default 1. At most 10,000 faces and edges drawn in all.",
+        "format": "uint32",
+        "maximum": 1000,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "instance": {
+        "$ref": "#/$defs/InstanceId",
+        "description": "The instance whose geometry is copied."
+      },
+      "points_mm": {
+        "description": "Points in model coordinates naming what is copied: each names the edge it lies on,\nelse the face it lies on (`list_faces` gives a point inside each).",
+        "items": {
+          "description": "A point [x, y, z] in millimetres; z is up.",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "maxItems": 10000,
+        "minItems": 1,
+        "type": "array"
+      },
+      "turn": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/Turn"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "The turn from the original to the first copy. Default none."
+      },
+      "within": {
+        "description": "The instances it sits inside, outermost first, when it is nested in a group or\ncomponent; empty for a top-level instance. Points stay in model coordinates.",
+        "items": {
+          "$ref": "#/$defs/InstanceId"
+        },
+        "maxItems": 64,
+        "type": "array"
+      }
+    },
+    "required": [
+      "instance",
+      "points_mm"
+    ],
+    "title": "CopyGeometryParams",
+    "type": "object"
+  }
+}

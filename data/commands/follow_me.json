@@ -1,0 +1,110 @@
+{
+  "category": "geometry",
+  "description": "Sweep a face along a path into a solid (follow-me): a moulding run along a wall, a\nhandrail along a stair, or with a closed path a frame or a profile turned around an axis.\nThe path starts in the face's plane and leaves it; where it bends, the sweep is mitred on\nthe plane that halves the bend. An open path keeps the face as the start cap and closes\nthe end with a copy of it; a path that ends where it starts makes a ring and uses the face\nup. The sides take the face's materials. A face drawn on a solid, or standing on one of its\nedges, is the profile of a cut or an addition: a path that leaves into the solid cuts the\nsweep out of it (a rebate or moulding run round a top's edges), and one that leaves out of it,\nor beside it, joins the sweep to it (a cornice).",
+  "effects": [
+    "modify"
+  ],
+  "limits": [
+    "A profile that shares edges with faces that do not close into a solid cannot be swept yet.",
+    "The path is given as points and is not picked from drawn edges yet; sides swept along an arc of the path do not shade smoothly across its segments yet.",
+    "A closed path must lie in one plane yet.",
+    "A path that crosses itself, or whose sweep overlaps itself, is not detected yet, and a sweep joins or cuts only the solids its profile shares edges with, not others it passes through, yet."
+  ],
+  "name": "follow_me",
+  "output_schema": {
+    "$defs": {
+      "DefinitionId": {
+        "description": "Id of a def (`def_` followed by 26 Crockford base32 characters).",
+        "pattern": "^def_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "InstanceId": {
+        "description": "Id of a inst (`inst_` followed by 26 Crockford base32 characters).",
+        "pattern": "^inst_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of commands that change an instance's geometry.",
+    "properties": {
+      "definition": {
+        "$ref": "#/$defs/DefinitionId",
+        "description": "Its definition; every instance of it shows the change."
+      },
+      "faces": {
+        "description": "The definition's face count after the change.",
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "instance": {
+        "$ref": "#/$defs/InstanceId",
+        "description": "The instance whose geometry changed (a new group when `draw_face` or `draw_line` made\none)."
+      }
+    },
+    "required": [
+      "instance",
+      "definition",
+      "faces"
+    ],
+    "title": "GeometryOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "InstanceId": {
+        "description": "A instance: its id (`inst_…`), its handle (`instance-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Sweep a face along a path into a solid (follow-me): a moulding run along a wall, a\nhandrail along a stair, or with a closed path a frame or a profile turned around an axis.\nThe path starts in the face's plane and leaves it; where it bends, the sweep is mitred on\nthe plane that halves the bend. An open path keeps the face as the start cap and closes\nthe end with a copy of it; a path that ends where it starts makes a ring and uses the face\nup. The sides take the face's materials. A face drawn on a solid, or standing on one of its\nedges, is the profile of a cut or an addition: a path that leaves into the solid cuts the\nsweep out of it (a rebate or moulding run round a top's edges), and one that leaves out of it,\nor beside it, joins the sweep to it (a cornice).",
+    "properties": {
+      "instance": {
+        "$ref": "#/$defs/InstanceId",
+        "description": "The instance whose face to sweep."
+      },
+      "path_mm": {
+        "description": "The path's points in model coordinates, millimetres, from its start in the face's\nplane; repeat the first point at the end to close it. At most 1,000: by 02-04's measured\ncost, a 32-segment round profile then sweeps in about 34 ms, inside the 50 ms command\nbudget.",
+        "items": {
+          "description": "A point [x, y, z] in millimetres; z is up.",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "maxItems": 1000,
+        "minItems": 2,
+        "type": "array"
+      },
+      "point_mm": {
+        "description": "A point on the face, in model coordinates; `list_faces` gives one for each face.",
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 3,
+        "minItems": 3,
+        "type": "array"
+      },
+      "within": {
+        "description": "The instances it sits inside, outermost first, when it is nested in a group or\ncomponent; empty for a top-level instance. Points stay in model coordinates.",
+        "items": {
+          "$ref": "#/$defs/InstanceId"
+        },
+        "maxItems": 64,
+        "type": "array"
+      }
+    },
+    "required": [
+      "instance",
+      "point_mm",
+      "path_mm"
+    ],
+    "title": "FollowMeParams",
+    "type": "object"
+  }
+}

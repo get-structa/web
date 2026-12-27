@@ -1,0 +1,195 @@
+{
+  "category": "material",
+  "description": "Make a PBR material from a texture set's images: give the folder a downloaded set was\nunpacked into, or its image files. Each image's role is read from its name (`Color`,\n`diff`, `albedo`; `NormalGL`, `nor_gl`, `NormalDX`; `Roughness`, `rough`; `Metalness`,\n`metal`; `AmbientOcclusion`, `ao`; Poly Haven's packed `arm`; `Emission`; `Displacement`,\n`disp`, `height`, `bump`). Separate roughness and metalness images are packed into the one\nglTF needs, a DirectX normal map is turned to OpenGL's when the set has no OpenGL one, and\na displacement image becomes the height map, its relief `relief_depth_mm` deep. Opacity images\nare listed as unused. Every map covers `tile_mm`.",
+  "effects": [
+    "modify",
+    "external"
+  ],
+  "name": "create_material_from_maps",
+  "output_schema": {
+    "$defs": {
+      "MaterialId": {
+        "description": "Id of a mat (`mat_` followed by 26 Crockford base32 characters).",
+        "pattern": "^mat_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "SetImage": {
+        "description": "One image of the set and what it became.",
+        "properties": {
+          "file": {
+            "description": "The image's file name.",
+            "type": "string"
+          },
+          "role": {
+            "description": "What it was read as: `base_color`, `normal`, `normal_directx`, `roughness`,\n`metalness`, `occlusion`, `arm`, `emissive`, `height`, or `unused`.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file",
+          "role"
+        ],
+        "type": "object"
+      },
+      "Slot": {
+        "description": "Which map of a material a texture is.",
+        "oneOf": [
+          {
+            "const": "base_color",
+            "description": "The base colour map.",
+            "type": "string"
+          },
+          {
+            "const": "metallic_roughness",
+            "description": "The metallic-roughness map.",
+            "type": "string"
+          },
+          {
+            "const": "normal",
+            "description": "The normal map.",
+            "type": "string"
+          },
+          {
+            "const": "occlusion",
+            "description": "The occlusion map.",
+            "type": "string"
+          },
+          {
+            "const": "emissive",
+            "description": "The emissive map.",
+            "type": "string"
+          },
+          {
+            "const": "height",
+            "description": "The height map, the surface's relief.",
+            "type": "string"
+          },
+          {
+            "const": "clearcoat",
+            "description": "The clearcoat map: the lacquer's weight and roughness.",
+            "type": "string"
+          },
+          {
+            "const": "sheen",
+            "description": "The sheen map: its colour and roughness.",
+            "type": "string"
+          },
+          {
+            "const": "transmission",
+            "description": "The transmission map: where light passes through.",
+            "type": "string"
+          },
+          {
+            "const": "translucency",
+            "description": "The translucency map: where diffuse light leaves the back.",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The material made.",
+    "properties": {
+      "images": {
+        "description": "Each image of the set, in name order, with the role it was read as.",
+        "items": {
+          "$ref": "#/$defs/SetImage"
+        },
+        "type": "array"
+      },
+      "maps": {
+        "description": "The maps the material has.",
+        "items": {
+          "$ref": "#/$defs/Slot"
+        },
+        "type": "array"
+      },
+      "material": {
+        "$ref": "#/$defs/MaterialId",
+        "description": "The new material."
+      },
+      "name": {
+        "description": "Its name.",
+        "type": "string"
+      },
+      "tile_mm": {
+        "description": "The size one copy of the maps covers, in millimetres.",
+        "items": {
+          "format": "double",
+          "type": "number"
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": "array"
+      }
+    },
+    "required": [
+      "material",
+      "name",
+      "images",
+      "maps",
+      "tile_mm"
+    ],
+    "title": "CreateMaterialFromMapsOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Make a PBR material from a texture set's images: give the folder a downloaded set was\nunpacked into, or its image files. Each image's role is read from its name (`Color`,\n`diff`, `albedo`; `NormalGL`, `nor_gl`, `NormalDX`; `Roughness`, `rough`; `Metalness`,\n`metal`; `AmbientOcclusion`, `ao`; Poly Haven's packed `arm`; `Emission`; `Displacement`,\n`disp`, `height`, `bump`). Separate roughness and metalness images are packed into the one\nglTF needs, a DirectX normal map is turned to OpenGL's when the set has no OpenGL one, and\na displacement image becomes the height map, its relief `relief_depth_mm` deep. Opacity images\nare listed as unused. Every map covers `tile_mm`.",
+    "properties": {
+      "files": {
+        "description": "The set's folder, or its image files (PNG or JPEG): paths on the machine running\nStructa, or in a shared project blobs. A folder adds every image directly in it.",
+        "items": {
+          "description": "A file to read: a path on the machine running Structa, or in a shared project blob:<sha256>/<file name>.",
+          "format": "structa-input-file",
+          "maxLength": 4096,
+          "minLength": 1,
+          "type": "string"
+        },
+        "maxItems": 32,
+        "minItems": 1,
+        "type": "array"
+      },
+      "name": {
+        "default": null,
+        "description": "The material's name. Default the folder's name.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "relief_depth_mm": {
+        "default": null,
+        "description": "How deep the relief of the set's displacement image is, its black below its white,\n0 to 1000 mm. Default a hundredth of the tile's shorter side (10 mm on a 1 m tile).",
+        "format": "double",
+        "maximum": 1000.0,
+        "minimum": 0.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "tile_mm": {
+        "default": null,
+        "description": "How large one copy of the images is on the surface, width and height in millimetres:\nthe set's real size, such as `[2000, 2000]` for a 2 m oak floor. Default\n1000 × 1000.",
+        "items": {
+          "format": "double",
+          "type": "number"
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": [
+          "array",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "files"
+    ],
+    "title": "CreateMaterialFromMapsParams",
+    "type": "object"
+  },
+  "reads_files": true
+}

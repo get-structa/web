@@ -1,0 +1,174 @@
+{
+  "category": "render",
+  "description": "List the image providers the person saved under a name on this machine, which any\n`provider` parameter takes as `{\"kind\": \"preset\", \"name\": ...}`.",
+  "effects": [
+    "read"
+  ],
+  "name": "list_provider_presets",
+  "output_schema": {
+    "$defs": {
+      "ProviderPreset": {
+        "description": "One named provider.",
+        "properties": {
+          "name": {
+            "description": "Its name.",
+            "type": "string"
+          },
+          "provider": {
+            "$ref": "#/$defs/ProviderSettings",
+            "description": "The provider it stands for; a key is never among its settings."
+          }
+        },
+        "required": [
+          "name",
+          "provider"
+        ],
+        "type": "object"
+      },
+      "ProviderSettings": {
+        "description": "Which image provider paints, and with which models.",
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "description": "A ComfyUI server, on this machine or another one on the network, started with\n`--listen`. It has no login: reach it over a private network, a VPN or an SSH tunnel.",
+            "properties": {
+              "checkpoint": {
+                "description": "The checkpoint file in its `models/checkpoints`, for example\n`sd_xl_base_1.0.safetensors`.",
+                "type": "string"
+              },
+              "controlnets": {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "description": "The ControlNet file in its `models/controlnet` for each guide used, for example\n`{\"depth\": \"controlnet-depth-sdxl-1.0.safetensors\"}`.",
+                "type": "object"
+              },
+              "kind": {
+                "const": "comfyui",
+                "type": "string"
+              },
+              "sampler": {
+                "default": "dpmpp_2m",
+                "description": "The sampler. Default `dpmpp_2m`.",
+                "type": "string"
+              },
+              "scheduler": {
+                "default": "karras",
+                "description": "The noise schedule. Default `karras`.",
+                "type": "string"
+              },
+              "upscaler": {
+                "description": "The upscale model file in its `models/upscale_models` that\n`upscale_visualisation` uses, for example `RealESRGAN_x4plus.pth`. Without one\nthe server cannot upscale.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "url": {
+                "description": "Its address, for example `http://192.168.1.40:8188`.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "url",
+              "checkpoint",
+              "controlnets",
+              "sampler",
+              "scheduler"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Stability AI's image API, with the key stored on this machine (the credential store\nin the app, `STABILITY_API_KEY` for `structa-cli` and `structa-agentd`). It follows the\nstrongest guide only.",
+            "properties": {
+              "kind": {
+                "const": "stability",
+                "type": "string"
+              },
+              "url": {
+                "default": "https://api.stability.ai",
+                "description": "Its address. Default `https://api.stability.ai`.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "url"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "The Images API of OpenAI, or of a local or cloud server that speaks it, with the key\nstored on this machine (the credential store in the app, `OPENAI_API_KEY` for\n`structa-cli` and `structa-agentd`). It edits a picture from an instruction, a mask\nand reference pictures; it treats guide images as pictures to look at, not as exact\nconstraints, and takes no seed.",
+            "properties": {
+              "kind": {
+                "const": "openai",
+                "type": "string"
+              },
+              "model": {
+                "default": "gpt-image-2.6-flare",
+                "description": "The image model. Default `gpt-image-2.6-flare`.",
+                "type": "string"
+              },
+              "url": {
+                "default": "https://api.openai.com",
+                "description": "Its address. Default `https://api.openai.com`.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "url",
+              "model"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "One the person set up under a name on this machine, as `list_provider_presets` lists\nthem.",
+            "properties": {
+              "kind": {
+                "const": "preset",
+                "type": "string"
+              },
+              "name": {
+                "description": "Its name.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "name"
+            ],
+            "type": "object"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The named providers.",
+    "properties": {
+      "presets": {
+        "description": "The presets by name.",
+        "items": {
+          "$ref": "#/$defs/ProviderPreset"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "presets"
+    ],
+    "title": "ListProviderPresetsOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "List the image providers the person saved under a name on this machine, which any\n`provider` parameter takes as `{\"kind\": \"preset\", \"name\": ...}`.",
+    "title": "ListProviderPresetsParams",
+    "type": "object"
+  }
+}

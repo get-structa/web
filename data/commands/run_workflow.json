@@ -1,0 +1,223 @@
+{
+  "category": "render",
+  "description": "Run a workflow on a picture in the project, in the background, and return the job's id\nat once. Its steps run in order, each on the result of the one before or of the step it\nnames, and each keeps every pixel outside its mask. Every step no other works on ends a\nbranch and paints the `variants` asked; the result's `branches` name them. A step whose labels the picture's view does not show is\nleft out and named in the result's `skipped`. The job writes `variant-N.png` and\n`visualisation.json` into `out_dir`; `save_visualisation` keeps one as a version of the\npicture.",
+  "effects": [
+    "read",
+    "expensive",
+    "external"
+  ],
+  "limits": [
+    "Only a step no other works on paints more than one picture; the steps before it go on from their first, and a step's variants cannot be chosen between yet."
+  ],
+  "name": "run_workflow",
+  "output_schema": {
+    "$defs": {
+      "JobId": {
+        "description": "Id of a job (`job_` followed by 26 Crockford base32 characters).",
+        "pattern": "^job_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The job that was started.",
+    "properties": {
+      "job": {
+        "$ref": "#/$defs/JobId",
+        "description": "The job; poll it with `get_job`."
+      }
+    },
+    "required": [
+      "job"
+    ],
+    "title": "GenerateVisualisationOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "ProviderSettings": {
+        "description": "Which image provider paints, and with which models.",
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "description": "A ComfyUI server, on this machine or another one on the network, started with\n`--listen`. It has no login: reach it over a private network, a VPN or an SSH tunnel.",
+            "properties": {
+              "checkpoint": {
+                "description": "The checkpoint file in its `models/checkpoints`, for example\n`sd_xl_base_1.0.safetensors`.",
+                "type": "string"
+              },
+              "controlnets": {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "description": "The ControlNet file in its `models/controlnet` for each guide used, for example\n`{\"depth\": \"controlnet-depth-sdxl-1.0.safetensors\"}`.",
+                "type": "object"
+              },
+              "kind": {
+                "const": "comfyui",
+                "type": "string"
+              },
+              "sampler": {
+                "default": "dpmpp_2m",
+                "description": "The sampler. Default `dpmpp_2m`.",
+                "type": "string"
+              },
+              "scheduler": {
+                "default": "karras",
+                "description": "The noise schedule. Default `karras`.",
+                "type": "string"
+              },
+              "upscaler": {
+                "description": "The upscale model file in its `models/upscale_models` that\n`upscale_visualisation` uses, for example `RealESRGAN_x4plus.pth`. Without one\nthe server cannot upscale.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "url": {
+                "description": "Its address, for example `http://192.168.1.40:8188`.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "url",
+              "checkpoint",
+              "controlnets"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "Stability AI's image API, with the key stored on this machine (the credential store\nin the app, `STABILITY_API_KEY` for `structa-cli` and `structa-agentd`). It follows the\nstrongest guide only.",
+            "properties": {
+              "kind": {
+                "const": "stability",
+                "type": "string"
+              },
+              "url": {
+                "default": "https://api.stability.ai",
+                "description": "Its address. Default `https://api.stability.ai`.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "The Images API of OpenAI, or of a local or cloud server that speaks it, with the key\nstored on this machine (the credential store in the app, `OPENAI_API_KEY` for\n`structa-cli` and `structa-agentd`). It edits a picture from an instruction, a mask\nand reference pictures; it treats guide images as pictures to look at, not as exact\nconstraints, and takes no seed.",
+            "properties": {
+              "kind": {
+                "const": "openai",
+                "type": "string"
+              },
+              "model": {
+                "default": "gpt-image-2.6-flare",
+                "description": "The image model. Default `gpt-image-2.6-flare`.",
+                "type": "string"
+              },
+              "url": {
+                "default": "https://api.openai.com",
+                "description": "Its address. Default `https://api.openai.com`.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "One the person set up under a name on this machine, as `list_provider_presets` lists\nthem.",
+            "properties": {
+              "kind": {
+                "const": "preset",
+                "type": "string"
+              },
+              "name": {
+                "description": "Its name.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "name"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "VisualisationId": {
+        "description": "A visualisation: its id (`vis_…`), its handle (`visualisation-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Run a workflow on a picture in the project, in the background, and return the job's id\nat once. Its steps run in order, each on the result of the one before or of the step it\nnames, and each keeps every pixel outside its mask. Every step no other works on ends a\nbranch and paints the `variants` asked; the result's `branches` name them. A step whose labels the picture's view does not show is\nleft out and named in the result's `skipped`. The job writes `variant-N.png` and\n`visualisation.json` into `out_dir`; `save_visualisation` keeps one as a version of the\npicture.",
+    "properties": {
+      "out_dir": {
+        "description": "The folder the pictures, the guides and the settings are written to, on the machine\nrunning Structa; created if missing. Any new folder will do, such as one under\nthe system's temporary folder.",
+        "maxLength": 4096,
+        "minLength": 1,
+        "type": "string"
+      },
+      "prompt": {
+        "default": null,
+        "description": "The prompt that describes the picture. Default: the picture's own, or the one\n`build_visualisation_prompt` writes for its view.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "provider": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/ProviderSettings"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "Which provider paints. Default: the one the picture was painted with; a picture\nadded from a view or a file has none, so name one, for example\n`{\"kind\": \"openai\"}` or `{\"kind\": \"stability\"}`; ask the person which service they\nuse if you do not know."
+      },
+      "seed": {
+        "default": 1,
+        "description": "The noise of the first picture. Default 1.",
+        "format": "uint64",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "variants": {
+        "default": 2,
+        "description": "How many pictures the last step paints. Default 2.",
+        "format": "uint32",
+        "maximum": 8,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "visualisation": {
+        "$ref": "#/$defs/VisualisationId",
+        "description": "The picture, as `list_visualisations` returns it."
+      },
+      "workflow": {
+        "description": "The workflow's name, as `list_workflows` returns it.",
+        "maxLength": 100,
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "visualisation",
+      "workflow",
+      "out_dir"
+    ],
+    "title": "RunWorkflowParams",
+    "type": "object"
+  }
+}

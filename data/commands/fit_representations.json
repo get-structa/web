@@ -1,0 +1,248 @@
+{
+  "category": "file",
+  "description": "Show each imported asset as finely as this machine's budget allows: the original, else\nlevels of detail, else a decimated copy, else its bounding box. Each asset takes the\nfinest representation whose estimate is green against the scene as it is now, and is\nrebuilt from its original like `set_asset_representation`. An asset already showing its\nchoice is left alone.",
+  "effects": [
+    "modify",
+    "expensive"
+  ],
+  "limits": [
+    "Each asset is judged against the scene as it is when the call starts, not yet as the assets fitted before it leave it.",
+    "Impostors are not chosen yet for an asset whose name does not say it is a plant or a person (tree, plant, bush, person and the like); set one with set_asset_representation."
+  ],
+  "name": "fit_representations",
+  "output_schema": {
+    "$defs": {
+      "AssetId": {
+        "description": "Id of a asset (`asset_` followed by 26 Crockford base32 characters).",
+        "pattern": "^asset_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "FittedAsset": {
+        "description": "One asset's choice.",
+        "properties": {
+          "asset": {
+            "$ref": "#/$defs/AssetId",
+            "description": "The asset."
+          },
+          "changed": {
+            "description": "Whether the command changed it.",
+            "type": "boolean"
+          },
+          "representation": {
+            "$ref": "#/$defs/Representation",
+            "description": "What the viewport shows now."
+          },
+          "verdict": {
+            "$ref": "#/$defs/Verdict",
+            "description": "The verdict of showing it so; red when even its bounding box is over the budget."
+          }
+        },
+        "required": [
+          "asset",
+          "representation",
+          "verdict",
+          "changed"
+        ],
+        "type": "object"
+      },
+      "Representation": {
+        "description": "Which representation of an asset the viewport shows (ADR 05-08 §3). The final render and\nexport use the original whatever is chosen here.",
+        "oneOf": [
+          {
+            "description": "Every triangle of the original.",
+            "properties": {
+              "kind": {
+                "const": "original",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "A simplified copy with about `target_ratio` of the original's triangles (ADR 05-05).",
+            "properties": {
+              "kind": {
+                "const": "decimated",
+                "type": "string"
+              },
+              "target_ratio": {
+                "description": "The share of triangles kept, above 0 and below 1.",
+                "format": "double",
+                "type": "number"
+              }
+            },
+            "required": [
+              "kind",
+              "target_ratio"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "The original's bounding box (ADR 05-07).",
+            "properties": {
+              "kind": {
+                "const": "proxy",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "The original's triangles and a chain of coarser levels over the same vertices, with\nabout half, a quarter and a tenth of them (ADR 05-05 decision 2). The viewport draws\neach placement at the coarsest level whose geometric error covers under a pixel.",
+            "properties": {
+              "kind": {
+                "const": "levels",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Three upright cards crossing at the asset's centre, each showing the asset seen\nside-on, for vegetation and people at a distance (ADR 05-07 \"What A3.5b builds\").",
+            "properties": {
+              "kind": {
+                "const": "impostor",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "Verdict": {
+        "description": "Green, yellow or red, ordered from best to worst.",
+        "oneOf": [
+          {
+            "const": "green",
+            "description": "Fine.",
+            "type": "string"
+          },
+          {
+            "const": "yellow",
+            "description": "Worth a look; cheaper calls are offered.",
+            "type": "string"
+          },
+          {
+            "const": "red",
+            "description": "Likely to slow the app down or fail.",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "What `fit_representations` chose.",
+    "properties": {
+      "assets": {
+        "description": "Each asset fitted, in id order.",
+        "items": {
+          "$ref": "#/$defs/FittedAsset"
+        },
+        "type": "array"
+      },
+      "budget_is_estimated": {
+        "description": "Whether the budget was estimated from the GPU class table rather than measured.",
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "assets",
+      "budget_is_estimated"
+    ],
+    "title": "FitRepresentationsOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "AssetId": {
+        "description": "A asset: its id (`asset_…`), its handle (`asset-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "BudgetParams": {
+        "additionalProperties": false,
+        "description": "Budgets to judge against instead of this machine's, for repeatable results (the golden\nscenario pins them, plan step 7).",
+        "properties": {
+          "draw_calls": {
+            "description": "Draw calls per frame the viewport can issue.",
+            "format": "uint64",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "gpu_mb": {
+            "description": "GPU memory the scene may use, in megabytes.",
+            "format": "uint64",
+            "maximum": 1048576,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "ram_free_mb": {
+            "description": "Free system RAM, in megabytes.",
+            "format": "uint64",
+            "maximum": 16777216,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "triangles": {
+            "description": "Triangles per frame the viewport can draw.",
+            "format": "uint64",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "unified": {
+            "default": false,
+            "description": "Whether GPU memory and RAM are one pool, as on integrated GPUs and Apple silicon;\nfalse when left out.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "gpu_mb",
+          "ram_free_mb",
+          "triangles",
+          "draw_calls"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Show each imported asset as finely as this machine's budget allows: the original, else\nlevels of detail, else a decimated copy, else its bounding box. Each asset takes the\nfinest representation whose estimate is green against the scene as it is now, and is\nrebuilt from its original like `set_asset_representation`. An asset already showing its\nchoice is left alone.",
+    "properties": {
+      "assets": {
+        "default": [],
+        "description": "The assets to fit. Default every asset in the model.",
+        "items": {
+          "$ref": "#/$defs/AssetId"
+        },
+        "maxItems": 10000,
+        "type": "array"
+      },
+      "budget": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/BudgetParams"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "Budgets to judge against instead of this machine's. Default measured."
+      }
+    },
+    "title": "FitRepresentationsParams",
+    "type": "object"
+  }
+}

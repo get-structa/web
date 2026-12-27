@@ -1,0 +1,315 @@
+{
+  "category": "architecture",
+  "description": "Cover parts of walls' sides with a layer outside the walls' thickness: a stone plinth, tiles\nbehind a basin, boards up to the sills. The walls' openings are cut from it, and it is mitred\nwith the next wall's at a corner. The list given takes the place of the walls' claddings.",
+  "effects": [
+    "modify"
+  ],
+  "limits": [
+    "A room's area, and slabs and ceilings that stop at the wall, do not leave out its cladding yet.",
+    "Two claddings over the same part of a face overlap: one laid on another is not supported yet."
+  ],
+  "name": "set_wall_cladding",
+  "output_schema": {
+    "$defs": {
+      "BuildingMaterialId": {
+        "description": "Id of a bmat (`bmat_` followed by 26 Crockford base32 characters).",
+        "pattern": "^bmat_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "CladWall": {
+        "description": "One clad wall.",
+        "properties": {
+          "claddings": {
+            "description": "Its claddings now, each on its left or right looking from its start to its end.",
+            "items": {
+              "$ref": "#/$defs/Cladding"
+            },
+            "type": "array"
+          },
+          "element": {
+            "$ref": "#/$defs/ElementId",
+            "description": "The wall."
+          }
+        },
+        "required": [
+          "element",
+          "claddings"
+        ],
+        "type": "object"
+      },
+      "Cladding": {
+        "additionalProperties": false,
+        "description": "A layer over part of a wall's side, such as a stone plinth or boards to the sill: it lies\noutside the wall's thickness, and the wall's openings and joins cut it as they cut the wall.",
+        "properties": {
+          "bottom_mm": {
+            "description": "Its bottom above the wall's base, in millimetres. Default the wall's bottom.",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "building_material": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/BuildingMaterialId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What it is made of; none shows the wall's material."
+          },
+          "end_mm": {
+            "description": "Where it ends along the wall from the wall's start, in millimetres. Default the wall's\nend, with its join.",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "side": {
+            "$ref": "#/$defs/WallSide",
+            "description": "The side it lies on."
+          },
+          "start_mm": {
+            "description": "Where it starts along the wall from the wall's start, in millimetres. Default the\nwall's start, with its join.",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "thickness_mm": {
+            "description": "How thick it is, out from the wall's side, in millimetres.",
+            "type": "number"
+          },
+          "top_mm": {
+            "description": "Its top above the wall's base, in millimetres. Default the wall's top.",
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "side",
+          "thickness_mm"
+        ],
+        "type": "object"
+      },
+      "ElementId": {
+        "description": "Id of a elem (`elem_` followed by 26 Crockford base32 characters).",
+        "pattern": "^elem_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "WallSide": {
+        "description": "A side of a wall, looking from its start to its end.",
+        "oneOf": [
+          {
+            "const": "left",
+            "description": "The left side.",
+            "type": "string"
+          },
+          {
+            "const": "right",
+            "description": "The right side.",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The walls that were clad.",
+    "properties": {
+      "walls": {
+        "description": "Each wall with its claddings, in the order of the request.",
+        "items": {
+          "$ref": "#/$defs/CladWall"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "walls"
+    ],
+    "title": "SetWallCladdingOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "BuildingMaterialId": {
+        "description": "A building material: its id (`bmat_…`), its handle (`building-material-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "CladdingParams": {
+        "additionalProperties": false,
+        "description": "One cladding, on the face of each wall that `side` names.",
+        "properties": {
+          "bottom_mm": {
+            "default": null,
+            "description": "Its bottom above the wall's base, in millimetres. Default the wall's bottom.",
+            "maximum": 100000.0,
+            "minimum": -100000.0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "building_material": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/BuildingMaterialId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "What it is made of. Default nothing named, which shows the wall's material."
+          },
+          "end_mm": {
+            "default": null,
+            "description": "Where it ends along the wall from the wall's start, in millimetres. Default the wall's\nend, mitred the same way.",
+            "maximum": 10000000.0,
+            "minimum": 0.0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "side": {
+            "$ref": "#/$defs/FinishSide",
+            "description": "The side it covers: `exterior`, `interior`, `left`, `right` or `both`, as for\n`set_wall_finish`."
+          },
+          "start_mm": {
+            "default": null,
+            "description": "Where it starts along the wall from the wall's start, in millimetres. Default the wall's\nstart, mitred with the next wall's cladding at a corner.",
+            "maximum": 10000000.0,
+            "minimum": 0.0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "thickness_mm": {
+            "description": "How thick it is, out from the wall's face, in millimetres.",
+            "maximum": 500.0,
+            "minimum": 1.0,
+            "type": "number"
+          },
+          "top_mm": {
+            "default": null,
+            "description": "Its top above the wall's base, in millimetres. Default the wall's top, its slope under a\nroof included.",
+            "maximum": 100000.0,
+            "minimum": -100000.0,
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "side",
+          "thickness_mm"
+        ],
+        "type": "object"
+      },
+      "ElementId": {
+        "anyOf": [
+          {
+            "minLength": 1,
+            "type": "string"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "description": "A filter as query_entities takes it: `from`, `where`, `related`, `near`, `within_box`.",
+                "type": "object"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "An element: its id (`elem_…`), its handle (`wall-1`), its name, or `{\"query\": <filter>}` with the filter of query_entities selecting exactly one."
+      },
+      "FinishSide": {
+        "description": "Which face of a wall a finish goes on.",
+        "oneOf": [
+          {
+            "const": "exterior",
+            "description": "The face away from the space the level's walls enclose.",
+            "type": "string"
+          },
+          {
+            "const": "interior",
+            "description": "The face towards it.",
+            "type": "string"
+          },
+          {
+            "const": "left",
+            "description": "The left face, looking from the wall's start to its end.",
+            "type": "string"
+          },
+          {
+            "const": "right",
+            "description": "The right face.",
+            "type": "string"
+          },
+          {
+            "const": "both",
+            "description": "Both faces.",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Cover parts of walls' sides with a layer outside the walls' thickness: a stone plinth, tiles\nbehind a basin, boards up to the sills. The walls' openings are cut from it, and it is mitred\nwith the next wall's at a corner. The list given takes the place of the walls' claddings.",
+    "properties": {
+      "claddings": {
+        "description": "The claddings each of the walls gets, in place of those it has; `[]` takes them off.",
+        "items": {
+          "$ref": "#/$defs/CladdingParams"
+        },
+        "maxItems": 20,
+        "type": "array"
+      },
+      "walls": {
+        "anyOf": [
+          {
+            "items": {
+              "$ref": "#/$defs/ElementId"
+            },
+            "type": "array"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "description": "A filter as query_entities takes it: `from`, `where`, `related`, `near`, `within_box`.",
+                "type": "object"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "The walls to clad.",
+        "maxItems": 1000,
+        "minItems": 1
+      }
+    },
+    "required": [
+      "walls",
+      "claddings"
+    ],
+    "title": "SetWallCladdingParams",
+    "type": "object"
+  }
+}

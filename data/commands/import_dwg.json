@@ -1,0 +1,259 @@
+{
+  "category": "file",
+  "description": "Import an AutoCAD drawing (`.dwg`, R12 to 2018 and later, or `.dxf`) as editable\ngeometry: one new group named after the file, holding a group for each layer with\ngeometry, tagged with the layer's name and hidden when the layer is off or frozen. Lines,\npolylines, arcs, circles, ellipses and splines become loose edges (curves facetted into\nstraight segments), 3D faces, 2D solids and polyface, polygon and subdivision meshes\nbecome faces, and each block that inserts place becomes a component placed by them.\nModel space is read; paper space layouts are not.",
+  "effects": [
+    "modify",
+    "external"
+  ],
+  "limits": [
+    "Text, dimensions, hatches, ACIS solids (3DSOLID, REGION, BODY, SURFACE), images and paper space are not read yet; the output counts what was left out.",
+    "Lines are kept as drawn: crossing lines do not split each other and closed outlines do not become faces yet; draw over them or use them as guides.",
+    "The drawing is read inside the call, not as a job with progress yet."
+  ],
+  "name": "import_dwg",
+  "output_schema": {
+    "$defs": {
+      "DefinitionId": {
+        "description": "Id of a def (`def_` followed by 26 Crockford base32 characters).",
+        "pattern": "^def_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "DrawingUnit": {
+        "description": "The length units a drawing may be in, for a file that does not say or says wrongly.",
+        "oneOf": [
+          {
+            "const": "millimetres",
+            "description": "Millimetres.",
+            "type": "string"
+          },
+          {
+            "const": "centimetres",
+            "description": "Centimetres.",
+            "type": "string"
+          },
+          {
+            "const": "decimetres",
+            "description": "Decimetres.",
+            "type": "string"
+          },
+          {
+            "const": "metres",
+            "description": "Metres.",
+            "type": "string"
+          },
+          {
+            "const": "inches",
+            "description": "Inches.",
+            "type": "string"
+          },
+          {
+            "const": "feet",
+            "description": "Feet.",
+            "type": "string"
+          }
+        ]
+      },
+      "InstanceId": {
+        "description": "Id of a inst (`inst_` followed by 26 Crockford base32 characters).",
+        "pattern": "^inst_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "SkippedEntities": {
+        "description": "One kind of entity the import left out, and how many.",
+        "properties": {
+          "count": {
+            "description": "How many were left out.",
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "kind": {
+            "description": "The kind, such as `text` or `hatch`.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "count"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "What a DWG import made.",
+    "properties": {
+      "blocks": {
+        "description": "The blocks made into components.",
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "definition": {
+        "$ref": "#/$defs/DefinitionId",
+        "description": "Its definition."
+      },
+      "edges": {
+        "description": "The loose edges made, in every layer and block.",
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "faces": {
+        "description": "The faces made.",
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "instance": {
+        "$ref": "#/$defs/InstanceId",
+        "description": "The new group holding the drawing."
+      },
+      "layers": {
+        "description": "The layers that hold geometry, each a group tagged with its name, in name order.",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "moved_mm": {
+        "description": "How far the drawing was moved from its own coordinates, in millimetres, before\n`position_mm` and the level were applied; zero when it kept them.",
+        "items": {
+          "format": "double",
+          "type": "number"
+        },
+        "maxItems": 3,
+        "minItems": 3,
+        "type": "array"
+      },
+      "skipped": {
+        "description": "The entities left out, by kind: text, dimensions, hatches, ACIS solids, images and\nothers the import does not read yet.",
+        "items": {
+          "$ref": "#/$defs/SkippedEntities"
+        },
+        "type": "array"
+      },
+      "unit": {
+        "$ref": "#/$defs/DrawingUnit",
+        "description": "The unit the drawing was read in."
+      }
+    },
+    "required": [
+      "instance",
+      "definition",
+      "layers",
+      "blocks",
+      "edges",
+      "faces",
+      "unit",
+      "moved_mm",
+      "skipped"
+    ],
+    "title": "ImportDwgOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "DrawingUnit": {
+        "description": "The length units a drawing may be in, for a file that does not say or says wrongly.",
+        "oneOf": [
+          {
+            "const": "millimetres",
+            "description": "Millimetres.",
+            "type": "string"
+          },
+          {
+            "const": "centimetres",
+            "description": "Centimetres.",
+            "type": "string"
+          },
+          {
+            "const": "decimetres",
+            "description": "Decimetres.",
+            "type": "string"
+          },
+          {
+            "const": "metres",
+            "description": "Metres.",
+            "type": "string"
+          },
+          {
+            "const": "inches",
+            "description": "Inches.",
+            "type": "string"
+          },
+          {
+            "const": "feet",
+            "description": "Feet.",
+            "type": "string"
+          }
+        ]
+      },
+      "LevelId": {
+        "description": "A level: its id (`level_…`), its handle (`level-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Import an AutoCAD drawing (`.dwg`, R12 to 2018 and later, or `.dxf`) as editable\ngeometry: one new group named after the file, holding a group for each layer with\ngeometry, tagged with the layer's name and hidden when the layer is off or frozen. Lines,\npolylines, arcs, circles, ellipses and splines become loose edges (curves facetted into\nstraight segments), 3D faces, 2D solids and polyface, polygon and subdivision meshes\nbecome faces, and each block that inserts place becomes a component placed by them.\nModel space is read; paper space layouts are not.",
+    "properties": {
+      "level": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/LevelId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "The level whose floor the drawing lies on. Default the model's origin height."
+      },
+      "move_to_origin": {
+        "default": false,
+        "description": "Move the drawing so the lower-left corner of its model space lies at `position_mm`,\ninstead of keeping its own coordinates. A drawing whose coordinates lie beyond the\nmodel, such as a site plan in survey coordinates, is always moved.",
+        "type": "boolean"
+      },
+      "path": {
+        "description": "The `.dwg` or `.dxf` file: a path on the machine running Structa, or in a shared project a blob.",
+        "format": "structa-input-file",
+        "maxLength": 4096,
+        "minLength": 1,
+        "type": "string"
+      },
+      "position_mm": {
+        "default": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "description": "Where the drawing's origin goes, in millimetres, or its lower-left corner when it is\nmoved; on a level, `z` is above its floor. Default `[0, 0, 0]`.",
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 3,
+        "minItems": 3,
+        "type": "array"
+      },
+      "unit": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/DrawingUnit"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "The drawing's length unit. Default the unit the file names (`$INSUNITS`), or\nmillimetres when it names none."
+      }
+    },
+    "required": [
+      "path"
+    ],
+    "title": "ImportDwgParams",
+    "type": "object"
+  },
+  "reads_files": true
+}

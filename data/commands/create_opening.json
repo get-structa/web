@@ -1,0 +1,296 @@
+{
+  "category": "architecture",
+  "description": "Insert a door or a window into a wall. It is of `element_type`; without one it is of the\nplain door or window type with its width and height if there is one, otherwise of its\nkind's default type, keeping its own width and height.",
+  "effects": [
+    "modify"
+  ],
+  "limits": [
+    "Openings are in walls: openings in slabs are not supported yet.",
+    "A shaped window takes straight edges, and a door is a rectangle yet: arches are polygons."
+  ],
+  "name": "create_opening",
+  "output_schema": {
+    "$defs": {
+      "ElementId": {
+        "description": "Id of a elem (`elem_` followed by 26 Crockford base32 characters).",
+        "pattern": "^elem_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of commands that create or change elements: a list even for one element, so\nevery element command answers alike (ADR 03-02 \"Change (2026-12-23)\").",
+    "properties": {
+      "elements": {
+        "description": "The elements created or changed, in the order of the request.",
+        "items": {
+          "$ref": "#/$defs/ElementId"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "elements"
+    ],
+    "title": "ElementsOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "DepthParams": {
+        "additionalProperties": false,
+        "description": "Where a door or window sits in the thickness of its wall: so far in from one of the wall's\nfaces, or in its middle.",
+        "properties": {
+          "distance_mm": {
+            "default": null,
+            "description": "From that face in to the nearer side of the frame, in millimetres. Default 0, flush with\nthe face. A negative distance stands out of the face, by the frame's depth at most. Not\nwith `middle`.",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "from": {
+            "$ref": "#/$defs/DepthSide",
+            "description": "`exterior`, `interior`, `left`, `right` or `middle`. `exterior` and `interior` are found\nby the spaces the level's walls enclose, and what is stored is that face, left or right."
+          }
+        },
+        "required": [
+          "from"
+        ],
+        "type": "object"
+      },
+      "DepthSide": {
+        "description": "What a door's or window's place in its wall's thickness is measured from.",
+        "oneOf": [
+          {
+            "const": "exterior",
+            "description": "The wall's face away from the space the level's walls enclose.",
+            "type": "string"
+          },
+          {
+            "const": "interior",
+            "description": "The face towards it.",
+            "type": "string"
+          },
+          {
+            "const": "left",
+            "description": "The left face, looking from the wall's start to its end.",
+            "type": "string"
+          },
+          {
+            "const": "right",
+            "description": "The right face.",
+            "type": "string"
+          },
+          {
+            "const": "middle",
+            "description": "The middle of the wall's thickness.",
+            "type": "string"
+          }
+        ]
+      },
+      "ElementId": {
+        "anyOf": [
+          {
+            "minLength": 1,
+            "type": "string"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "description": "A filter as query_entities takes it: `from`, `where`, `related`, `near`, `within_box`.",
+                "type": "object"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "An element: its id (`elem_…`), its handle (`wall-1`), its name, or `{\"query\": <filter>}` with the filter of query_entities selecting exactly one."
+      },
+      "ElementTypeId": {
+        "description": "A element type: its id (`etype_…`), its handle (`wall-type-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "HingeSide": {
+        "description": "The jamb a door's or a casement's leaf hangs on (`IfcDoor.OperationType` together with\n[`SwingSide`]), seen along the host wall from its start.",
+        "oneOf": [
+          {
+            "const": "start",
+            "description": "The jamb nearer the wall's start.",
+            "type": "string"
+          },
+          {
+            "const": "end",
+            "description": "The jamb nearer the wall's end.",
+            "type": "string"
+          }
+        ]
+      },
+      "OpeningKind": {
+        "description": "What fills an opening.",
+        "oneOf": [
+          {
+            "const": "door",
+            "description": "A door.",
+            "type": "string"
+          },
+          {
+            "const": "window",
+            "description": "A window.",
+            "type": "string"
+          }
+        ]
+      },
+      "SwingSide": {
+        "description": "The side of its host wall a leaf opens to, seen looking from the wall's start to its end.",
+        "oneOf": [
+          {
+            "const": "left",
+            "description": "Into the space on the left.",
+            "type": "string"
+          },
+          {
+            "const": "right",
+            "description": "Into the space on the right.",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Insert a door or a window into a wall. It is of `element_type`; without one it is of the\nplain door or window type with its width and height if there is one, otherwise of its\nkind's default type, keeping its own width and height.",
+    "properties": {
+      "at_mm": {
+        "default": null,
+        "description": "The opening's centre as a point on plan, in millimetres, such as one read off a\ndrawing: it is brought square onto the wall's axis, wherever the wall's stored axis\nstarts.",
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "depth": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/DepthParams"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "Where it sits in the thickness of the wall, such as `{\"from\": \"exterior\",\n\"distance_mm\": 80}`. Default where its type puts it, else the middle."
+      },
+      "element_type": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/ElementTypeId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "The door or window type. Default the plain type of this kind with `width_mm` and\n`height_mm` if there is one, otherwise the kind's default type (900 × 2100 for a door,\n1200 × 1200 for a window), made if there is none."
+      },
+      "height_mm": {
+        "default": null,
+        "description": "The opening's height in millimetres. Default the type's, or without a type 2100 for a\ndoor and 1200 for a window.",
+        "maximum": 100000.0,
+        "minimum": 100.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "hinge": {
+        "$ref": "#/$defs/HingeSide",
+        "default": "start",
+        "description": "The jamb its leaf hangs on, seen along the wall from its start: `start` or `end`.\nDefault `start`."
+      },
+      "host": {
+        "$ref": "#/$defs/ElementId",
+        "description": "The wall that hosts it."
+      },
+      "kind": {
+        "$ref": "#/$defs/OpeningKind",
+        "description": "`door` or `window`."
+      },
+      "name": {
+        "default": null,
+        "description": "The name shown in the outliner. Default \"Door\" or \"Window\".",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "offset_mm": {
+        "default": null,
+        "description": "The distance from the wall's start to the opening's centre, along its axis, in\nmillimetres. Give exactly one of `offset_mm` and `at_mm`.",
+        "maximum": 10000000.0,
+        "minimum": 0.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "outline_mm": {
+        "default": null,
+        "description": "A window that is not a rectangle: its outline in the wall's plane, in millimetres, x\nalong the wall from its jamb nearer the wall's start and y up from its sill, at\nleast 3 points that do not cross, the lowest at y 0 and the nearest the start at x 0.\nIts extent is its width and height, so neither can be given with it. It has a\ngenerated frame. Default none, a rectangle.",
+        "items": {
+          "description": "A plan point [x, y] in millimetres.",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 200,
+          "minItems": 3,
+          "type": "array"
+        },
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "sill_mm": {
+        "default": null,
+        "description": "The height of its bottom above the wall's base, in millimetres. Default 0 for a door,\n900 for a window.",
+        "maximum": 100000.0,
+        "minimum": 0.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "swing": {
+        "$ref": "#/$defs/SwingSide",
+        "default": "left",
+        "description": "The side of the wall its leaf opens to, seen from the wall's start: `left` or\n`right`. Default `left`."
+      },
+      "width_mm": {
+        "default": null,
+        "description": "The opening's width in millimetres. Default the type's, or without a type 900 for a\ndoor and 1200 for a window.",
+        "maximum": 100000.0,
+        "minimum": 100.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "host",
+      "kind"
+    ],
+    "title": "CreateOpeningParams",
+    "type": "object"
+  }
+}

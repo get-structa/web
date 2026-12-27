@@ -1,0 +1,521 @@
+{
+  "category": "geometry",
+  "description": "Remove a control from a component. Its part stays as it is, a choice's shown option too;\nthe options not shown go when nothing else uses them.",
+  "effects": [
+    "modify",
+    "destructive"
+  ],
+  "name": "remove_control",
+  "output_schema": {
+    "$defs": {
+      "ChoiceOption": {
+        "description": "One option of a choice.",
+        "properties": {
+          "name": {
+            "description": "Its name, unique among the options, such as \"Bar handle\".",
+            "type": "string"
+          },
+          "offset": {
+            "$ref": "#/$defs/Transform",
+            "description": "Where it sits against the first option, in that one's coordinates, so options drawn\nin different places line up."
+          },
+          "part": {
+            "$ref": "#/$defs/DefinitionId",
+            "description": "The component it shows, kept in the project while no copy of it is placed."
+          }
+        },
+        "required": [
+          "name",
+          "part",
+          "offset"
+        ],
+        "type": "object"
+      },
+      "Control": {
+        "description": "A named value of a definition that drives a part inside it. `P` names the part: a\ndefinition of the model or, in a component file, an index into the file's definitions.",
+        "properties": {
+          "drives": {
+            "$ref": "#/$defs/Drive",
+            "description": "What it does to the part, and its value."
+          },
+          "name": {
+            "description": "Its name, unique among the definition's parameters, counts and controls, such as\n\"tilt\".",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "drives"
+        ],
+        "type": "object"
+      },
+      "Count": {
+        "description": "A whole number of a definition, such as a window's panes: it splits the definition's own\ngeometry across `axis` into that many equal bays, with one copy of a nested part, such as\na mullion, between each two, or, when `fills` is given, in each, such as a cupboard's\ndoors. `P` names the part: a definition of the model or, in a component file, an\nindex into the file's definitions.",
+        "properties": {
+          "axis": {
+            "description": "The direction the bays follow one another in: a unit vector in the definition's\ncoordinates.",
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "end_inset_mm": {
+            "description": "Where the last bay ends, in from the far end of the definition's own geometry.",
+            "type": "number"
+          },
+          "fills": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Fill"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Whether each bay holds a copy that fills it, and how; none for a copy between each two."
+          },
+          "max": {
+            "description": "The largest value it may take, if any.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "min": {
+            "description": "The smallest value it may take, if any.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "name": {
+            "description": "Its name, unique among the definition's counts and parameters, for example \"panes\".",
+            "type": "string"
+          },
+          "part": {
+            "$ref": "#/$defs/DefinitionId",
+            "description": "The component it repeats, which every copy inside the definition places."
+          },
+          "placement": {
+            "$ref": "#/$defs/Transform",
+            "description": "How a copy sits inside the definition: its turn and its place off the axis; along the\naxis the count places it."
+          },
+          "start_inset_mm": {
+            "description": "Where the first bay starts, in from the near end of the definition's own geometry\nalong `axis`, such as a frame's width.",
+            "type": "number"
+          },
+          "value": {
+            "description": "How many bays there are: one copy of the part fewer, or as many when `fills` is given.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "value",
+          "part",
+          "placement",
+          "axis",
+          "start_inset_mm",
+          "end_inset_mm"
+        ],
+        "type": "object"
+      },
+      "DefinitionId": {
+        "description": "Id of a def (`def_` followed by 26 Crockford base32 characters).",
+        "pattern": "^def_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "Drive": {
+        "description": "What a control does to a part: to every copy of it inside the definition, those a count\nrepeats too.",
+        "oneOf": [
+          {
+            "description": "Turns the part about an axis.",
+            "properties": {
+              "axis": {
+                "description": "The axis's unit direction, in the part's coordinates.",
+                "items": {
+                  "format": "double",
+                  "type": "number"
+                },
+                "maxItems": 3,
+                "minItems": 3,
+                "type": "array"
+              },
+              "kind": {
+                "const": "turn",
+                "type": "string"
+              },
+              "max_deg": {
+                "description": "The largest value it may take, if any.",
+                "format": "double",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "min_deg": {
+                "description": "The smallest value it may take, if any.",
+                "format": "double",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "origin_mm": {
+                "description": "A point on the axis, in the part's coordinates.",
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 3,
+                "minItems": 3,
+                "type": "array"
+              },
+              "part": {
+                "$ref": "#/$defs/DefinitionId",
+                "description": "The component it turns."
+              },
+              "value_deg": {
+                "description": "How far it is turned, in degrees by the right-hand rule about the axis.",
+                "format": "double",
+                "type": "number"
+              }
+            },
+            "required": [
+              "kind",
+              "part",
+              "value_deg",
+              "origin_mm",
+              "axis"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Scales the part evenly about a point.",
+            "properties": {
+              "kind": {
+                "const": "scale",
+                "type": "string"
+              },
+              "max": {
+                "description": "The largest value it may take, if any.",
+                "format": "double",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "min": {
+                "description": "The smallest value it may take, if any.",
+                "format": "double",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "origin_mm": {
+                "description": "The point that stays, in the part's coordinates.",
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 3,
+                "minItems": 3,
+                "type": "array"
+              },
+              "part": {
+                "$ref": "#/$defs/DefinitionId",
+                "description": "The component it scales."
+              },
+              "value": {
+                "description": "The factor, 1 as drawn.",
+                "format": "double",
+                "type": "number"
+              }
+            },
+            "required": [
+              "kind",
+              "part",
+              "value",
+              "origin_mm"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Shows one of several components in the part's place.",
+            "properties": {
+              "kind": {
+                "const": "choice",
+                "type": "string"
+              },
+              "options": {
+                "description": "What there is to choose from, two or more.",
+                "items": {
+                  "$ref": "#/$defs/ChoiceOption"
+                },
+                "type": "array"
+              },
+              "value": {
+                "description": "The option shown, by name.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "value",
+              "options"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "Fill": {
+        "additionalProperties": false,
+        "description": "How the copies a count repeats fill its bays, such as a cupboard's doors (ADR 02-09\n\"Counts\").",
+        "properties": {
+          "gap_mm": {
+            "description": "The gap between two copies next to each other.",
+            "type": "number"
+          },
+          "mirrored": {
+            "description": "Whether every second copy is a mirror image, so doors side by side open away from\neach other in pairs.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "gap_mm"
+        ],
+        "type": "object"
+      },
+      "Formula": {
+        "description": "A formula of a definition: the value named follows it, so it cannot be set by hand.",
+        "properties": {
+          "expression": {
+            "description": "The arithmetic, reading the definition's other values by name, such as\n`width / 2 - 18` or `ceil([door width] / 600)`.",
+            "type": "string"
+          },
+          "name": {
+            "description": "The parameter, count, turn or scale that follows it.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "expression"
+        ],
+        "type": "object"
+      },
+      "InstanceId": {
+        "description": "Id of a inst (`inst_` followed by 26 Crockford base32 characters).",
+        "pattern": "^inst_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "Parameter": {
+        "description": "A named dimension of a definition, such as a width: changing its value moves what its\nstretches select by the change, so the geometry follows (ADR 02-09 \"Parametric\ncomponents\").",
+        "properties": {
+          "max_mm": {
+            "description": "The largest value it may take, if any.",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "min_mm": {
+            "description": "The smallest value it may take, if any.",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "name": {
+            "description": "Its name, unique in the definition, for example \"width\".",
+            "type": "string"
+          },
+          "stretches": {
+            "description": "What it moves, one or more stretches applied in order.",
+            "items": {
+              "$ref": "#/$defs/Stretch"
+            },
+            "type": "array"
+          },
+          "value_mm": {
+            "description": "Its value, in the definition's millimetres.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "value_mm",
+          "stretches"
+        ],
+        "type": "object"
+      },
+      "Stretch": {
+        "description": "What a parameter moves: every vertex of the definition's geometry, and every corner of\nthe box of each instance inside it, that lies beyond a plane across `axis`. When the parameter changes by\n`d`, they move by `d × factor` along `axis`, and so does the plane, so the same geometry\nmoves next time.",
+        "properties": {
+          "axis": {
+            "description": "The direction they move in: a unit vector in the definition's coordinates.",
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "factor": {
+            "description": "How far they move per millimetre of change: 1 for the far side of a width, 0.5 for\neach side of a centred one, a negative factor against `axis`.",
+            "format": "double",
+            "type": "number"
+          },
+          "from_mm": {
+            "description": "The plane's position along `axis`, in the definition's millimetres: what lies further\nalong `axis` than this moves.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "axis",
+          "from_mm",
+          "factor"
+        ],
+        "type": "object"
+      },
+      "Transform": {
+        "description": "An affine transform from definition to model coordinates: the images of the three axes\nand of the origin. Rotations, mirrors and non-uniform scales are all of this form.",
+        "properties": {
+          "origin_mm": {
+            "description": "Where the definition's origin lands, in millimetres.",
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "x_axis": {
+            "description": "Where the definition's x axis points, and its length the x scale.",
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "y_axis": {
+            "description": "Where the definition's y axis points.",
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "z_axis": {
+            "description": "Where the definition's z axis points.",
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          }
+        },
+        "required": [
+          "x_axis",
+          "y_axis",
+          "z_axis",
+          "origin_mm"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The parameters of a definition after a command.",
+    "properties": {
+      "controls": {
+        "description": "Its turns, scales and choices, in the order they were added (`add_control`); absent\nwhen it has none.",
+        "items": {
+          "$ref": "#/$defs/Control"
+        },
+        "type": "array"
+      },
+      "counts": {
+        "description": "Its counts, such as a window's panes, in the order they were added (`add_count`);\nabsent when it has none.",
+        "items": {
+          "$ref": "#/$defs/Count"
+        },
+        "type": "array"
+      },
+      "definition": {
+        "$ref": "#/$defs/DefinitionId",
+        "description": "The definition it places, which holds the parameters."
+      },
+      "formulas": {
+        "description": "The values that follow others, each with its formula (`set_formula`); absent when it\nhas none.",
+        "items": {
+          "$ref": "#/$defs/Formula"
+        },
+        "type": "array"
+      },
+      "instance": {
+        "$ref": "#/$defs/InstanceId",
+        "description": "The instance named."
+      },
+      "parameters": {
+        "description": "Its parameters, in the order they were added, with their stretches in the\ndefinition's coordinates.",
+        "items": {
+          "$ref": "#/$defs/Parameter"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "instance",
+      "definition",
+      "parameters"
+    ],
+    "title": "ParametersOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "InstanceId": {
+        "description": "A instance: its id (`inst_…`), its handle (`instance-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Remove a control from a component. Its part stays as it is, a choice's shown option too;\nthe options not shown go when nothing else uses them.",
+    "properties": {
+      "instance": {
+        "$ref": "#/$defs/InstanceId",
+        "description": "An instance of the definition that holds the control."
+      },
+      "name": {
+        "description": "The control's name.",
+        "maxLength": 64,
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "instance",
+      "name"
+    ],
+    "title": "RemoveControlParams",
+    "type": "object"
+  }
+}

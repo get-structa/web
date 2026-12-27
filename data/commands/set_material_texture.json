@@ -1,0 +1,176 @@
+{
+  "category": "material",
+  "description": "Put an image file (PNG or JPEG) into one of a material's texture maps, or clear the map.\nThe image is kept in the project unchanged. On walls, slabs and other geometry without\nUVs of its own, one copy of the image covers `tile_mm`.",
+  "effects": [
+    "modify",
+    "external"
+  ],
+  "name": "set_material_texture",
+  "output_schema": {
+    "$defs": {
+      "MaterialId": {
+        "description": "Id of a mat (`mat_` followed by 26 Crockford base32 characters).",
+        "pattern": "^mat_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "What `set_material_texture` changed.",
+    "properties": {
+      "material": {
+        "$ref": "#/$defs/MaterialId",
+        "description": "The material changed."
+      },
+      "size_px": {
+        "description": "The image's width and height in pixels; absent when the map was cleared.",
+        "items": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": [
+          "array",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "material"
+    ],
+    "title": "SetMaterialTextureOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "MaterialId": {
+        "description": "A material: its id (`mat_…`), its handle (`material-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "Slot": {
+        "description": "Which map of a material a texture is.",
+        "oneOf": [
+          {
+            "const": "base_color",
+            "description": "The base colour map.",
+            "type": "string"
+          },
+          {
+            "const": "metallic_roughness",
+            "description": "The metallic-roughness map.",
+            "type": "string"
+          },
+          {
+            "const": "normal",
+            "description": "The normal map.",
+            "type": "string"
+          },
+          {
+            "const": "occlusion",
+            "description": "The occlusion map.",
+            "type": "string"
+          },
+          {
+            "const": "emissive",
+            "description": "The emissive map.",
+            "type": "string"
+          },
+          {
+            "const": "height",
+            "description": "The height map, the surface's relief.",
+            "type": "string"
+          },
+          {
+            "const": "clearcoat",
+            "description": "The clearcoat map: the lacquer's weight and roughness.",
+            "type": "string"
+          },
+          {
+            "const": "sheen",
+            "description": "The sheen map: its colour and roughness.",
+            "type": "string"
+          },
+          {
+            "const": "transmission",
+            "description": "The transmission map: where light passes through.",
+            "type": "string"
+          },
+          {
+            "const": "translucency",
+            "description": "The translucency map: where diffuse light leaves the back.",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Put an image file (PNG or JPEG) into one of a material's texture maps, or clear the map.\nThe image is kept in the project unchanged. On walls, slabs and other geometry without\nUVs of its own, one copy of the image covers `tile_mm`.",
+    "properties": {
+      "material": {
+        "$ref": "#/$defs/MaterialId",
+        "description": "The material to change."
+      },
+      "path": {
+        "default": null,
+        "description": "The image file: a path on the machine running Structa, or in a shared project a blob.\nOmit it, and `tile_mm` and `strength`, to clear the map.",
+        "format": "structa-input-file",
+        "maxLength": 4096,
+        "minLength": 1,
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "relief_depth_mm": {
+        "default": null,
+        "description": "How deep a height map's relief is, its black below its white, 0 to 1000 mm; only for\nthe `height` slot. Default the map's current depth, or a hundredth of the tile's\nshorter side (10 mm on a 1 m tile).",
+        "format": "double",
+        "maximum": 1000.0,
+        "minimum": 0.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "slot": {
+        "$ref": "#/$defs/Slot",
+        "description": "Which map: `base_color` (sRGB colour, alpha in the fourth channel),\n`metallic_roughness` (roughness in green, metalness in blue), `normal` (OpenGL\nconvention), `occlusion` (red), `emissive` (sRGB), `height` (the surface's relief\nin red, white highest, as a texture set's displacement image), or a layer's map, which\nmultiplies the material's own value and so shows only where that is above 0:\n`clearcoat` (weight in red, roughness in green), `sheen` (sRGB colour, roughness in\nalpha), `transmission` (red) or `translucency` (red)."
+      },
+      "strength": {
+        "default": null,
+        "description": "How strongly a normal map bends the normals, 0 to 10; 1 is as drawn. Default 1.",
+        "format": "double",
+        "maximum": 10.0,
+        "minimum": 0.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "tile_mm": {
+        "default": null,
+        "description": "How large one copy of the image is on geometry without UVs, width and height in\nmillimetres. Default 1000 × 1000, or the map's current size.",
+        "items": {
+          "format": "double",
+          "type": "number"
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": [
+          "array",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "material",
+      "slot"
+    ],
+    "title": "SetMaterialTextureParams",
+    "type": "object"
+  },
+  "reads_files": true
+}

@@ -1,0 +1,117 @@
+{
+  "category": "geometry",
+  "description": "Combine the closed solid of one instance with another's: join them, cut one from the\nother, keep what they share, or split them into the three parts. Both must sit side by\nside, at the top level or inside the same definition, and place different definitions.",
+  "effects": [
+    "modify"
+  ],
+  "limits": [
+    "Both instances' geometry must be closed solids yet; open faces and loose edges are refused, and instances inside the tool are not combined.",
+    "The faces the tool leaves shade flat yet, even where the tool's faces were smooth.",
+    "A tool face only just off a slanted face of the target is not snapped onto its plane yet, and may leave a sliver there; faces parallel to the axes are snapped."
+  ],
+  "name": "solid_boolean",
+  "output_schema": {
+    "$defs": {
+      "DefinitionId": {
+        "description": "Id of a def (`def_` followed by 26 Crockford base32 characters).",
+        "pattern": "^def_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "InstanceId": {
+        "description": "Id of a inst (`inst_` followed by 26 Crockford base32 characters).",
+        "pattern": "^inst_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of `solid_boolean`.",
+    "properties": {
+      "definition": {
+        "$ref": "#/$defs/DefinitionId",
+        "description": "The target's definition; every instance of it shows the change."
+      },
+      "faces": {
+        "description": "The definition's face count after the change.",
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "shared": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/InstanceId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "For a split, the new group holding what the solids shared; the tool stays, cut back,\nunless it lay wholly inside the target and so is all shared."
+      }
+    },
+    "required": [
+      "definition",
+      "faces"
+    ],
+    "title": "SolidBooleanOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "InstanceId": {
+        "description": "A instance: its id (`inst_…`), its handle (`instance-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "SolidOperation": {
+        "description": "Which boolean `solid_boolean` computes.",
+        "oneOf": [
+          {
+            "const": "union",
+            "description": "The target takes in the tool: everything inside either. The tool is used up.",
+            "type": "string"
+          },
+          {
+            "const": "subtract",
+            "description": "The target loses what the tool covers. The tool is used up.",
+            "type": "string"
+          },
+          {
+            "const": "intersect",
+            "description": "The target keeps only what the tool covers too. The tool is used up.",
+            "type": "string"
+          },
+          {
+            "const": "split",
+            "description": "Both lose what they share, and a new group beside them holds it.",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Combine the closed solid of one instance with another's: join them, cut one from the\nother, keep what they share, or split them into the three parts. Both must sit side by\nside, at the top level or inside the same definition, and place different definitions.",
+    "properties": {
+      "operation": {
+        "$ref": "#/$defs/SolidOperation",
+        "description": "What to compute."
+      },
+      "target": {
+        "$ref": "#/$defs/InstanceId",
+        "description": "The instance whose geometry changes; its faces the tool does not reach stay as they\nare."
+      },
+      "tool": {
+        "$ref": "#/$defs/InstanceId",
+        "description": "The instance whose solid combines with the target's."
+      }
+    },
+    "required": [
+      "target",
+      "tool",
+      "operation"
+    ],
+    "title": "SolidBooleanParams",
+    "type": "object"
+  },
+  "sized": true
+}

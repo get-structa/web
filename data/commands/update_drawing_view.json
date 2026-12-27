@@ -1,0 +1,219 @@
+{
+  "category": "view",
+  "description": "Change a drawing view's scale, its detail, a plan's cut height, whether it labels its\nrooms, dimensions the building or draws a north arrow, whether it draws door swings and\nthe space parts that open take, the part of the model it draws (`crop`, for a plan of\none room), how far past its cut it shows (`depth_mm`) or the line an elevation is seen\nfrom; what is not given stays, and the camera is kept unless the line moves.\n`{\"scene\": \"Ground floor\", \"scale\": 50}` redraws the plan at 1:50; `\"detail\": null` returns the detail to the\nscale's.",
+  "effects": [
+    "modify"
+  ],
+  "name": "update_drawing_view",
+  "output_schema": {
+    "$defs": {
+      "SceneId": {
+        "description": "Id of a scene (`scene_` followed by 26 Crockford base32 characters).",
+        "pattern": "^scene_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of commands that create or change one scene.",
+    "properties": {
+      "scene": {
+        "$ref": "#/$defs/SceneId",
+        "description": "The scene created or changed."
+      }
+    },
+    "required": [
+      "scene"
+    ],
+    "title": "SceneOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "Crop": {
+        "additionalProperties": false,
+        "description": "The rectangle of the model a drawing view draws (ADR 04-12 \"Part plans\"): two opposite\ncorners in millimetres along the view's right and up axes, measured from the model's\norigin. For a plan these are model x and y; for an elevation or a section, the distance\nalong the view and the height.",
+        "properties": {
+          "max_mm": {
+            "description": "The corner with the greater right and up.",
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "min_mm": {
+            "description": "The corner with the lesser right and up.",
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          }
+        },
+        "required": [
+          "min_mm",
+          "max_mm"
+        ],
+        "type": "object"
+      },
+      "Detail": {
+        "description": "How much of an element a generator builds: a choice of what to model, made per use, not a\nsimplified mesh of one model (rule X10; ADR 02-06 \"Generator detail\").",
+        "oneOf": [
+          {
+            "const": "coarse",
+            "description": "Massing: round profiles with 12 sides, and doors without their leaves.",
+            "type": "string"
+          },
+          {
+            "const": "medium",
+            "description": "The default: round profiles with 24 sides, doors with their leaves.",
+            "type": "string"
+          },
+          {
+            "const": "fine",
+            "description": "Round profiles with 48 sides, and windows with a pane of glazing.",
+            "type": "string"
+          }
+        ]
+      },
+      "SceneId": {
+        "description": "A scene: its id (`scene_…`), its handle (`scene-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Change a drawing view's scale, its detail, a plan's cut height, whether it labels its\nrooms, dimensions the building or draws a north arrow, whether it draws door swings and\nthe space parts that open take, the part of the model it draws (`crop`, for a plan of\none room), how far past its cut it shows (`depth_mm`) or the line an elevation is seen\nfrom; what is not given stays, and the camera is kept unless the line moves.\n`{\"scene\": \"Ground floor\", \"scale\": 50}` redraws the plan at 1:50; `\"detail\": null` returns the detail to the\nscale's.",
+    "properties": {
+      "crop": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/Crop"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "The part of the model the view draws: two opposite corners in millimetres along the\nview's right and up axes from the model's origin, a plan's being model x and y;\n`null` draws all of it again."
+      },
+      "cut_height_mm": {
+        "default": null,
+        "description": "A plan's cut height above its level, in millimetres, 0 to 100000.",
+        "format": "double",
+        "maximum": 100000.0,
+        "minimum": 0.0,
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "depth_mm": {
+        "default": null,
+        "description": "How far the view shows past its cut, in millimetres, 1 to 1000000: down from a plan's\ncut, or ahead of a section plane or an elevation's line; `null` shows as far as a new\nview does.",
+        "format": "double",
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "detail": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/Detail"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "`coarse`, `medium` or `fine`; `null` for the scale's."
+      },
+      "dimension_chains": {
+        "default": null,
+        "description": "Whether a plan dimensions the building's openings, rooms and overall size outside\nits walls.",
+        "type": [
+          "boolean",
+          "null"
+        ]
+      },
+      "from_mm": {
+        "default": null,
+        "description": "The left end of an elevation's line, as model x and y in millimetres.",
+        "items": {
+          "format": "double",
+          "type": "number"
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "label_rooms": {
+        "default": null,
+        "description": "Whether a plan writes each room's name and area where the room has no room label\nof its own.",
+        "type": [
+          "boolean",
+          "null"
+        ]
+      },
+      "north_arrow": {
+        "default": null,
+        "description": "Whether a plan draws a north arrow.",
+        "type": [
+          "boolean",
+          "null"
+        ]
+      },
+      "scale": {
+        "default": null,
+        "description": "The scale's denominator, 1 to 10000.",
+        "format": "uint32",
+        "maximum": 10000,
+        "minimum": 1,
+        "type": [
+          "integer",
+          "null"
+        ]
+      },
+      "scene": {
+        "$ref": "#/$defs/SceneId",
+        "description": "The drawing view."
+      },
+      "show_swings": {
+        "default": null,
+        "description": "Whether a plan draws door swings and the space parts that open take.",
+        "type": [
+          "boolean",
+          "null"
+        ]
+      },
+      "to_mm": {
+        "default": null,
+        "description": "The right end of an elevation's line; the view looks to the left of the way there.",
+        "items": {
+          "format": "double",
+          "type": "number"
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": [
+          "array",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "scene"
+    ],
+    "title": "UpdateDrawingViewParams",
+    "type": "object"
+  }
+}

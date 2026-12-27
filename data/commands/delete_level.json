@@ -1,0 +1,65 @@
+{
+  "category": "architecture",
+  "description": "Delete a level. It must hold no elements, unless `move_elements_to` names the level they\ngo to; walls, columns and stairs whose tops are tied to it keep their height and have their\ntops freed.",
+  "effects": [
+    "modify",
+    "destructive"
+  ],
+  "name": "delete_level",
+  "output_schema": {
+    "$defs": {
+      "LevelId": {
+        "description": "Id of a level (`level_` followed by 26 Crockford base32 characters).",
+        "pattern": "^level_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of commands that create or change one level.",
+    "properties": {
+      "level": {
+        "$ref": "#/$defs/LevelId",
+        "description": "The level created or changed."
+      }
+    },
+    "required": [
+      "level"
+    ],
+    "title": "LevelOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "LevelId": {
+        "description": "A level: its id (`level_…`), its handle (`level-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Delete a level. It must hold no elements, unless `move_elements_to` names the level they\ngo to; walls, columns and stairs whose tops are tied to it keep their height and have their\ntops freed.",
+    "properties": {
+      "level": {
+        "$ref": "#/$defs/LevelId",
+        "description": "The level to delete."
+      },
+      "move_elements_to": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/LevelId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "The level its elements move to first. They keep their place on plan and their heights\nabove the floor, and so stand at that level's elevation; tops tied to a level are freed,\nand a wall and a roof it stops at let go of each other when only one of them moves.\nPlans and schedules of the deleted level become that level's.\nOmit it for a level that holds nothing."
+      }
+    },
+    "required": [
+      "level"
+    ],
+    "title": "DeleteLevelParams",
+    "type": "object"
+  }
+}

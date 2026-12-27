@@ -1,0 +1,54 @@
+{
+  "category": "view",
+  "description": "Delete a room label.",
+  "effects": [
+    "modify",
+    "destructive"
+  ],
+  "name": "delete_room_label",
+  "output_schema": {
+    "$defs": {
+      "RoomLabelId": {
+        "description": "Id of a rlb (`rlb_` followed by 26 Crockford base32 characters).",
+        "pattern": "^rlb_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "A room label a command made or changed.",
+    "properties": {
+      "room_label": {
+        "$ref": "#/$defs/RoomLabelId",
+        "description": "The room label."
+      }
+    },
+    "required": [
+      "room_label"
+    ],
+    "title": "RoomLabelOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "RoomLabelId": {
+        "description": "A room label: its id (`rlb_…`), its handle (`room-label-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Delete a room label.",
+    "properties": {
+      "room_label": {
+        "$ref": "#/$defs/RoomLabelId",
+        "description": "The room label."
+      }
+    },
+    "required": [
+      "room_label"
+    ],
+    "title": "DeleteRoomLabelParams",
+    "type": "object"
+  }
+}

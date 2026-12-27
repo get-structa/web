@@ -1,0 +1,81 @@
+{
+  "category": "material",
+  "description": "Add ready materials from the library that ships with Structa, about forty: woods, floors\nand cladding, tiles, bricks, plaster, concretes, stones, metals, fabric, carpet, leather,\nlawn, gravel, soil, asphalt and roofs, made from CC0 texture sets with their colour, normal\nand roughness maps at their real size, and paints, glass, polished metals, water and\ninsulation without maps. Each is tagged with its category; those with deep joints or\nhollows have their relief too. One already in the project by name is left as it is. The\nrefusal of an unknown name lists them all.",
+  "effects": [
+    "modify"
+  ],
+  "name": "add_starter_materials",
+  "output_schema": {
+    "$defs": {
+      "MaterialId": {
+        "description": "Id of a mat (`mat_` followed by 26 Crockford base32 characters).",
+        "pattern": "^mat_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "StarterMaterial": {
+        "description": "A material added.",
+        "properties": {
+          "category": {
+            "description": "Its category, the tag the library files it under.",
+            "type": "string"
+          },
+          "material": {
+            "$ref": "#/$defs/MaterialId",
+            "description": "The material made."
+          },
+          "name": {
+            "description": "Its name.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "material",
+          "name",
+          "category"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "What `add_starter_materials` added.",
+    "properties": {
+      "materials": {
+        "description": "The materials made, in the library's order.",
+        "items": {
+          "$ref": "#/$defs/StarterMaterial"
+        },
+        "type": "array"
+      },
+      "skipped": {
+        "description": "The names already in the project, left as they were.",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "materials"
+    ],
+    "title": "AddStarterMaterialsOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Add ready materials from the library that ships with Structa, about forty: woods, floors\nand cladding, tiles, bricks, plaster, concretes, stones, metals, fabric, carpet, leather,\nlawn, gravel, soil, asphalt and roofs, made from CC0 texture sets with their colour, normal\nand roughness maps at their real size, and paints, glass, polished metals, water and\ninsulation without maps. Each is tagged with its category; those with deep joints or\nhollows have their relief too. One already in the project by name is left as it is. The\nrefusal of an unknown name lists them all.",
+    "properties": {
+      "names": {
+        "default": [],
+        "description": "The materials to add, by name. Default all of them.",
+        "items": {
+          "type": "string"
+        },
+        "maxItems": 64,
+        "type": "array"
+      }
+    },
+    "title": "AddStarterMaterialsParams",
+    "type": "object"
+  }
+}

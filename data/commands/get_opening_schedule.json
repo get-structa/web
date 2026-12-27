@@ -1,0 +1,232 @@
+{
+  "category": "query",
+  "description": "List every door and window, or those of one kind or level, with its size, sill, type, how\nits leaf hangs and the rooms it opens between: the door and window schedules. Doors come\nfirst, each kind by level elevation, then name. `export_schedule` writes one as a table\nand `update_sheet` puts it on a sheet.",
+  "effects": [
+    "read"
+  ],
+  "name": "get_opening_schedule",
+  "output_schema": {
+    "$defs": {
+      "ElementId": {
+        "description": "Id of a elem (`elem_` followed by 26 Crockford base32 characters).",
+        "pattern": "^elem_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "ElementTypeId": {
+        "description": "Id of a etype (`etype_` followed by 26 Crockford base32 characters).",
+        "pattern": "^etype_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "Hand": {
+        "description": "How a door's leaf hangs, seen from the side it opens towards.",
+        "oneOf": [
+          {
+            "const": "left",
+            "description": "Hinged on the left.",
+            "type": "string"
+          },
+          {
+            "const": "right",
+            "description": "Hinged on the right.",
+            "type": "string"
+          },
+          {
+            "const": "double",
+            "description": "Two leaves that meet in the middle.",
+            "type": "string"
+          }
+        ]
+      },
+      "LevelId": {
+        "description": "Id of a level (`level_` followed by 26 Crockford base32 characters).",
+        "pattern": "^level_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "OpeningKind": {
+        "description": "What fills an opening.",
+        "oneOf": [
+          {
+            "const": "door",
+            "description": "A door.",
+            "type": "string"
+          },
+          {
+            "const": "window",
+            "description": "A window.",
+            "type": "string"
+          }
+        ]
+      },
+      "OpeningRow": {
+        "description": "One row of the door or window schedule.",
+        "properties": {
+          "element": {
+            "$ref": "#/$defs/ElementId",
+            "description": "The door or window."
+          },
+          "element_type": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ElementTypeId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its type, if it has one."
+          },
+          "hand": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Hand"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How its leaf hangs; none for a window, for a door too wide to turn, and for one whose\ncomponent says itself how it opens."
+          },
+          "height_mm": {
+            "description": "Its height, in millimetres.",
+            "format": "double",
+            "type": "number"
+          },
+          "host": {
+            "$ref": "#/$defs/ElementId",
+            "description": "The wall it is in, or a skylight's roof."
+          },
+          "kind": {
+            "$ref": "#/$defs/OpeningKind",
+            "description": "Door or window."
+          },
+          "level": {
+            "$ref": "#/$defs/LevelId",
+            "description": "Its level."
+          },
+          "level_name": {
+            "description": "Its level's name.",
+            "type": "string"
+          },
+          "name": {
+            "description": "Its name.",
+            "type": "string"
+          },
+          "rooms": {
+            "description": "The rooms it opens between, by name: the one its leaf opens into first, none for a\nside without a room.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "sill_mm": {
+            "description": "The height of its bottom above its wall's base, in millimetres; none for a skylight.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "type_name": {
+            "description": "Its type's name.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "width_mm": {
+            "description": "Its width, in millimetres.",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "element",
+          "name",
+          "kind",
+          "level",
+          "level_name",
+          "element_type",
+          "type_name",
+          "width_mm",
+          "height_mm",
+          "sill_mm",
+          "hand",
+          "host",
+          "rooms"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The door and window schedule.",
+    "properties": {
+      "openings": {
+        "description": "The doors and windows.",
+        "items": {
+          "$ref": "#/$defs/OpeningRow"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "openings"
+    ],
+    "title": "GetOpeningScheduleOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "LevelId": {
+        "description": "A level: its id (`level_…`), its handle (`level-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "OpeningKind": {
+        "description": "What fills an opening.",
+        "oneOf": [
+          {
+            "const": "door",
+            "description": "A door.",
+            "type": "string"
+          },
+          {
+            "const": "window",
+            "description": "A window.",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "List every door and window, or those of one kind or level, with its size, sill, type, how\nits leaf hangs and the rooms it opens between: the door and window schedules. Doors come\nfirst, each kind by level elevation, then name. `export_schedule` writes one as a table\nand `update_sheet` puts it on a sheet.",
+    "properties": {
+      "kind": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/OpeningKind"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "Only doors or only windows. Default both."
+      },
+      "level": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/LevelId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "Only the openings of this level's walls and roofs. Default all levels."
+      }
+    },
+    "title": "GetOpeningScheduleParams",
+    "type": "object"
+  }
+}

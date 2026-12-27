@@ -1,0 +1,205 @@
+{
+  "category": "geometry",
+  "description": "Move, turn or scale part of an instance's geometry: the vertices, edges and faces named by\npoints, carried by exactly one of `by_mm`, `turn` and `scale`. The faces around them\nstretch to follow and stay flat, or the call is refused. What moves merges with what it\nlands on in the same instance: a solid touching or overlapping another becomes one solid\nwith it, and other faces and lines stick to the faces they touch and divide those they\ncross. Like the other geometry\ncommands it edits the definition, so every instance of a component changes.",
+  "effects": [
+    "modify"
+  ],
+  "limits": [
+    "A solid moved so that it passes through itself is not joined to itself yet; faces can end up overlapping.",
+    "Where the merged geometry cannot be computed, what moved stays overlapping what it landed on; the output does not say so yet."
+  ],
+  "name": "transform_geometry",
+  "output_schema": {
+    "$defs": {
+      "DefinitionId": {
+        "description": "Id of a def (`def_` followed by 26 Crockford base32 characters).",
+        "pattern": "^def_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "InstanceId": {
+        "description": "Id of a inst (`inst_` followed by 26 Crockford base32 characters).",
+        "pattern": "^inst_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of commands that change an instance's geometry.",
+    "properties": {
+      "definition": {
+        "$ref": "#/$defs/DefinitionId",
+        "description": "Its definition; every instance of it shows the change."
+      },
+      "faces": {
+        "description": "The definition's face count after the change.",
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "instance": {
+        "$ref": "#/$defs/InstanceId",
+        "description": "The instance whose geometry changed (a new group when `draw_face` or `draw_line` made\none)."
+      }
+    },
+    "required": [
+      "instance",
+      "definition",
+      "faces"
+    ],
+    "title": "GeometryOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "InstanceId": {
+        "description": "A instance: its id (`inst_…`), its handle (`instance-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "ScaleAbout": {
+        "additionalProperties": false,
+        "description": "A scale about a fixed point; a negative factor mirrors along that axis.",
+        "properties": {
+          "centre_mm": {
+            "description": "The fixed point, in millimetres.",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "factors": {
+            "description": "Scale factors along the model's x, y and z axes, each at least 0.001 and at most\n1000 in size.",
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          }
+        },
+        "required": [
+          "centre_mm",
+          "factors"
+        ],
+        "type": "object"
+      },
+      "Turn": {
+        "additionalProperties": false,
+        "description": "A rotation about an axis through a centre point.",
+        "properties": {
+          "angle_deg": {
+            "description": "The angle in degrees.",
+            "maximum": 360.0,
+            "minimum": -360.0,
+            "type": "number"
+          },
+          "axis": {
+            "default": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "description": "The axis direction; positive angles turn counter-clockwise looking against it. Default\nup, `[0, 0, 1]`.",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "centre_mm": {
+            "description": "A point on the axis, in millimetres.",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          }
+        },
+        "required": [
+          "centre_mm",
+          "angle_deg"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Move, turn or scale part of an instance's geometry: the vertices, edges and faces named by\npoints, carried by exactly one of `by_mm`, `turn` and `scale`. The faces around them\nstretch to follow and stay flat, or the call is refused. What moves merges with what it\nlands on in the same instance: a solid touching or overlapping another becomes one solid\nwith it, and other faces and lines stick to the faces they touch and divide those they\ncross. Like the other geometry\ncommands it edits the definition, so every instance of a component changes.",
+    "properties": {
+      "by_mm": {
+        "default": null,
+        "description": "A move by this displacement, in millimetres. Default none; give exactly one of\n`by_mm`, `turn` and `scale`.",
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 3,
+        "minItems": 3,
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "instance": {
+        "$ref": "#/$defs/InstanceId",
+        "description": "The instance whose geometry changes."
+      },
+      "points_mm": {
+        "description": "Points in model coordinates naming what moves: each names the vertex at it, else the\nedge it lies on, else the face it lies on (`list_faces` gives a point inside each).",
+        "items": {
+          "description": "A point [x, y, z] in millimetres; z is up.",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "maxItems": 10000,
+        "minItems": 1,
+        "type": "array"
+      },
+      "scale": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/ScaleAbout"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "A scale about a fixed point. Default none; give exactly one of `by_mm`, `turn` and\n`scale`."
+      },
+      "turn": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/Turn"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "A turn about an axis. Default none; give exactly one of `by_mm`, `turn` and `scale`."
+      },
+      "within": {
+        "description": "The instances it sits inside, outermost first, when it is nested in a group or\ncomponent; empty for a top-level instance. Points stay in model coordinates.",
+        "items": {
+          "$ref": "#/$defs/InstanceId"
+        },
+        "maxItems": 64,
+        "type": "array"
+      }
+    },
+    "required": [
+      "instance",
+      "points_mm"
+    ],
+    "title": "TransformGeometryParams",
+    "type": "object"
+  }
+}

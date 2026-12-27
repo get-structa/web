@@ -1,0 +1,69 @@
+{
+  "category": "view",
+  "description": "Rename a tag, or show or hide what carries it. Omitted fields stay as they are.",
+  "effects": [
+    "modify"
+  ],
+  "name": "update_tag",
+  "output_schema": {
+    "$defs": {
+      "TagId": {
+        "description": "Id of a tag (`tag_` followed by 26 Crockford base32 characters).",
+        "pattern": "^tag_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of commands that create or change one tag.",
+    "properties": {
+      "tag": {
+        "$ref": "#/$defs/TagId",
+        "description": "The tag created or changed."
+      }
+    },
+    "required": [
+      "tag"
+    ],
+    "title": "TagOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "TagId": {
+        "description": "A tag: its id (`tag_…`), its handle (`tag-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Rename a tag, or show or hide what carries it. Omitted fields stay as they are.",
+    "properties": {
+      "name": {
+        "default": null,
+        "description": "New name, unique in the project.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "tag": {
+        "$ref": "#/$defs/TagId",
+        "description": "The tag to change."
+      },
+      "visible": {
+        "default": null,
+        "description": "`false` hides what carries the tag, `true` shows it.",
+        "type": [
+          "boolean",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "tag"
+    ],
+    "title": "UpdateTagParams",
+    "type": "object"
+  }
+}

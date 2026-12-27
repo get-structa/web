@@ -1,0 +1,48 @@
+{
+  "category": "history",
+  "description": "Roll back an open transaction: everything it did is discarded and the model is exactly as\nif it had never started.",
+  "effects": [
+    "read"
+  ],
+  "name": "rollback_transaction",
+  "output_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "What rolling back a transaction did.",
+    "properties": {
+      "discarded_commands": {
+        "description": "How many commands were discarded.",
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "discarded_commands"
+    ],
+    "title": "RollbackOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "TxnId": {
+        "description": "Id of a txn (`txn_` followed by 26 Crockford base32 characters).",
+        "pattern": "^txn_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Roll back an open transaction: everything it did is discarded and the model is exactly as\nif it had never started.",
+    "properties": {
+      "txn": {
+        "$ref": "#/$defs/TxnId",
+        "description": "The transaction id from `begin_transaction`."
+      }
+    },
+    "required": [
+      "txn"
+    ],
+    "title": "RollbackTransactionParams",
+    "type": "object"
+  }
+}

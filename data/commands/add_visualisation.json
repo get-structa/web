@@ -1,0 +1,230 @@
+{
+  "category": "render",
+  "description": "Put a picture of a view into the project so it can be edited, in one undoable step: the\nview as it is now, drawn quickly without rendering (`source` `view`, the default), or an\nimage file of that view such as a finished render (`source` `file`). Give the view as\na `scene` (`list_scenes`) or a `camera`. Then `refine_visualisation` edits it, the whole\npicture or a part; `export_visualisation` writes it to a file to look at.",
+  "effects": [
+    "modify",
+    "expensive",
+    "external"
+  ],
+  "limits": [
+    "A file is scaled to sides that are multiples of 8 between 256 and 2048 px, the sizes image models paint; larger pictures are not kept at full size yet.",
+    "The quick picture of a view shows flat material colours and sun shadows; textures and reflections are not drawn yet."
+  ],
+  "name": "add_visualisation",
+  "output_schema": {
+    "$defs": {
+      "VisualisationId": {
+        "description": "Id of a vis (`vis_` followed by 26 Crockford base32 characters).",
+        "pattern": "^vis_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "What a save stored.",
+    "properties": {
+      "bytes": {
+        "description": "Its size in bytes.",
+        "format": "uint64",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "name": {
+        "description": "Its name.",
+        "type": "string"
+      },
+      "size_px": {
+        "description": "Its width and height in pixels.",
+        "items": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": "array"
+      },
+      "visualisation": {
+        "$ref": "#/$defs/VisualisationId",
+        "description": "The saved picture."
+      }
+    },
+    "required": [
+      "visualisation",
+      "name",
+      "size_px",
+      "bytes"
+    ],
+    "title": "SaveVisualisationOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "SceneCamera": {
+        "description": "A scene's camera.",
+        "properties": {
+          "eye_mm": {
+            "description": "The eye, in millimetres.",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "f_number": {
+            "description": "The lens's f-number, for depth of field: things nearer or farther than `focus_mm`\nblur, the more the lower the number, as on a full-frame camera with the lens that\ngives `fov_y_deg`. Absent, every distance is sharp. A perspective view only. Older\nfiles load with none.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "focus_mm": {
+            "description": "How far ahead of the eye the plane in focus lies, in millimetres. Absent, the target\nis in focus. Read only with `f_number`.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "fov_y_deg": {
+            "description": "The vertical field of view in degrees.",
+            "format": "double",
+            "type": "number"
+          },
+          "parallel": {
+            "description": "Parallel projection rather than perspective.",
+            "type": "boolean"
+          },
+          "target_mm": {
+            "description": "The point looked at, in millimetres; in parallel projection the view is as tall as a\nperspective view is at this distance.",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "upright": {
+            "description": "Vertical correction, as an architect's shifted lens gives it: the camera is held\nlevel, so walls stay vertical, and its lens is shifted to frame the target as the\ntilted camera would. A perspective view looking at most 60° up or down only. Older\nfiles load without it.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "eye_mm",
+          "target_mm",
+          "fov_y_deg",
+          "parallel"
+        ],
+        "type": "object"
+      },
+      "SceneId": {
+        "description": "A scene: its id (`scene_…`), its handle (`scene-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "Source": {
+        "description": "Where an added picture comes from.",
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "description": "The view itself, drawn at once in its materials' colours under the sun: no render and\nno provider is needed.",
+            "properties": {
+              "kind": {
+                "const": "view",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "An image file of the view on the machine running Structa, such as a finished render:\nPNG, JPEG or WebP.",
+            "properties": {
+              "kind": {
+                "const": "file",
+                "type": "string"
+              },
+              "path": {
+                "description": "The file.",
+                "maxLength": 4096,
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "path"
+            ],
+            "type": "object"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Put a picture of a view into the project so it can be edited, in one undoable step: the\nview as it is now, drawn quickly without rendering (`source` `view`, the default), or an\nimage file of that view such as a finished render (`source` `file`). Give the view as\na `scene` (`list_scenes`) or a `camera`. Then `refine_visualisation` edits it, the whole\npicture or a part; `export_visualisation` writes it to a file to look at.",
+    "properties": {
+      "camera": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/SceneCamera"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "The camera the picture shows. Give this or `scene`."
+      },
+      "height_px": {
+        "default": 768,
+        "description": "Picture height in pixels for a `view` source, a multiple of 8. Default 768.",
+        "format": "uint32",
+        "maximum": 2048,
+        "minimum": 256,
+        "type": "integer"
+      },
+      "name": {
+        "default": null,
+        "description": "Its name. Default `Visualisation` and the next free number.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "scene": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/SceneId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "The saved scene the picture shows. Give this or `camera`."
+      },
+      "source": {
+        "$ref": "#/$defs/Source",
+        "default": {
+          "kind": "view"
+        },
+        "description": "Where the picture comes from. Default the view itself."
+      },
+      "width_px": {
+        "default": 1024,
+        "description": "Picture width in pixels for a `view` source, a multiple of 8. Default 1024.",
+        "format": "uint32",
+        "maximum": 2048,
+        "minimum": 256,
+        "type": "integer"
+      }
+    },
+    "title": "AddVisualisationParams",
+    "type": "object"
+  }
+}

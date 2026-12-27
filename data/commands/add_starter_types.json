@@ -1,0 +1,66 @@
+{
+  "category": "architecture",
+  "description": "Add the starter building materials and wall, slab, door and window types to the project.\nA building material or type whose name the project already has is left as it is and not\nadded again, so running it twice adds nothing the second time; a starter type uses the\nproject's building material of the same name.",
+  "effects": [
+    "modify"
+  ],
+  "name": "add_starter_types",
+  "output_schema": {
+    "$defs": {
+      "BuildingMaterialId": {
+        "description": "Id of a bmat (`bmat_` followed by 26 Crockford base32 characters).",
+        "pattern": "^bmat_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "DefinitionId": {
+        "description": "Id of a def (`def_` followed by 26 Crockford base32 characters).",
+        "pattern": "^def_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "ElementTypeId": {
+        "description": "Id of a etype (`etype_` followed by 26 Crockford base32 characters).",
+        "pattern": "^etype_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "What `add_starter_types` added.",
+    "properties": {
+      "building_materials": {
+        "description": "The building materials added, in the starter set's order.",
+        "items": {
+          "$ref": "#/$defs/BuildingMaterialId"
+        },
+        "type": "array"
+      },
+      "components": {
+        "description": "The starter door and window components added, door first.",
+        "items": {
+          "$ref": "#/$defs/DefinitionId"
+        },
+        "type": "array"
+      },
+      "element_types": {
+        "description": "The element types added, in the starter set's order.",
+        "items": {
+          "$ref": "#/$defs/ElementTypeId"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "building_materials",
+      "element_types",
+      "components"
+    ],
+    "title": "AddStarterTypesOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Add the starter building materials and wall, slab, door and window types to the project.\nA building material or type whose name the project already has is left as it is and not\nadded again, so running it twice adds nothing the second time; a starter type uses the\nproject's building material of the same name.",
+    "title": "AddStarterTypesParams",
+    "type": "object"
+  }
+}

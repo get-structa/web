@@ -1,0 +1,58 @@
+{
+  "category": "file",
+  "description": "Let go of a linked component's file: the component keeps what it shows now, no longer\nfollows the file, and can be edited like any other.",
+  "effects": [
+    "modify"
+  ],
+  "name": "unlink_component",
+  "output_schema": {
+    "$defs": {
+      "DefinitionId": {
+        "description": "Id of a def (`def_` followed by 26 Crockford base32 characters).",
+        "pattern": "^def_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The output of commands on a linked component.",
+    "properties": {
+      "changed": {
+        "description": "Whether anything changed: false when the file is the one it already shows.",
+        "type": "boolean"
+      },
+      "component": {
+        "$ref": "#/$defs/DefinitionId",
+        "description": "The component."
+      }
+    },
+    "required": [
+      "component",
+      "changed"
+    ],
+    "title": "LinkedComponentOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "DefinitionId": {
+        "description": "A group or component definition: its id (`def_…`), its handle (`component-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Let go of a linked component's file: the component keeps what it shows now, no longer\nfollows the file, and can be edited like any other.",
+    "properties": {
+      "component": {
+        "$ref": "#/$defs/DefinitionId",
+        "description": "The linked component, as `list_linked_files` gives it."
+      }
+    },
+    "required": [
+      "component"
+    ],
+    "title": "UnlinkComponentParams",
+    "type": "object"
+  }
+}

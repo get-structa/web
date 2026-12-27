@@ -1,0 +1,196 @@
+{
+  "category": "query",
+  "description": "List every room, or those of one level, with its area, perimeter, volume and finishes:\nthe room schedule. Rooms come by level elevation, then name.",
+  "effects": [
+    "read"
+  ],
+  "name": "get_room_schedule",
+  "output_schema": {
+    "$defs": {
+      "BuildingMaterialId": {
+        "description": "Id of a bmat (`bmat_` followed by 26 Crockford base32 characters).",
+        "pattern": "^bmat_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "ElementId": {
+        "description": "Id of a elem (`elem_` followed by 26 Crockford base32 characters).",
+        "pattern": "^elem_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "LevelId": {
+        "description": "Id of a level (`level_` followed by 26 Crockford base32 characters).",
+        "pattern": "^level_[0-9A-HJKMNP-TV-Z]{26}$",
+        "type": "string"
+      },
+      "ScheduleFinish": {
+        "description": "A finish in the room schedule.",
+        "properties": {
+          "building_material": {
+            "$ref": "#/$defs/BuildingMaterialId",
+            "description": "The building material."
+          },
+          "name": {
+            "description": "The building material's name.",
+            "type": "string"
+          },
+          "surface": {
+            "$ref": "#/$defs/Surface",
+            "description": "The surface it covers."
+          }
+        },
+        "required": [
+          "surface",
+          "building_material",
+          "name"
+        ],
+        "type": "object"
+      },
+      "ScheduleRow": {
+        "description": "One row of the room schedule.",
+        "properties": {
+          "area_m2": {
+            "description": "Its net floor area, in square metres: between the walls' faces, less the columns, the\nwalls of other levels, the slab holes (shafts) and the stairwells in it.",
+            "format": "double",
+            "type": "number"
+          },
+          "element": {
+            "$ref": "#/$defs/ElementId",
+            "description": "The room."
+          },
+          "finishes": {
+            "description": "Its finishes, each with the surface and the building material's name.",
+            "items": {
+              "$ref": "#/$defs/ScheduleFinish"
+            },
+            "type": "array"
+          },
+          "level": {
+            "$ref": "#/$defs/LevelId",
+            "description": "Its level."
+          },
+          "level_name": {
+            "description": "Its level's name.",
+            "type": "string"
+          },
+          "name": {
+            "description": "Its name.",
+            "type": "string"
+          },
+          "outline_mm": {
+            "description": "Its outline on plan, anticlockwise, in millimetres: the faces of the walls round it.",
+            "items": {
+              "items": {
+                "format": "double",
+                "type": "number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "perimeter_mm": {
+            "description": "The length of its floor's edges, round columns and shafts included, in millimetres.",
+            "format": "double",
+            "type": "number"
+          },
+          "volume_m3": {
+            "description": "Its volume, its area times its level's storey height, in cubic metres.",
+            "format": "double",
+            "type": "number"
+          },
+          "walls": {
+            "description": "The walls whose faces bound it, in id order: moving one makes it larger or smaller.",
+            "items": {
+              "$ref": "#/$defs/ElementId"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "element",
+          "name",
+          "level",
+          "level_name",
+          "area_m2",
+          "perimeter_mm",
+          "volume_m3",
+          "outline_mm",
+          "walls",
+          "finishes"
+        ],
+        "type": "object"
+      },
+      "Surface": {
+        "description": "A surface of a room that a finish covers.",
+        "oneOf": [
+          {
+            "const": "floor",
+            "description": "The floor.",
+            "type": "string"
+          },
+          {
+            "const": "wall",
+            "description": "The walls.",
+            "type": "string"
+          },
+          {
+            "const": "ceiling",
+            "description": "The ceiling.",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The room schedule.",
+    "properties": {
+      "rooms": {
+        "description": "The rooms.",
+        "items": {
+          "$ref": "#/$defs/ScheduleRow"
+        },
+        "type": "array"
+      },
+      "total_area_m2": {
+        "description": "The rooms' total floor area, in square metres.",
+        "format": "double",
+        "type": "number"
+      }
+    },
+    "required": [
+      "rooms",
+      "total_area_m2"
+    ],
+    "title": "GetRoomScheduleOutput",
+    "type": "object"
+  },
+  "params_schema": {
+    "$defs": {
+      "LevelId": {
+        "description": "A level: its id (`level_…`), its handle (`level-1`) or its name.",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "List every room, or those of one level, with its area, perimeter, volume and finishes:\nthe room schedule. Rooms come by level elevation, then name.",
+    "properties": {
+      "level": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/LevelId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "Only the rooms of this level. Default all levels."
+      }
+    },
+    "title": "GetRoomScheduleParams",
+    "type": "object"
+  }
+}
